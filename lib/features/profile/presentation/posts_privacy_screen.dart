@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
+import 'package:flutter/services.dart';
+
+class PostsPrivacyScreen extends StatefulWidget {
+  const PostsPrivacyScreen({super.key});
+
+  @override
+  State<PostsPrivacyScreen> createState() => _PostsPrivacyScreenState();
+}
+
+class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
+  String _postSetting = 'Everyone';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.isDark ? Theme.of(context).scaffoldBackgroundColor : Color(0xFFF9FAFB),
+      appBar: AppBar(
+        backgroundColor: Color(0xFFFA22CC),
+        elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+        ),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        titleSpacing: 0,
+        centerTitle: false,
+        title: Text(
+          'Posts',
+          style: TextStyle(
+            color: Colors.white,
+            fontFamily: 'Outfit',
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        children: [
+          _buildItem(
+            title: 'Posts',
+            subtitle: 'Who can see my feed',
+            trailingText: _postSetting,
+            onTap: () {
+              _showSelectionSheet(
+                title: 'WHO CAN SEE MY FEED',
+                currentValue: _postSetting,
+                options: ['Everyone', 'My Network'],
+                onSave: (val) {
+                  setState(() => _postSetting = val);
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItem({
+    required String title,
+    String? subtitle,
+    String? trailingText,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Color(0xFF9CA3AF),
+                      fontSize: 14,
+                      fontFamily: 'Outfit',
+                      height: 1.3,
+                    ),
+                  ),
+                ]
+              ],
+            ),
+          ),
+          SizedBox(width: 16),
+          if (trailingText != null) ...[
+            Text(
+              trailingText,
+              style: TextStyle(
+                color: Color(0xFF6B7280),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Outfit',
+              ),
+            ),
+            SizedBox(width: 8),
+          ],
+          Icon(
+            Icons.chevron_right_rounded,
+            color: Color(0xFF9CA3AF),
+            size: 24,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSelectionSheet({
+    required String title,
+    required String currentValue,
+    required ValueChanged<String> onSave,
+    List<String> options = const ['Everyone', 'My Network'],
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _SelectionSheet(
+        title: title,
+        initialValue: currentValue,
+        options: options,
+        onSave: onSave,
+      ),
+    );
+  }
+}
+
+class _SelectionSheet extends StatefulWidget {
+  final String title;
+  final String initialValue;
+  final ValueChanged<String> onSave;
+  final List<String> options;
+
+  const _SelectionSheet({
+    required this.title,
+    required this.initialValue,
+    required this.onSave,
+    required this.options,
+  });
+
+  @override
+  State<_SelectionSheet> createState() => _SelectionSheetState();
+}
+
+class _SelectionSheetState extends State<_SelectionSheet> {
+  late String _selectedValue;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedValue = widget.initialValue;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24, 12, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: context.amoraliv.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            SizedBox(height: 24),
+            Text(
+              widget.title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Outfit',
+                color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                letterSpacing: 0.5,
+              ),
+            ),
+            SizedBox(height: 32),
+            ...widget.options.map((option) => Padding(
+                  padding: EdgeInsets.only(bottom: 24),
+                  child: _buildRadioOption(option),
+                )),
+            SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: () {
+                  widget.onSave(_selectedValue);
+                  Navigator.of(context).pop();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                ),
+                child: Text(
+                  'Save',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRadioOption(String value) {
+    final isSelected = _selectedValue == value;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedValue = value;
+        });
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontFamily: 'Outfit',
+              color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+            ),
+          ),
+          if (isSelected)
+            Icon(
+              Icons.check_circle,
+              color: Color(0xFFFA22CC),
+              size: 24,
+            )
+          else
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: context.amoraliv.muted, width: 2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

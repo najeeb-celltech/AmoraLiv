@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same fill as the window so Android 12's mandatory icon circle is invisible. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@color/splash_color"
+    android:insetLeft="288dp"
+    android:insetTop="288dp"
+    android:insetRight="288dp"
+    android:insetBottom="288dp" />

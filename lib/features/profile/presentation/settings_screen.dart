@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/app_theme.dart';
+import 'dark_mode_screen.dart';
+import '../../../core/theme/theme_mode_provider.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  final String? profileDocId;
+  const SettingsScreen({super.key, this.profileDocId});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _pipMode = false;
+  bool _oneClickGifting = false;
+  bool _incognitoPremium = false;
+  bool _effectRecommendations = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+
+    return Scaffold(
+      backgroundColor: context.isDark ? Theme.of(context).scaffoldBackgroundColor : Color(0xFFF9FAFB), // Very light gray background
+      appBar: AppBar(
+        backgroundColor: Color(0xFFFA22CC),
+        elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+        ),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        titleSpacing: 0,
+        title: Text(
+          'General',
+          style: TextStyle(
+            color: Colors.white,
+            fontFamily: 'Outfit',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: ListView(
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        children: [
+          // Section: Live Settings
+          Text(
+            'Live Settings',
+            style: TextStyle(
+              color: Color(0xFF9CA3AF),
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Outfit',
+            ),
+          ),
+          SizedBox(height: 16),
+          
+          _buildToggleItem(
+            title: 'Picture-in-Picture mode',
+            value: _pipMode,
+            onChanged: (val) => setState(() => _pipMode = val),
+          ),
+          _buildToggleItem(
+            title: 'One-Click Gifting',
+            subtitle: 'Automatically send gifts on First click',
+            value: _oneClickGifting,
+            onChanged: (val) => setState(() => _oneClickGifting = val),
+          ),
+          _buildToggleItem(
+            title: 'Incognito in Premium',
+            subtitle: 'Allow viewers to privately enter Premium as Incognito',
+            value: _incognitoPremium,
+            onChanged: (val) => setState(() => _incognitoPremium = val),
+          ),
+          _buildToggleItem(
+            title: 'Effect Recommendations',
+            subtitle: 'Suggest masks and seffects automatically',
+            value: _effectRecommendations,
+            onChanged: (val) => setState(() => _effectRecommendations = val),
+          ),
+          
+          SizedBox(height: 32),
+          
+          // Section: Other
+          Text(
+            'Other',
+            style: TextStyle(
+              color: Color(0xFF9CA3AF),
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Outfit',
+            ),
+          ),
+          SizedBox(height: 16),
+          
+          _buildNavigatableItem(
+            title: 'Appearance',
+            trailingText: themeMode == ThemeMode.light ? 'Light' : themeMode == ThemeMode.dark ? 'Dark' : 'System',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => DarkModeScreen()),
+              );
+            },
+          ),
+          _buildNavigatableItem(
+            title: 'Free Up Space',
+            subtitle: 'Clearable space: 40.91 mb',
+            showChevron: false,
+            onTap: () {},
+          ),
+          _buildNavigatableItem(
+            title: 'Support',
+            onTap: () {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToggleItem({
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 24),
+      child: Row(
+        crossAxisAlignment: subtitle != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Color(0xFF9CA3AF),
+                      fontSize: 14,
+                      fontFamily: 'Outfit',
+                    ),
+                  ),
+                ]
+              ],
+            ),
+          ),
+          SizedBox(width: 16),
+          GestureDetector(
+            onTap: () => onChanged(!value),
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: 200),
+              width: 52,
+              height: 30,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                color: value ? Color(0xFFFA22CC) : Color(0xFFD1D5DB),
+              ),
+              child: Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    top: 2,
+                    left: value ? 24 : 2,
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavigatableItem({
+    required String title,
+    String? subtitle,
+    String? trailingText,
+    bool showChevron = true,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: 24),
+        child: Row(
+          crossAxisAlignment: subtitle != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Outfit',
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: Color(0xFF9CA3AF),
+                        fontSize: 14,
+                        fontFamily: 'Outfit',
+                      ),
+                    ),
+                  ]
+                ],
+              ),
+            ),
+            SizedBox(width: 16),
+            if (trailingText != null) ...[
+              Text(
+                trailingText,
+                style: TextStyle(
+                  color: Color(0xFFD1D5DB),
+                  fontSize: 16,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+              SizedBox(width: 4),
+            ],
+            if (showChevron)
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFFD1D5DB),
+                size: 24,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

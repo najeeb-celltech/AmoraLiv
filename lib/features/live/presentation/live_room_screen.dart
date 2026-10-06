@@ -1,0 +1,2915 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:appwrite/appwrite.dart' hide Permission;
+import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:zego_express_engine/zego_express_engine.dart';
+
+import '../../../core/di/injector.dart';
+import '../../../core/env/app_env.dart';
+import '../../../core/moderation/ai_filtering_label.dart';
+import '../../../core/moderation/moderation_copy.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/tap_bounce.dart';
+import '../../calls/data/calls_repository.dart';
+import '../../profile/data/profile_repository.dart';
+import '../../social/presentation/profile_view_screen.dart';
+import '../../wallet/presentation/wallet_providers.dart';
+import '../data/live_repository.dart';
+import 'coin_race_board.dart';
+import 'gift_picker_sheet.dart';
+import 'host_invite_panel.dart';
+import 'live_mini_player_service.dart';
+import 'live_providers.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../chat/data/chat_repository.dart';
+import '../../chat/presentation/chat_thread_screen.dart';
+import '../../social/presentation/social_providers.dart';
+import 'become_a_fan_sheet.dart';
+import 'live_creator_profile_sheet.dart';
+
+class LiveRoomScreen extends ConsumerStatefulWidget {
+  final LiveRoom room;
+  final bool isHost;
+  final bool hostInvited;
+  final VoidCallback? onBack;
+
+  const LiveRoomScreen({
+    super.key,
+    required this.room,
+    required this.isHost,
+    this.hostInvited = false,
+    this.onBack,
+  });
+
+  static OverlayEntry? _overlayEntry;
+
+  static void show(BuildContext context, {required LiveRoom room, required bool isHost, bool hostInvited = false}) {
+    if (_overlayEntry != null) {
+      _overlayEntry!.remove();
+      _overlayEntry = null;
+    }
+    _overlayEntry = OverlayEntry(
+      builder: (ctx) => LiveRoomScreen(
+        room: room,
+        isHost: isHost,
+        hostInvited: hostInvited,
+        onBack: () => closeOverlay(),
+      ),
+    );
+    Overlay.of(context).insert(_overlayEntry!);
+  }
+
+  static void closeOverlay() {
+    if (_overlayEntry != null) {
+      _overlayEntry!.remove();
+      _overlayEntry = null;
+    }
+  }
+
+  @override
+  ConsumerState<LiveRoomScreen> createState() => _LiveRoomScreenState();
+}
+
+class _Comment {
+  final String id;
+  final String from;
+  final String text;
+  final bool pending;
+  _Comment(this.from, this.text, {this.id = '', this.pending = false});
+
+  bool get isSafety => isChatSafetyNotice(text);
+
+  _Comment copyWith({String? id, String? text, bool? pending}) => _Comment(
+    from,
+    text ?? this.text,
+    id: id ?? this.id,
+    pending: pending ?? this.pending,
+  );
+}
+class _GiftBurst {
+  final String emoji;
+  final String name;
+  final String from;
+  _GiftBurst(this.emoji, this.name, this.from);
+}
+
+class _StageAsk {
+  final String uid;
+  final String name;
+  _StageAsk(this.uid, this.name);
+}
+
+class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late LiveRoom _room;
+  bool _ready = false;
+  bool _leaving = false;
+  bool _joinFailed = false;
+  bool _muted = false;
+  bool _showCreatorThumbnailFanOverlay = false;
+  bool _creatorProfileOpen = false;
+  bool _cameraOn = true;
+  bool _onStage = false;
+  bool _joiningStage = false;
+  bool _giftPickerOpen = false;
+  bool _invitePanelOpen = false;
+  bool _racePanelOpen = false;
+  bool _joiningRace = false;
+  bool _invitedByHost = false;
+  bool _following = false;
+  bool _isCommenting = false;
+  CoinRace? _race;
+  String? _giftRacerId;
+  String _authId = '';
+  final List<_StageAsk> _pendingAsks = [];
+  String? _featuredSlot;
+  String _displayName = 'AmoraLiv user';
+  String _zegoUserId = '';
+  int _viewers = 1;
+  int _localViewId = -1;
+  final Map<String, int> _remoteViews = {};
+  final List<String> _remoteStreams = [];
+  final Map<String, GlobalKey> _canvasKeys = {};
+  final List<_Comment> _comments = [];
+  final _commentCtrl = TextEditingController();
+  final _commentFocus = FocusNode();
+  Timer? _heartbeat;
+  Timer? _joinTimeout;
+  Timer? _raceTick;
+  RealtimeSubscription? _commentSub;
+  RealtimeSubscription? _roomSub;
+  late final LiveRepository _liveRepo;
+  _GiftBurst? _burst;
+  late final AnimationController _burstAnim;
+  Timer? _simChatTimer;
+  final List<_FloatingHeart> _hearts = [];
+  List<LiveGift> _gifts = [
+    LiveGift(
+      id: 'g_star',
+      name: 'Star',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png',
+      coinCost: 0,
+      color: '#FFD700',
+    ),
+    LiveGift(
+      id: 'g_heart',
+      name: 'Heart',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png',
+      coinCost: 8,
+      color: '#FF2D55',
+    ),
+    LiveGift(
+      id: 'g_icecream',
+      name: 'Ice Cream',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png',
+      coinCost: 39,
+      color: '#FF9500',
+    ),
+    LiveGift(
+      id: 'g_strawberry',
+      name: 'Strawberry',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png',
+      coinCost: 59,
+      color: '#FF3B30',
+    ),
+    LiveGift(
+      id: 'g_party',
+      name: 'Party',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png',
+      coinCost: 79,
+      color: '#AF52DE',
+    ),
+    LiveGift(
+      id: 'g_rose',
+      name: 'Rose',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
+      coinCost: 99,
+      color: '#FF2D55',
+    ),
+    LiveGift(
+      id: 'g_fire',
+      name: 'Fire',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Fire/3D/fire_3d.png',
+      coinCost: 149,
+      color: '#FF9500',
+    ),
+    LiveGift(
+      id: 'g_trophy',
+      name: 'Trophy',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png',
+      coinCost: 199,
+      color: '#FFCC00',
+    ),
+    LiveGift(
+      id: 'g_crown',
+      name: 'Crown',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png',
+      coinCost: 499,
+      color: '#FFD700',
+    ),
+    LiveGift(
+      id: 'g_diamond',
+      name: 'Diamond',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Gem%20stone/3D/gem_stone_3d.png',
+      coinCost: 799,
+      color: '#5856D6',
+    ),
+    LiveGift(
+      id: 'g_rocket',
+      name: 'Rocket',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rocket/3D/rocket_3d.png',
+      coinCost: 999,
+      color: '#007AFF',
+    ),
+    LiveGift(
+      id: 'g_ring',
+      name: 'Ring',
+      emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ring/3D/ring_3d.png',
+      coinCost: 1499,
+      color: '#FFD700',
+    ),
+  ];
+  VideoPlayerController? _demoVideo;
+
+  void _addHeart() {
+    final key = UniqueKey();
+    final randomX = (DateTime.now().microsecond % 50) - 25.0;
+    const colors = [
+      Color(0xFFFA22CC),
+      Color(0xFFFF4081),
+      Color(0xFFFF5252),
+      Color(0xFFFFD700),
+      Color(0xFFFF1744),
+    ];
+    final color = colors[DateTime.now().microsecond % colors.length];
+    if (mounted) {
+      setState(() {
+        _hearts.add(_FloatingHeart(key, randomX, color));
+        if (_hearts.length > 25) _hearts.removeAt(0);
+      });
+    }
+  }
+
+  static const _localSlot = '__local__';
+  static const _maxOnStage = 4;
+
+  bool get _canPublish => widget.isHost || _onStage;
+  bool get _stageFull => _stageSlots.length >= _maxOnStage;
+
+  /// ZEGO stream IDs must stay short and [A-Za-z0-9_].
+  String get _selfStreamId {
+    final id = _zegoUserId.isEmpty ? 'host' : _zegoUserId;
+    return id.length <= 64 ? id : id.substring(0, 64);
+  }
+
+  String get _hostStreamId => sanitizeZegoUserId(_room.hostId);
+
+  GlobalKey _canvasKey(String slot) =>
+      _canvasKeys.putIfAbsent(slot, () => GlobalKey());
+
+  List<String> get _stageSlots {
+    final slots = <String>[];
+    if (_canPublish) slots.add(_localSlot);
+    for (final id in _remoteStreams) {
+      if (!slots.contains(id)) slots.add(id);
+    }
+    return slots;
+  }
+
+  String? get _defaultMainSlot {
+    final slots = _stageSlots;
+    if (slots.isEmpty) return null;
+    if (widget.isHost && slots.contains(_localSlot)) return _localSlot;
+    if (slots.contains(_hostStreamId)) return _hostStreamId;
+    return slots.first;
+  }
+
+  String? get _mainSlot {
+    final slots = _stageSlots;
+    if (slots.isEmpty) return null;
+    if (_featuredSlot != null && slots.contains(_featuredSlot)) {
+      return _featuredSlot;
+    }
+    return _defaultMainSlot;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Rebuild when keyboard focus changes so the bottom bar switches
+    // between the comment pill and the text field.
+    _commentFocus.addListener(() {
+      if (mounted) setState(() {});
+    });
+    // Held directly so teardown paths can still reach the backend.
+    _liveRepo = ref.read(liveRepositoryProvider);
+    _room = widget.room;
+    _onStage = widget.isHost;
+    _invitedByHost = widget.hostInvited && !widget.isHost;
+    _viewers = _room.viewerCount.clamp(1, 1 << 20);
+    _burstAnim = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: 1600),
+    );
+    _demoVideo = VideoPlayerController.asset('assets/videos/live_demo.mp4')
+      ..initialize().then((_) {
+        _demoVideo!.setLooping(true);
+        _demoVideo!.setVolume(0);
+        _demoVideo!.play();
+        if (mounted) setState(() {});
+      });
+    unawaited(_keepScreenAwake(true));
+    _bootstrap();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_leaving) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_keepScreenAwake(true));
+    } else if (state == AppLifecycleState.detached && widget.isHost) {
+      unawaited(_endRoomQuietly());
+    }
+  }
+
+  Future<void> _endRoomQuietly() async {
+    try {
+      await _liveRepo.endRoom(_room.id);
+    } catch (_) {}
+  }
+
+  Future<void> _keepScreenAwake(bool on) async {
+    try {
+      if (on) {
+        await WakelockPlus.enable();
+      } else {
+        await WakelockPlus.disable();
+      }
+    } catch (e) {
+      debugPrint('live wakelock failed: $e');
+    }
+  }
+
+  Future<void> _bootstrap() async {
+    _seedDemoComments();
+    final hostKey = _room.hostId.isNotEmpty
+        ? _room.hostId
+        : (_room.id.isNotEmpty ? _room.id : 'host');
+    unawaited(() async {
+      try {
+        final isF = await ref.read(followingMapProvider.notifier).check(hostKey);
+        if (mounted) setState(() => _following = isF);
+      } catch (_) {}
+    }());
+    unawaited(_loadCatalog());
+    _listenComments();
+    _listenRoom();
+    unawaited(_refreshRace());
+    _raceTick = Timer.periodic(Duration(seconds: 1), (_) {
+      if (!mounted || _leaving) return;
+      final race = _race;
+      if (race == null || !race.isActive) return;
+      if (race.remaining() == Duration.zero) {
+        unawaited(_endRaceIfNeeded());
+      } else {
+        setState(() {});
+      }
+    });
+    await _startEngine(sl<ProfileRepository>().loadMyProfile());
+  }
+
+  void _seedDemoComments() {
+    if (_comments.isEmpty) {
+      _comments.addAll([
+        _Comment('Sophie', 'Amazing stream! ✨', id: 'c1'),
+        _Comment('Leo', 'Love the energy here 🔥', id: 'c2'),
+        _Comment('Mia', 'Hello everyone! 👋', id: 'c3'),
+      ]);
+    }
+    _simChatTimer?.cancel();
+    _simChatTimer = Timer.periodic(Duration(seconds: 6), (_) {
+      if (!mounted || _leaving) return;
+      final candidates = [
+        ('Elena', 'So cool! 🌟'),
+        ('Lucas', 'Greetings from Italy 🇮🇹'),
+        ('Chloe', 'Sent roses! 🌹'),
+        ('Dev', 'Best stream tonight! 🔥'),
+        ('Aisha', 'Hi host! ❤️'),
+      ];
+      final pick = candidates[DateTime.now().second % candidates.length];
+      if (mounted) {
+        setState(() {
+          _upsertComment(
+            _Comment(
+              pick.$1,
+              pick.$2,
+              id: 'sim_${DateTime.now().millisecondsSinceEpoch}',
+            ),
+          );
+        });
+      }
+    });
+  }
+
+  void _listenComments() {
+    try {
+      _commentSub = ref
+          .read(liveRepositoryProvider)
+          .subscribeComments(_room.id);
+      _commentSub!.stream.listen((msg) {
+        if (!mounted || _leaving) return;
+        final payload = msg.payload;
+        if ((payload['roomId'] as String?) != _room.id) return;
+        final id = payload['\$id'] as String? ?? '';
+        if (id.isEmpty) return;
+        final text = filterLiveCommentText(
+          (payload['text'] as String?)?.trim() ?? '',
+        );
+        final from =
+            (payload['authorName'] as String?)?.trim().isNotEmpty == true
+            ? (payload['authorName'] as String).trim()
+            : 'AmoraLiv user';
+        if (text.isEmpty) return;
+        final events = msg.events;
+        setState(() {
+          final idx = _comments.indexWhere((c) => c.id == id);
+          if (idx >= 0) {
+            _comments[idx] = _comments[idx].copyWith(
+              text: text,
+              pending: false,
+            );
+          } else if (events.any((e) => e.contains('.create'))) {
+            _upsertComment(_Comment(from, text, id: id, pending: false));
+          }
+        });
+        if (isChatSafetyNotice(text) &&
+            sanitizeZegoUserId((payload['userId'] as String?) ?? '') ==
+                _zegoUserId) {
+          unawaited(_broadcastCommentMod(id, from, text));
+        }
+      });
+    } catch (e) {
+      debugPrint('live comments realtime failed: $e');
+    }
+  }
+
+  void _listenRoom() {
+    try {
+      _roomSub = ref.read(liveRepositoryProvider).subscribeRoom(_room.id);
+      _roomSub!.stream.listen(
+        (msg) {
+          if (!mounted || _leaving) return;
+          if (msg.payload['status'] == 'ended') {
+            _onRoomClosed();
+            return;
+          }
+          _applyRaceFromPayload(
+            msg.payload['race'] ?? msg.payload['raceState'],
+          );
+        },
+        onError: (e) {
+          debugPrint('live room realtime failed: $e');
+        },
+      );
+    } catch (e) {
+      debugPrint('live room realtime failed: $e');
+    }
+  }
+
+  Future<void> _refreshRace() async {
+    try {
+      final room = await ref.read(liveRepositoryProvider).getRoom(_room.id);
+      if (!mounted) return;
+      setState(() {
+        _room = room;
+        if (room.race != null) _race = room.race;
+      });
+    } catch (_) {}
+  }
+
+  CoinRace _withKeptAvatars(CoinRace next) {
+    final prev = _race;
+    if (prev == null) return next;
+    final photos = {
+      for (final r in prev.racers)
+        if (r.avatarFileId.isNotEmpty) r.userId: r.avatarFileId,
+    };
+    if (photos.isEmpty) return next;
+    return CoinRace(
+      id: next.id,
+      status: next.status,
+      startedAt: next.startedAt,
+      endsAt: next.endsAt,
+      durationSec: next.durationSec,
+      targetCoins: next.targetCoins,
+      startedBy: next.startedBy,
+      startedByName: next.startedByName,
+      winnerId: next.winnerId,
+      winnerName: next.winnerName,
+      racers: [
+        for (final r in next.racers)
+          CoinRacer(
+            userId: r.userId,
+            displayName: r.displayName,
+            avatarFileId: r.avatarFileId.isNotEmpty
+                ? r.avatarFileId
+                : (photos[r.userId] ?? ''),
+            coins: r.coins,
+          ),
+      ],
+    );
+  }
+
+  void _applyRace(CoinRace? race) {
+    if (race == null || race.id.isEmpty || !mounted) return;
+    final next = _withKeptAvatars(race);
+    setState(() {
+      _race = next;
+      if (next.isActive) {
+        final stillValid =
+            _giftRacerId != null &&
+            _giftRacerId != _authId &&
+            next.racers.any((r) => r.userId == _giftRacerId);
+        if (!stillValid) {
+          final others = next.racers.where(
+            (r) => r.userId.isNotEmpty && r.userId != _authId,
+          );
+          _giftRacerId = others.isEmpty ? null : others.first.userId;
+        }
+      }
+    });
+  }
+
+  void _applyRaceFromPayload(dynamic raw) {
+    try {
+      Map<String, dynamic>? map;
+      if (raw is Map) {
+        map = Map<String, dynamic>.from(raw);
+      } else if (raw is String && raw.trim().isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) map = Map<String, dynamic>.from(decoded);
+      }
+      if (map == null) return;
+      _applyRace(CoinRace.fromJson(map));
+    } catch (_) {}
+  }
+
+  Map<String, dynamic> _racePayload(CoinRace race) => {
+    'id': race.id,
+    'status': race.status,
+    'startedAt': race.startedAt,
+    'endsAt': race.endsAt,
+    'durationSec': race.durationSec,
+    'targetCoins': race.targetCoins,
+    'startedBy': race.startedBy,
+    'startedByName': race.startedByName,
+    'winnerId': race.winnerId,
+    'winnerName': race.winnerName,
+    'racers': [
+      for (final r in race.racers)
+        {
+          'userId': r.userId,
+          'displayName': r.displayName,
+          'avatarFileId': r.avatarFileId,
+          'coins': r.coins,
+        },
+    ],
+  };
+
+  Future<void> _broadcastRace(CoinRace race) async {
+    try {
+      await ZegoExpressEngine.instance.sendBarrageMessage(
+        _room.zegoRoomId,
+        jsonEncode({'t': 'race', 'race': _racePayload(race)}),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _startRace(int durationSec, int targetCoins) async {
+    try {
+      final race = await ref
+          .read(liveRepositoryProvider)
+          .startRace(
+            _room.id,
+            durationSec: durationSec,
+            targetCoins: targetCoins,
+          );
+      if (!mounted) return;
+      setState(() {
+        _race = race;
+        _racePanelOpen = false;
+      });
+      unawaited(_broadcastRace(race));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _joinRace() async {
+    if (_joiningRace) return;
+    setState(() => _joiningRace = true);
+    try {
+      final race = await ref.read(liveRepositoryProvider).joinRace(_room.id);
+      if (!mounted) return;
+      _applyRace(race);
+      unawaited(_broadcastRace(race));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _joiningRace = false);
+    }
+  }
+
+  Future<void> _endRaceIfNeeded() async {
+    final race = _race;
+    if (race == null || !race.isActive) return;
+    try {
+      final ended = await ref.read(liveRepositoryProvider).endRace(_room.id);
+      if (!mounted) return;
+      _applyRace(ended);
+      unawaited(_broadcastRace(ended));
+    } catch (_) {}
+  }
+
+  Future<void> _loadCatalog() async {
+    try {
+      final gifts = await ref.read(liveRepositoryProvider).catalog();
+      if (mounted) setState(() => _gifts = gifts);
+    } catch (_) {}
+  }
+
+  Future<bool> _requestMedia() async {
+    final statuses = await [Permission.camera, Permission.microphone].request();
+    return statuses.values.every((s) => s.isGranted);
+  }
+
+  String _loginError(int code) {
+    return switch (code) {
+      1000001 => 'ZEGO App ID is invalid. Rebuild with the console App ID.',
+      1002001 => 'Already in a live room. Close it and try again.',
+      1002033 ||
+      1002056 ||
+      1002066 => 'Live token was rejected. Check ZEGO App ID / Server Secret.',
+      1002067 => 'Live token does not match this room.',
+      1002055 => 'ZEGO App Sign does not match this App ID.',
+      _ => 'Could not join live ($code).',
+    };
+  }
+
+  Future<void> _failJoin(String message) async {
+    if (_joinFailed || _leaving) return;
+    _joinFailed = true;
+    _leaving = true;
+    _joinTimeout?.cancel();
+    _heartbeat?.cancel();
+    await _keepScreenAwake(false);
+    if (widget.isHost) {
+      try {
+        await ref.read(liveRepositoryProvider).endRoom(_room.id);
+      } catch (_) {}
+    }
+    try {
+      await ZegoExpressEngine.instance.logoutRoom(_room.zegoRoomId);
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.destroyEngine();
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    Navigator.pop(context);
+  }
+
+  Future<void> _startEngine([Future<dynamic>? profileF]) async {
+    try {
+      if (_canPublish) {
+        final granted = await _requestMedia();
+        if (!granted) {
+          await _failJoin('Camera and microphone are required to go live.');
+          return;
+        }
+      }
+
+      if (_room.zegoRoomId.isEmpty) {
+        if (!widget.isHost) {
+          _joinTimeout?.cancel();
+          if (mounted) setState(() => _ready = true);
+          _startHeartbeat();
+          return;
+        }
+        await _failJoin('Live room is missing a ZEGO room ID.');
+        return;
+      }
+
+      if (profileF != null) {
+        try {
+          final me = await profileF;
+          final name = (me?.data['displayName'] as String?)?.trim();
+          if (name != null && name.isNotEmpty) _displayName = name;
+          final auth = (me?.data['authId'] as String?)?.trim();
+          if (auth != null && auth.isNotEmpty) _authId = auth;
+        } catch (_) {}
+      }
+
+      ZegoRoomCredentials creds;
+      try {
+        creds = await sl<CallsRepository>().tokenForRoom(
+          roomId: _room.zegoRoomId,
+          kind: 'video',
+        );
+      } catch (e) {
+        if (!widget.isHost) {
+          debugPrint('Viewer ZEGO token fallback: $e');
+          _joinTimeout?.cancel();
+          if (mounted) setState(() => _ready = true);
+          _startHeartbeat();
+          return;
+        }
+        rethrow;
+      }
+
+      _zegoUserId = creds.userId;
+      if (_authId.isEmpty) _authId = creds.userId;
+      final appId = creds.appId == 0 ? AppEnv.zegoAppId : creds.appId;
+      if (appId == 0) {
+        if (!widget.isHost) {
+          _joinTimeout?.cancel();
+          if (mounted) setState(() => _ready = true);
+          _startHeartbeat();
+          return;
+        }
+        await _failJoin(
+          'ZEGO App ID is missing. Rebuild the app with dart_defines.',
+        );
+        return;
+      }
+      final appSign = AppEnv.zegoAppSign.trim().toLowerCase();
+      final useAppSign = RegExp(r'^[0-9a-f]{64}$').hasMatch(appSign);
+
+      try {
+        await ZegoExpressEngine.destroyEngine();
+      } catch (_) {}
+
+      await ZegoExpressEngine.createEngineWithProfile(
+        ZegoEngineProfile(
+          appId,
+          ZegoScenario.Broadcast,
+          appSign: useAppSign ? appSign : null,
+          enablePlatformView: true,
+        ),
+      );
+
+      ZegoExpressEngine.onDebugError = (code, fn, info) {
+        debugPrint('ZEGO live debug   ');
+      };
+      ZegoExpressEngine
+          .onPublisherStateUpdate = (streamID, state, errorCode, _) {
+        debugPrint('ZEGO live publish  err= stream=');
+        if (errorCode != 0 &&
+            state == ZegoPublisherState.NoPublish &&
+            mounted &&
+            !_leaving) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Live stream error ().')),
+          );
+        }
+      };
+      ZegoExpressEngine.onRoomTokenWillExpire = (roomID, _) async {
+        if (_leaving || roomID != _room.zegoRoomId) return;
+        try {
+          final next = await sl<CallsRepository>().tokenForRoom(
+            roomId: _room.zegoRoomId,
+            kind: 'video',
+          );
+          await ZegoExpressEngine.instance.renewToken(
+            _room.zegoRoomId,
+            next.token,
+          );
+        } catch (e) {
+          debugPrint('ZEGO live renewToken failed: ');
+        }
+      };
+
+      ZegoExpressEngine
+          .onRoomStreamUpdate = (roomID, updateType, streamList, _) {
+        if (_leaving || roomID != _room.zegoRoomId) return;
+        if (updateType == ZegoUpdateType.Add) {
+          for (final s in streamList) {
+            if (s.streamID == _selfStreamId) continue;
+            if (!_remoteStreams.contains(s.streamID)) {
+              _remoteStreams.add(s.streamID);
+            }
+            _playRemote(s.streamID);
+          }
+          if (mounted) setState(() {});
+        } else {
+          for (final s in streamList) {
+            _remoteStreams.remove(s.streamID);
+            ZegoExpressEngine.instance.stopPlayingStream(s.streamID);
+          }
+          if (_featuredSlot != null && !_stageSlots.contains(_featuredSlot)) {
+            _featuredSlot = null;
+          }
+          if (mounted) setState(() {});
+        }
+      };
+
+      ZegoExpressEngine.onRoomUserUpdate = (roomID, updateType, userList) {
+        if (_leaving || roomID != _room.zegoRoomId) return;
+        final delta = userList.length;
+        if (updateType == ZegoUpdateType.Add) {
+          _viewers += delta;
+        } else {
+          _viewers = (_viewers - delta).clamp(1, 1 << 20);
+        }
+        if (mounted) setState(() {});
+      };
+
+      ZegoExpressEngine.onIMRecvBarrageMessage = (roomID, messages) {
+        if (_leaving || roomID != _room.zegoRoomId) return;
+        for (final m in messages) {
+          _handlePayload(m.message, m.fromUser.userName);
+        }
+      };
+
+      ZegoExpressEngine.onIMRecvCustomCommand = (roomID, fromUser, command) {
+        if (_leaving || roomID != _room.zegoRoomId) return;
+        _handleCommand(command, fromUser.userID, fromUser.userName);
+      };
+
+      ZegoExpressEngine.onRoomStateChanged =
+          (roomID, reason, errorCode, _) async {
+            if (_leaving || roomID != _room.zegoRoomId) return;
+            debugPrint('ZEGO live room $reason err=$errorCode');
+            if (reason == ZegoRoomStateChangedReason.Logined ||
+                reason == ZegoRoomStateChangedReason.Reconnected) {
+              await _configureMedia();
+              if (_canPublish && _localViewId != -1) await _publish();
+              _joinTimeout?.cancel();
+              if (mounted) setState(() => _ready = true);
+            } else if (reason == ZegoRoomStateChangedReason.LoginFailed ||
+                reason == ZegoRoomStateChangedReason.KickOut) {
+              await _failJoin(_loginError(errorCode));
+            }
+          };
+
+      final user = ZegoUser(
+        _zegoUserId,
+        _displayName.trim().isEmpty ? _zegoUserId : _displayName,
+      );
+      // Always send the server Token04 (official production path). If this
+      // project still uses App Sign-only auth, retry once with an empty token.
+      Future<ZegoRoomLoginResult> loginWith(String token) {
+        final config = ZegoRoomConfig.defaultConfig()
+          ..isUserStatusNotify = true
+          ..token = token;
+        return ZegoExpressEngine.instance.loginRoom(
+          _room.zegoRoomId,
+          user,
+          config: config,
+        );
+      }
+
+      _joinTimeout?.cancel();
+      _joinTimeout = Timer(Duration(seconds: 20), () {
+        if (!_ready && mounted) {
+          unawaited(
+            _failJoin(
+              'Could not connect to live. Check your connection and try again.',
+            ),
+          );
+        }
+      });
+
+      var login = await loginWith(creds.token);
+      if (login.errorCode == 1002001) {
+        try {
+          await ZegoExpressEngine.instance.logoutRoom();
+        } catch (_) {}
+        await Future<void>.delayed(Duration(milliseconds: 250));
+        login = await loginWith(creds.token);
+      }
+      if (login.errorCode != 0 &&
+          useAppSign &&
+          creds.token.isNotEmpty &&
+          {1002033, 1002056, 1002066, 1002067}.contains(login.errorCode)) {
+        debugPrint('ZEGO live token login ${login.errorCode} - retry AppSign');
+        login = await loginWith('');
+      }
+      if (login.errorCode != 0) {
+        if (!widget.isHost) {
+          debugPrint('Viewer ZEGO login fallback (${login.errorCode})');
+          _joinTimeout?.cancel();
+          if (mounted) setState(() => _ready = true);
+          _startHeartbeat();
+          return;
+        }
+        await _failJoin(_loginError(login.errorCode));
+        return;
+      }
+
+      await _configureMedia();
+      _joinTimeout?.cancel();
+      if (mounted) setState(() => _ready = true);
+      _startHeartbeat();
+      unawaited(_playExistingStreams());
+    } catch (e) {
+      if (!widget.isHost) {
+        debugPrint('Viewer live room fallback: $e');
+        _joinTimeout?.cancel();
+        if (mounted) setState(() => _ready = true);
+        _startHeartbeat();
+      } else {
+        await _failJoin('Live room failed: $e');
+      }
+    }
+  }
+
+  Future<void> _configureMedia() async {
+    try {
+      await ZegoExpressEngine.instance.setVideoConfig(
+        ZegoVideoConfig.preset(ZegoVideoConfigPreset.Preset360P),
+      );
+      await ZegoExpressEngine.instance.useFrontCamera(true);
+      await ZegoExpressEngine.instance.enableCamera(_canPublish && _cameraOn);
+      await ZegoExpressEngine.instance.muteMicrophone(_muted || !_canPublish);
+      await ZegoExpressEngine.instance.setAudioRouteToSpeaker(true);
+    } catch (e) {
+      debugPrint('ZEGO live media config failed: $e');
+    }
+  }
+
+  Future<void> _playExistingStreams() async {
+    try {
+      final list = await ZegoExpressEngine.instance.getRoomStreamList(
+        _room.zegoRoomId,
+        ZegoRoomStreamListType.Play,
+      );
+      for (final s in list.playStreamList) {
+        if (s.streamID == _selfStreamId) continue;
+        if (!_remoteStreams.contains(s.streamID)) {
+          _remoteStreams.add(s.streamID);
+        }
+        unawaited(_playRemote(s.streamID));
+      }
+      if (mounted && _remoteStreams.isNotEmpty) setState(() {});
+    } catch (e) {
+      debugPrint('ZEGO live stream list failed: ');
+    }
+  }
+
+  Future<void> _publish() async {
+    try {
+      await ZegoExpressEngine.instance.enableCamera(_cameraOn);
+      await ZegoExpressEngine.instance.muteMicrophone(_muted);
+      if (_localViewId != -1) {
+        await ZegoExpressEngine.instance.startPreview(
+          canvas: ZegoCanvas(_localViewId, viewMode: ZegoViewMode.AspectFill),
+        );
+      }
+      await ZegoExpressEngine.instance.startPublishingStream(_selfStreamId);
+    } catch (e) {
+      debugPrint('live publish failed: ');
+    }
+  }
+
+  Future<void> _playRemote(String streamId) async {
+    final viewId = _remoteViews[streamId];
+    try {
+      if (viewId != null && viewId != -1) {
+        await ZegoExpressEngine.instance.startPlayingStream(
+          streamId,
+          canvas: ZegoCanvas(viewId, viewMode: ZegoViewMode.AspectFill),
+        );
+      } else {
+        await ZegoExpressEngine.instance.startPlayingStream(streamId);
+      }
+    } catch (e) {
+      debugPrint('live play failed: ');
+    }
+  }
+
+  void _startHeartbeat() {
+    _heartbeat?.cancel();
+    _heartbeat = Timer.periodic(const Duration(seconds: 15), (_) async {
+      try {
+        final ended = await _liveRepo.heartbeat(
+          _room.id,
+          viewerCount: _viewers,
+        );
+        if (ended) _onRoomClosed();
+      } catch (_) {}
+    });
+  }
+
+  /// The host ended or abandoned the room - viewers should not sit in it.
+  void _onRoomClosed() {
+    if (_leaving) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('This live has ended.')),
+    );
+    unawaited(_leave());
+  }
+
+  void _upsertComment(_Comment next) {
+    if (next.id.isNotEmpty) {
+      final byId = _comments.indexWhere((c) => c.id == next.id);
+      if (byId >= 0) {
+        _comments[byId] = _comments[byId].copyWith(
+          id: next.id,
+          text: next.text,
+          pending: next.pending,
+        );
+        return;
+      }
+      final local = _comments.indexWhere(
+        (c) =>
+            c.id.startsWith('local_') &&
+            c.from == next.from &&
+            (c.text == next.text || isChatSafetyNotice(next.text)),
+      );
+      if (local >= 0) {
+        _comments[local] = next;
+        return;
+      }
+    }
+    _comments.add(next);
+    if (_comments.length > 40) _comments.removeAt(0);
+  }
+
+  Future<void> _broadcastCommentMod(String id, String from, String text) async {
+    try {
+      await ZegoExpressEngine.instance.sendBarrageMessage(
+        _room.zegoRoomId,
+        jsonEncode({'t': 'comment_mod', 'id': id, 'from': from, 'text': text}),
+      );
+    } catch (_) {}
+  }
+
+  void _handlePayload(String raw, String fromName) {
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final t = j['t'] as String? ?? '';
+      if (t == 'comment' || t == 'comment_mod') {
+        final text = filterLiveCommentText(
+          (j['text'] as String?)?.trim() ?? '',
+        );
+        if (text.isEmpty) return;
+        final id = (j['id'] as String?) ?? '';
+        setState(() {
+          _upsertComment(
+            _Comment((j['from'] as String?) ?? fromName, text, id: id),
+          );
+        });
+      } else if (t == 'gift') {
+        _showBurst(
+          (j['emoji'] as String?) ?? 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png',
+          (j['name'] as String?) ?? 'Gift',
+          (j['from'] as String?) ?? fromName,
+        );
+        if (j['race'] != null) _applyRaceFromPayload(j['race']);
+      } else if (t == 'race') {
+        _applyRaceFromPayload(j['race']);
+      } else if (t == 'cohost_req' && widget.isHost) {
+        final uid = (j['uid'] as String?) ?? fromName;
+        final name = (j['from'] as String?) ?? fromName;
+        _enqueueAsk(uid, name);
+      } else if (t == 'cohost_ok' && !widget.isHost && !_onStage) {
+        final uid = j['uid'] as String? ?? '';
+        if (uid == _zegoUserId) unawaited(_becomeCohost());
+      } else if (t == 'cohost_no' && !widget.isHost) {
+        final uid = j['uid'] as String? ?? '';
+        if (uid == _zegoUserId || uid.isEmpty) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('The host declined your request.')),
+            );
+          }
+        }
+      } else if (t == 'cohost_invite' && !widget.isHost && !_onStage) {
+        final uid = j['uid'] as String? ?? '';
+        if (uid.isEmpty || uid == _zegoUserId) {
+          if (mounted) setState(() => _invitedByHost = true);
+        }
+      }
+    } catch (_) {
+      if (raw.trim().isEmpty) return;
+      setState(() {
+        _upsertComment(_Comment(fromName, filterLiveCommentText(raw)));
+      });
+    }
+  }
+
+  void _handleCommand(String command, String fromId, String fromName) {
+    try {
+      final j = jsonDecode(command) as Map<String, dynamic>;
+      final t = j['t'] as String? ?? '';
+      if (t == 'cohost_req' && widget.isHost) {
+        final uid = (j['uid'] as String?) ?? fromId;
+        final name = (j['from'] as String?) ?? fromName;
+        _enqueueAsk(uid.isNotEmpty ? uid : fromId, name);
+      } else if (t == 'cohost_ok' && !widget.isHost && !_onStage) {
+        final uid = j['uid'] as String? ?? '';
+        if (uid == _zegoUserId) unawaited(_becomeCohost());
+      } else if (t == 'cohost_no' && !widget.isHost) {
+        final uid = j['uid'] as String? ?? '';
+        if (uid == _zegoUserId || uid.isEmpty) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('The host declined your request.')),
+            );
+          }
+        }
+      } else if (t == 'cohost_invite' && !widget.isHost && !_onStage) {
+        final uid = j['uid'] as String? ?? '';
+        if (uid.isEmpty || uid == _zegoUserId) {
+          if (mounted) setState(() => _invitedByHost = true);
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _showBurst(String emoji, String name, String from) {
+    if (!mounted || _leaving) return;
+    _burstAnim.reset();
+    setState(() => _burst = _GiftBurst(emoji, name, from));
+    _burstAnim.forward().whenComplete(() {
+      if (mounted) setState(() => _burst = null);
+    });
+  }
+
+  void _openCommentInput() {
+    setState(() {
+      _isCommenting = true;
+      _giftPickerOpen = false;
+      _racePanelOpen = false;
+    });
+    _commentFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _commentFocus.requestFocus();
+      }
+    });
+  }
+
+  void _closeCommentInput() {
+    _commentFocus.unfocus();
+    if (mounted) {
+      setState(() {
+        _isCommenting = false;
+      });
+    }
+  }
+
+  Future<void> _toggleFollowHost() async {
+    final hostKey = _room.hostId.isNotEmpty
+        ? _room.hostId
+        : (_room.id.isNotEmpty ? _room.id : 'host');
+    final wasFollowing = ref.read(followingMapProvider)[hostKey] ?? _following;
+    final next = !wasFollowing;
+    setState(() {
+      _following = next;
+    });
+
+    if (next) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Following ${_room.hostName}!'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    await ref.read(followingMapProvider.notifier).toggle(hostKey);
+  }
+
+  void _openHostProfile() {
+    final hostKey = _room.hostId.isNotEmpty
+        ? _room.hostId
+        : (_room.id.isNotEmpty ? _room.id : 'host');
+    final isFollowingHost = ref.read(followingMapProvider)[hostKey] ?? _following;
+    ref.read(followingMapProvider.notifier).seedStatus(hostKey, isFollowingHost);
+    final topInset = MediaQuery.of(context).padding.top;
+    setState(() {
+      _creatorProfileOpen = true;
+    });
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.15),
+      builder: (ctx) => LiveCreatorProfileSheet(
+        room: _room,
+        topPadding: topInset,
+        isFollowing: isFollowingHost,
+        onToggleFollow: _toggleFollowHost,
+        onShare: _shareLiveRoom,
+        onOpenBecomeAFan: () {
+          Future.delayed(const Duration(milliseconds: 100), () {
+            if (mounted) _openBecomeAFan();
+          });
+        },
+        onOpenMessage: () async {
+          Navigator.of(ctx).pop();
+          try {
+            await sl<ChatRepository>().openThreadWith(
+              hostKey,
+              displayName: _room.hostName,
+            );
+            if (!mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ChatThreadScreen(
+                  otherDisplayName: _room.hostName,
+                  otherAuthId: hostKey,
+                ),
+              ),
+            );
+          } catch (_) {
+            _openCommentInput();
+          }
+        },
+        onSendRose: () {
+          Navigator.of(ctx).pop();
+          _openGifts(racerId: hostKey);
+        },
+        onClose: () => Navigator.of(ctx).pop(),
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _creatorProfileOpen = false;
+        });
+      }
+    });
+  }
+
+  void _openBecomeAFan() {
+    _demoVideo?.pause();
+    setState(() {
+      _showCreatorThumbnailFanOverlay = true;
+    });
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.28),
+      builder: (fanCtx) => BecomeAFanSheet(
+        room: _room,
+        onBecomeFan: (plan) {
+          showFanSubscriptionPayModal(
+            context: fanCtx,
+            room: _room,
+            plan: plan,
+            onPaymentComplete: () {
+              Navigator.of(fanCtx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Congratulations! You are now a ${plan.title} of ${_room.hostName}! 🎉',
+                  ),
+                  backgroundColor: const Color(0xFF936CE0),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+          );
+        },
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _showCreatorThumbnailFanOverlay = false;
+        });
+        _demoVideo?.play();
+      }
+    });
+  }
+
+  Future<void> _shareLiveRoom() async {
+    try {
+      final host = _room.hostName.trim().isNotEmpty ? _room.hostName.trim() : 'creator';
+      final title = _room.title.trim().isNotEmpty ? ' "${_room.title.trim()}"' : '';
+      final text = 'Watch $host live on AmoraLiv$title! Join the stream now: https://amoraliv.app/live/${_room.id}';
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: 'Join $host on AmoraLiv Live',
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Share live room error: $e');
+    }
+  }
+
+  Future<void> _sendComment() async {
+    final text = _commentCtrl.text.trim();
+    if (text.isEmpty) return;
+    _commentCtrl.clear();
+    final localId = 'local_${DateTime.now().millisecondsSinceEpoch}';
+    final shown = filterLiveCommentText(text);
+    setState(() {
+      _upsertComment(
+        _Comment(_displayName, shown, id: localId, pending: false),
+      );
+    });
+
+    // Broadcast barrage message via Zego so other users on stream see it
+    try {
+      if (_room.zegoRoomId.isNotEmpty) {
+        await ZegoExpressEngine.instance.sendBarrageMessage(
+          _room.zegoRoomId,
+          jsonEncode({
+            't': 'comment',
+            'id': localId,
+            'from': _displayName,
+            'text': shown,
+          }),
+        );
+      }
+    } catch (_) {}
+
+    // Persist comment to backend
+    try {
+      final sent = await ref
+          .read(liveRepositoryProvider)
+          .comment(_room.id, text);
+      final serverText = filterLiveCommentText(sent.text);
+      if (!mounted) return;
+      setState(() {
+        final idx = _comments.indexWhere((c) => c.id == localId);
+        if (idx >= 0) {
+          _comments[idx] = _comments[idx].copyWith(
+            id: sent.id.isEmpty ? localId : sent.id,
+            text: serverText,
+            pending: false,
+          );
+        }
+      });
+    } catch (e) {
+      debugPrint('Comment server sync note: $e');
+      final modMsg = moderationBlockedMessage(e);
+      if (modMsg.toLowerCase().contains('blocked') || modMsg.toLowerCase().contains('inappropriate')) {
+        if (!mounted) return;
+        setState(() {
+          _comments.removeWhere((c) => c.id == localId);
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(moderationBlockedMessage(e))));
+      }
+    }
+  }
+
+  String? _giftTarget({String? preferred}) {
+    final race = _race;
+    if (race == null || !race.isActive) return preferred;
+    final others = race.racers.where(
+      (r) => r.userId.isNotEmpty && r.userId != _authId,
+    );
+    if (preferred != null &&
+        preferred != _authId &&
+        race.racers.any((r) => r.userId == preferred)) {
+      return preferred;
+    }
+    if (_giftRacerId != null &&
+        _giftRacerId != _authId &&
+        race.racers.any((r) => r.userId == _giftRacerId)) {
+      return _giftRacerId;
+    }
+    return others.isEmpty ? null : others.first.userId;
+  }
+
+  void _openGifts({String? racerId}) {
+    final race = _race;
+    if (widget.isHost && race?.isActive != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Hosts receive gifts - viewers send them.'),
+        ),
+      );
+      return;
+    }
+    if (race?.isActive == true) {
+      _giftRacerId = _giftTarget(preferred: racerId);
+    }
+    _commentFocus.unfocus();
+    setState(() => _giftPickerOpen = true);
+  }
+
+  Future<void> _sendGift(LiveGift gift) async {
+    setState(() => _giftPickerOpen = false);
+    _showBurst(gift.emoji, gift.name, 'You');
+    try {
+      final recipientId = _giftTarget();
+      final sent = await ref
+          .read(liveRepositoryProvider)
+          .sendGift(_room.id, gift.id, recipientId: recipientId);
+      WalletRefreshBridge.bump();
+      if (!mounted || _leaving) return;
+      if (sent.race != null) _applyRace(sent.race);
+      try {
+        await ZegoExpressEngine.instance.sendBarrageMessage(
+          _room.zegoRoomId,
+          jsonEncode({
+            't': 'gift',
+            'emoji': sent.emoji,
+            'name': sent.name,
+            'from': sent.senderName,
+            'cost': sent.coinCost,
+            if (sent.race != null) 'race': _racePayload(sent.race!),
+          }),
+        );
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  void _enqueueAsk(String uid, String name) {
+    if (uid.isEmpty) return;
+    if (_pendingAsks.any((a) => a.uid == uid)) return;
+    if (_stageFull) {
+      unawaited(_sendStageSignal('cohost_no', uid));
+      return;
+    }
+    if (mounted) {
+      setState(() => _pendingAsks.add(_StageAsk(uid, name)));
+    }
+  }
+
+  Future<void> _sendStageSignal(String t, String uid) async {
+    final payload = jsonEncode({'t': t, 'uid': uid, 'from': _displayName});
+    try {
+      await ZegoExpressEngine.instance.sendCustomCommand(
+        _room.zegoRoomId,
+        payload,
+        [],
+      );
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.instance.sendBarrageMessage(
+        _room.zegoRoomId,
+        payload,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _becomeCohost() async {
+    if (_onStage || _joiningStage) return;
+    if (_stageFull && !_invitedByHost) {
+      if (mounted) {
+        setState(() {
+          _invitedByHost = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('This live is full (4 people).')),
+        );
+      }
+      return;
+    }
+    setState(() => _joiningStage = true);
+    try {
+      final granted = await _requestMedia();
+      if (!granted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Camera and microphone are required to join the stage.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      await ref.read(liveRepositoryProvider).joinStage(_room.id);
+      if (!mounted) return;
+      setState(() {
+        _onStage = true;
+        _invitedByHost = false;
+      });
+      await _configureMedia();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_leaving) unawaited(_publish());
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            msg.contains('stage_full')
+                ? 'This live is full (4 people).'
+                : 'Could not join the stage.',
+          ),
+        ),
+      );
+      setState(() {
+        _invitedByHost = false;
+      });
+    } finally {
+      if (mounted) setState(() => _joiningStage = false);
+    }
+  }
+
+  Future<void> _acceptAsk(_StageAsk ask) async {
+    setState(() => _pendingAsks.removeWhere((a) => a.uid == ask.uid));
+    if (_stageFull) {
+      await _sendStageSignal('cohost_no', ask.uid);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Stage is full (4 people).')),
+        );
+      }
+      return;
+    }
+    await _sendStageSignal('cohost_ok', ask.uid);
+  }
+
+  Future<void> _declineAsk(_StageAsk ask) async {
+    setState(() => _pendingAsks.removeWhere((a) => a.uid == ask.uid));
+    await _sendStageSignal('cohost_no', ask.uid);
+  }
+
+  Future<void> _acceptHostInvite() async {
+    setState(() => _invitedByHost = false);
+    await _becomeCohost();
+  }
+
+  Future<void> _declineHostInvite() async {
+    setState(() => _invitedByHost = false);
+  }
+
+  Future<void> _onHostInvitedUser(LiveUserHit u) async {
+    await _sendStageSignal('cohost_invite', sanitizeZegoUserId(u.authId));
+    if (!mounted) return;
+    setState(() => _invitePanelOpen = false);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Invited ${u.displayName}.')));
+  }
+
+  Future<void> _toggleMute() async {
+    setState(() => _muted = !_muted);
+    await ZegoExpressEngine.instance.muteMicrophone(_muted);
+  }
+
+  Future<void> _toggleCamera() async {
+    setState(() => _cameraOn = !_cameraOn);
+    await ZegoExpressEngine.instance.enableCamera(_cameraOn);
+  }
+
+  Future<void> _leave() async {
+    if (_leaving) return;
+    _leaving = true;
+    _simChatTimer?.cancel();
+    _joinTimeout?.cancel();
+    _heartbeat?.cancel();
+    _raceTick?.cancel();
+    await _keepScreenAwake(false);
+    try {
+      if (widget.isHost) {
+        await ref.read(liveRepositoryProvider).endRoom(_room.id);
+      } else if (_onStage) {
+        await ref.read(liveRepositoryProvider).leaveStage(_room.id);
+      }
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.instance.stopPublishingStream();
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.instance.stopPreview();
+    } catch (_) {}
+    for (final streamId in List<String>.from(_remoteStreams)) {
+      try {
+        await ZegoExpressEngine.instance.stopPlayingStream(streamId);
+      } catch (_) {}
+    }
+    try {
+      await ZegoExpressEngine.instance.logoutRoom(_room.zegoRoomId);
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.destroyEngine();
+    } catch (_) {}
+    if (mounted) {
+      if (widget.onBack != null) {
+        widget.onBack!();
+      } else {
+        Navigator.pop(context);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_keepScreenAwake(false));
+    _simChatTimer?.cancel();
+    _heartbeat?.cancel();
+    _joinTimeout?.cancel();
+    _raceTick?.cancel();
+    _commentSub?.close();
+    _roomSub?.close();
+    _commentCtrl.dispose();
+    _commentFocus.dispose();
+    _burstAnim.dispose();
+    _demoVideo?.dispose();
+    ZegoExpressEngine.onRoomStreamUpdate = null;
+    ZegoExpressEngine.onRoomUserUpdate = null;
+    ZegoExpressEngine.onIMRecvBarrageMessage = null;
+    ZegoExpressEngine.onIMRecvCustomCommand = null;
+    ZegoExpressEngine.onRoomStateChanged = null;
+    ZegoExpressEngine.onPublisherStateUpdate = null;
+    ZegoExpressEngine.onRoomTokenWillExpire = null;
+    ZegoExpressEngine.onDebugError = null;
+    if (!_leaving) {
+      if (widget.isHost) unawaited(_endRoomQuietly());
+      unawaited(() async {
+        try {
+          await ZegoExpressEngine.instance.logoutRoom();
+        } catch (_) {}
+        try {
+          await ZegoExpressEngine.destroyEngine();
+        } catch (_) {}
+      }());
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          if (widget.onBack != null) {
+            widget.onBack!();
+          } else {
+            LiveMiniPlayerService.instance.showMiniPlayer(
+              context: context,
+              room: _room,
+              rooms: [_room],
+              currentIndex: 0,
+            );
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Color(0xFF0B0A14),
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _stage(),
+            GestureDetector(
+              onTap: () {
+                if (_isCommenting || _commentFocus.hasFocus) {
+                  _closeCommentInput();
+                  return;
+                }
+                _addHeart();
+              },
+              behavior: HitTestBehavior.translucent,
+              child: SizedBox.expand(),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x66000000),
+                    Color(0x00000000),
+                    Color(0x00000000),
+                    Color(0xCC000000),
+                  ],
+                ),
+              ),
+            ),
+            if (!_creatorProfileOpen) ...[
+              SafeArea(child: _overlay()),
+              Positioned(
+                right: 16,
+                bottom: 80,
+                width: 100,
+                height: 400,
+              child: IgnorePointer(
+                child: Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    for (final heart in _hearts)
+                      _FloatingHeartItem(
+                        heart: heart,
+                        onEnd: () {
+                          if (mounted) {
+                            setState(() {
+                              _hearts.removeWhere((h) => h.key == heart.key);
+                            });
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (_burst != null) _giftOverlay(),
+            ],
+            if (_giftPickerOpen)
+              GiftPickerPanel(
+                gifts: _gifts,
+                racers: _race?.isActive == true ? _race!.racers : [],
+                selectedRacerId: _giftRacerId,
+                myUserId: _authId,
+                onSelectRacer: (id) => setState(() => _giftRacerId = id),
+                onPick: _sendGift,
+                onClose: () => setState(() => _giftPickerOpen = false),
+              ),
+            if (_racePanelOpen)
+              CoinRaceStartPanel(
+                onClose: () => setState(() => _racePanelOpen = false),
+                onStart: _startRace,
+              ),
+            if (_invitePanelOpen)
+              HostInvitePanel(
+                repo: ref.read(liveRepositoryProvider),
+                roomId: _room.id,
+                alreadyOnStage: {_room.hostId, ..._room.coHostIds},
+                onInvited: _onHostInvitedUser,
+                onClose: () => setState(() => _invitePanelOpen = false),
+              ),
+            if (!_ready)
+              ColoredBox(
+                color: Color(0xCC0B0A14),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 16),
+                      Text(
+                        'Connecting to live...',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stage() {
+    if (!_ready) {
+      return ColoredBox(color: Color(0xFF0B0A14));
+    }
+    final slots = _stageSlots;
+    final main = _mainSlot;
+    if (slots.isNotEmpty && main != null) {
+      final thumbs = slots.where((s) => s != main).toList();
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(child: _slotCanvas(main)),
+          if (thumbs.isNotEmpty)
+            Positioned(
+              top: 88,
+              right: 10,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final slot in thumbs)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: TapBounce(
+                        onTap: () => setState(() => _featuredSlot = slot),
+                        child: Container(
+                          width: 104,
+                          height: 140,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              width: 1.4,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x66000000),
+                                blurRadius: 10,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _slotCanvas(slot),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
+    final fallbackAsset =
+        _room.assetFallback ??
+        (_room.avatarAsset ?? 'assets/images/live/explore_lake.jpg');
+    if (_showCreatorThumbnailFanOverlay) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildStageImage(fallbackAsset),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x66000000),
+                  Color(0x22000000),
+                  Color(0x55000000),
+                  Color(0xCC000000),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_demoVideo != null && _demoVideo!.value.isInitialized)
+          SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _demoVideo!.value.size.width,
+                height: _demoVideo!.value.size.height,
+                child: VideoPlayer(_demoVideo!),
+              ),
+            ),
+          )
+        else
+          _buildStageImage(fallbackAsset),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0x66000000),
+                Color(0x11000000),
+                Color(0x33000000),
+                Color(0xCC000000),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStageImage(String asset) {
+    if (asset.startsWith('http://') || asset.startsWith('https://')) {
+      return CachedNetworkImage(
+        imageUrl: asset,
+        fit: BoxFit.cover,
+        errorWidget: (_, _, _) => const ColoredBox(color: Color(0xFF0B0A14)),
+      );
+    } else if (asset.startsWith('/') ||
+        asset.contains(r':\') ||
+        File(asset).existsSync()) {
+      return Image.file(
+        File(asset),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF0B0A14)),
+      );
+    }
+    return Image.asset(
+      asset,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF0B0A14)),
+    );
+  }
+
+  Widget _slotCanvas(String slot) {
+    if (slot == _localSlot) {
+      return _ZegoCanvas(
+        key: _canvasKey(slot),
+        onViewCreated: (id) {
+          _localViewId = id;
+          if (_ready) unawaited(_publish());
+        },
+      );
+    }
+    return _ZegoCanvas(
+      key: _canvasKey(slot),
+      onViewCreated: (id) {
+        _remoteViews[slot] = id;
+        unawaited(_playRemote(slot));
+      },
+    );
+  }
+
+  Widget _overlay() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              TapBounce(
+                onTap: () {
+                  if (widget.onBack != null) {
+                    widget.onBack!();
+                  } else {
+                    LiveMiniPlayerService.instance.showMiniPlayer(
+                      context: context,
+                      room: _room,
+                      rooms: [_room],
+                      currentIndex: 0,
+                    );
+                  }
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.arrow_back, color: Colors.white, size: 26),
+                ),
+              ),
+              if (_room.isPremium) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFA22CC).withValues(alpha: 0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.workspace_premium_rounded, size: 14, color: Colors.white),
+                      const SizedBox(width: 4),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 160),
+                        child: Text(
+                          _room.entryGift != null
+                              ? 'Premium • ${_room.entryGift!.name} (${_room.entryGift!.coinCost} 🪙)'
+                              : 'Premium',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11.5,
+                            letterSpacing: 0.4,
+                            fontFamily: 'Outfit',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const Spacer(),
+              Container(
+                height: 36,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Icon(Iconsax.eye, size: 18, color: Colors.white),
+                    const SizedBox(width: 5),
+                    Text(
+                      _viewers.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              TapBounce(
+                onTap: _shareLiveRoom,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  child: Transform.flip(
+                    flipX: true,
+                    child: const Icon(Icons.reply_rounded, color: Colors.white, size: 24),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 12, top: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TapBounce(
+              onTap: () {
+                final rose = _gifts.firstWhere(
+                  (g) => g.id == 'g_rose',
+                  orElse: () => LiveGift(
+                    id: 'g_rose',
+                    name: 'Rose',
+                    emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
+                    coinCost: 99,
+                    color: '#FF2D55',
+                  ),
+                );
+                _sendGift(rose);
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.network(
+                      'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
+                      width: 38,
+                      height: 38,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Send Rose',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_race != null && (_race!.isActive || _race!.isEnded))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+            child: Row(
+              children: [
+                CoinRaceBoard(
+                  race: _race!,
+                  myUserId: _authId,
+                  onStage: _canPublish,
+                  joining: _joiningRace,
+                  avatarUrl: (id) =>
+                      ref.read(liveRepositoryProvider).avatarUrl(id),
+                  hostAvatarFileId: _room.hostAvatarFileId,
+                  hostId: _room.hostId,
+                  onJoin: _joinRace,
+                  onStartNew: _canPublish
+                      ? () => setState(() => _racePanelOpen = true)
+                      : null,
+                  onGiftRacer: (r) => _openGifts(racerId: r.userId),
+                  onOpenProfile: (r) {
+                    if (r.userId.isEmpty) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ProfileViewScreen(
+                          authId: r.userId,
+                          displayName: r.displayName,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        if (_pendingAsks.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Column(
+              children: [
+                for (final ask in _pendingAsks.take(3))
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: Color(0xCC1C1A2A),
+                      borderRadius: BorderRadius.circular(16),
+                      child: ListTile(
+                        dense: true,
+                        title: Text(
+                          '${ask.name} wants to join the stage',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton(
+                              onPressed: () => unawaited(_declineAsk(ask)),
+                              child: Text('Decline'),
+                            ),
+                            FilledButton(
+                              onPressed: () => unawaited(_acceptAsk(ask)),
+                              child: Text('Accept'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (_invitedByHost && !widget.isHost && !_onStage)
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Material(
+              color: Color(0xCC1C1A2A),
+              borderRadius: BorderRadius.circular(16),
+              child: ListTile(
+                dense: true,
+                title: Text(
+                  'The host invited you onto the stage',
+                  style: TextStyle(color: Colors.white, fontSize: 13.5),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: _declineHostInvite,
+                      child: Text('No'),
+                    ),
+                    FilledButton(
+                      onPressed: _joiningStage ? null : _acceptHostInvite,
+                      child: Text('Join'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Expanded(
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: FractionallySizedBox(
+              heightFactor: 0.70,
+              alignment: Alignment.bottomLeft,
+              widthFactor: 0.72,
+              child: ListView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(14, 0, 8, 8),
+                reverse: true,
+                itemCount: _comments.length,
+                itemBuilder: (_, i) {
+                  final c = _comments[_comments.length - 1 - i];
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.black45,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: "${c.from}  ",
+                                    style: TextStyle(
+                                      color: AppColors.brandAccent,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: c.isSafety
+                                        ? c.text.replaceFirst(
+                                            '[AmoraLiv Safety] ',
+                                            '',
+                                          )
+                                        : c.text,
+                                    style: TextStyle(
+                                      color: c.isSafety
+                                          ? Color(0xFFFBBF24)
+                                          : Colors.white,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (c.pending && !c.isSafety)
+                          Padding(
+                            padding: EdgeInsets.only(left: 10, top: 2),
+                            child: AiFilteringLabel(onDark: true),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null),
+              _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null),
+              _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null),
+              _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null),
+              _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null),
+              _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null),
+              _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null),
+              _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null),
+            ],
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom),
+          child: (_isCommenting || _commentFocus.hasFocus)
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xE614121F),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _commentCtrl,
+                          focusNode: _commentFocus,
+                          autofocus: true,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) {
+                            unawaited(_sendComment());
+                          },
+                          keyboardType: TextInputType.text,
+                          style: const TextStyle(color: Colors.white, fontSize: 14),
+                          decoration: InputDecoration(
+                            hintText: 'Say something in live...',
+                            hintStyle: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              fontSize: 14,
+                            ),
+                            filled: false,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TapBounce(
+                      onTap: _sendComment,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.brandPrimary,
+                              AppColors.brandSecondary,
+                              AppColors.brandAccent,
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Iconsax.send_2, color: Colors.white, size: 20),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    TapBounce(
+                      onTap: _closeCommentInput,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: const Icon(Icons.close, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    TapBounce(
+                      onTap: _openCommentInput,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(25),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                          child: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.28),
+                                width: 1.0,
+                              ),
+                            ),
+                            child: const Icon(Iconsax.message, color: Colors.white, size: 24),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(26),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                          child: Container(
+                            height: 50,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.28),
+                                width: 1.0,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 8,
+                                  spreadRadius: 0,
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _openHostProfile,
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white.withValues(alpha: 0.35),
+                                              width: 1.2,
+                                            ),
+                                          ),
+                                          child: ClipOval(
+                                            child: _room.avatarAsset != null && _room.avatarAsset!.isNotEmpty
+                                                ? Image.asset(_room.avatarAsset!, fit: BoxFit.cover)
+                                                : (_room.assetFallback != null
+                                                    ? Image.asset(_room.assetFallback!, fit: BoxFit.cover)
+                                                    : Container(
+                                                        color: const Color(0xFF2C2C2E),
+                                                        alignment: Alignment.center,
+                                                        child: Text(
+                                                          _room.hostName.isNotEmpty ? _room.hostName[0].toUpperCase() : 'A',
+                                                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                                        ),
+                                                      )),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                _room.hostName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13.5,
+                                                ),
+                                              ),
+                                              Row(
+                                                children: const [
+                                                  Icon(Icons.diamond, color: Colors.white70, size: 12),
+                                                  SizedBox(width: 2),
+                                                  Text(
+                                                    "2,851",
+                                                    style: TextStyle(color: Colors.white70, fontSize: 11),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (!widget.isHost)
+                                  Consumer(
+                                    builder: (context, ref, _) {
+                                      final hostKey = _room.hostId.isNotEmpty
+                                          ? _room.hostId
+                                          : (_room.id.isNotEmpty ? _room.id : 'host');
+                                      final isFollowingHost =
+                                          ref.watch(followingMapProvider)[hostKey] ??
+                                              _following;
+                                      return TapBounce(
+                                        onTap: isFollowingHost
+                                            ? _openBecomeAFan
+                                            : _toggleFollowHost,
+                                        child: Container(
+                                          width: 36,
+                                          height: 36,
+                                          margin: const EdgeInsets.only(right: 3),
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(
+                                              colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: (isFollowingHost
+                                                        ? const Color(0xFF936CE0)
+                                                        : AppColors.brandPrimary)
+                                                    .withValues(alpha: 0.45),
+                                                blurRadius: 6,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            isFollowingHost
+                                                ? Icons.star_rounded
+                                                : Icons.add_rounded,
+                                            color: Colors.white,
+                                            size: 22,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    if (_canPublish) ...[
+                      TapBounce(
+                        onTap: _toggleMute,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(25),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Icon(_muted ? Iconsax.microphone_slash : Iconsax.microphone, color: Colors.white, size: 24),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TapBounce(
+                        onTap: _toggleCamera,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(25),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Icon(_cameraOn ? Iconsax.video : Iconsax.video_slash_copy, color: Colors.white, size: 24),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    TapBounce(
+                      onTap: () => _openGifts(),
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.card_giftcard, color: Colors.black, size: 26),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickGift(String name, String price, int coinCost, String emoji, Color? color) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: TapBounce(
+        onTap: () {
+          _showBurst(emoji, name, 'You');
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.network(
+                    emoji,
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.contain,
+                    errorBuilder: (c, e, s) => const Icon(Icons.card_giftcard, size: 18, color: Colors.amber),
+                  ),
+                  const SizedBox(width: 6),
+                  if (coinCost > 0) ...[
+                    const Icon(Icons.monetization_on, color: Colors.amber, size: 12),
+                    const SizedBox(width: 3),
+                  ],
+                  Text(
+                    price,
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _giftOverlay() {
+    final burst = _burst!;
+    return IgnorePointer(
+      child: FadeTransition(
+        opacity: Tween<double>(
+          begin: 1,
+          end: 0,
+        ).animate(CurvedAnimation(parent: _burstAnim, curve: Curves.easeOut)),
+        child: Center(
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.6, end: 1.25).animate(
+              CurvedAnimation(parent: _burstAnim, curve: Curves.easeOutBack),
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 16,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (burst.emoji.startsWith('http'))
+                    Image.network(
+                      burst.emoji,
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.contain,
+                      errorBuilder: (c, e, s) => const Icon(Iconsax.gift, color: Colors.amber, size: 70),
+                    )
+                  else
+                    const Icon(Iconsax.gift, color: Colors.amber, size: 70),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${burst.from} sent ${burst.name}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Outfit',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ZegoCanvas extends StatefulWidget {
+  final ValueChanged<int> onViewCreated;
+  const _ZegoCanvas({super.key, required this.onViewCreated});
+
+  @override
+  State<_ZegoCanvas> createState() => _ZegoCanvasState();
+}
+
+class _ZegoCanvasState extends State<_ZegoCanvas> {
+  Widget? _child;
+  int? _viewId;
+
+  @override
+  void initState() {
+    super.initState();
+    _create();
+  }
+
+  Future<void> _create() async {
+    final w = await ZegoExpressEngine.instance.createCanvasView((id) {
+      _viewId = id;
+      widget.onViewCreated(id);
+    });
+    if (mounted) setState(() => _child = w);
+  }
+
+  @override
+  void dispose() {
+    if (_viewId != null) {
+      ZegoExpressEngine.instance.destroyCanvasView(_viewId!);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _child ?? ColoredBox(color: Color(0xFF0B0A14));
+}
+
+class _FloatingHeart {
+  final Key key;
+  final double x;
+  final Color color;
+  _FloatingHeart(this.key, this.x, this.color);
+}
+
+class _FloatingHeartItem extends StatefulWidget {
+  final _FloatingHeart heart;
+  final VoidCallback onEnd;
+
+  _FloatingHeartItem({required this.heart, required this.onEnd})
+    : super(key: heart.key);
+
+  @override
+  State<_FloatingHeartItem> createState() => _FloatingHeartItemState();
+}
+
+class _FloatingHeartItemState extends State<_FloatingHeartItem>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _yAnim;
+  late final Animation<double> _opacityAnim;
+  late final Animation<double> _scaleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: 1800),
+    );
+    _yAnim = Tween<double>(
+      begin: 0,
+      end: -350,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _opacityAnim = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Interval(0.6, 1.0)));
+    _scaleAnim = Tween<double>(
+      begin: 0.6,
+      end: 1.3,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Interval(0.0, 0.3)));
+    _ctrl.forward().then((_) {
+      if (mounted) widget.onEnd();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, _) {
+        return Transform.translate(
+          offset: Offset(widget.heart.x, _yAnim.value),
+          child: Opacity(
+            opacity: _opacityAnim.value,
+            child: Transform.scale(
+              scale: _scaleAnim.value,
+              child: Icon(
+                Icons.favorite_rounded,
+                color: widget.heart.color,
+                size: 30,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+
+
+
+
+// ---------------------------------------------------------------------------
+// Demo looping video background (shown when no real Zego stream is available)
+// ---------------------------------------------------------------------------
+class _DemoVideoBackground extends StatefulWidget {
+  final String fallbackAsset;
+  const _DemoVideoBackground({required this.fallbackAsset});
+
+  @override
+  State<_DemoVideoBackground> createState() => _DemoVideoBackgroundState();
+}
+
+class _DemoVideoBackgroundState extends State<_DemoVideoBackground> {
+  VideoPlayerController? _ctrl;
+  bool _videoReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initVideo();
+  }
+
+  Future<void> _initVideo() async {
+    try {
+      final ctrl = VideoPlayerController.asset('assets/videos/live_demo.mp4');
+      await ctrl.initialize();
+      ctrl.setLooping(true);
+      ctrl.setVolume(0); // muted ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â demo only
+      ctrl.play();
+      if (mounted) {
+        setState(() {
+          _ctrl = ctrl;
+          _videoReady = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Demo video init failed: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_videoReady && _ctrl != null)
+          FittedBox(
+            fit: BoxFit.cover,
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox(
+              width: _ctrl!.value.size.width,
+              height: _ctrl!.value.size.height,
+              child: VideoPlayer(_ctrl!),
+            ),
+          )
+        else
+          Image.asset(
+            widget.fallbackAsset,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF0B0A14)),
+          ),
+        // Cinematic dark vignette
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0x88000000),
+                Color(0x00000000),
+                Color(0x22000000),
+                Color(0xDD000000),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
