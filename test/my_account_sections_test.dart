@@ -142,8 +142,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Upload'), findsOneWidget);
-    expect(find.text('Generate'), findsOneWidget);
+    expect(find.text('Upload'), findsNothing);
+    expect(find.text('Generate'), findsNothing);
     expect(find.text('Name'), findsOneWidget);
     expect(find.text('About Me'), findsOneWidget);
     expect(find.text('Nickname'), findsOneWidget);

@@ -77,8 +77,9 @@ void main() {
     expect(find.text('Following'), findsOneWidget);
 
     // Bottom action buttons are present directly below stats
-    expect(find.text('Create Post'), findsOneWidget);
+    expect(find.text('Add Post'), findsOneWidget);
     expect(find.byIcon(LucideIcons.video), findsOneWidget);
+    expect(find.byIcon(LucideIcons.wallet), findsOneWidget);
 
     // Only ONE pencil icon on screen (the round edit button in top nav)
     expect(find.byIcon(LucideIcons.pencil), findsOneWidget);
@@ -108,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sophia Loren'), findsWidgets);
-    expect(find.text('Create Post'), findsOneWidget);
+    expect(find.text('Add Post'), findsOneWidget);
   });
 
   testWidgets('Tapping the bottom video icon pushes GoLivePreparationScreen',
@@ -152,6 +153,45 @@ void main() {
 
     // Flush pending 4-second timer inside GoLivePreparationScreen.initState
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Tapping bottom withdrawal icon pushes GetMoneyScreen',
+      (tester) async {
+    final mockSocial = _MockSocialRepo();
+    Route<dynamic>? pushedRoute;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(mockSocial),
+        ],
+        child: MaterialApp(
+          home: MyProfileScreen(profile: dummyProfile),
+          onGenerateRoute: (settings) {
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (ctx) => const SizedBox(),
+            );
+          },
+          navigatorObservers: [
+            _TestNavObserver((route) => pushedRoute = route),
+          ],
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final walletBtnFinder = find.byIcon(LucideIcons.wallet);
+    expect(walletBtnFinder, findsOneWidget);
+
+    await tester.tap(walletBtnFinder);
+    await tester.pump();
+
+    expect(pushedRoute, isNotNull);
+    final materialRoute = pushedRoute as MaterialPageRoute;
+    final builtWidget = materialRoute.builder(tester.element(walletBtnFinder));
+    expect(builtWidget.runtimeType.toString(), 'GetMoneyScreen');
   });
 
   testWidgets(
@@ -257,6 +297,64 @@ void main() {
 
     // Returned to MyProfileScreen
     expect(find.byType(MyProfileScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'Tapping Add Post opens Choose Post Type dialog and advances to Select Media Source',
+      (tester) async {
+    final mockSocial = _MockSocialRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(mockSocial),
+        ],
+        child: MaterialApp(
+          home: MyProfileScreen(profile: dummyProfile),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Tap Add Post button
+    final addPostBtn = find.text('Add Post');
+    expect(addPostBtn, findsOneWidget);
+    await tester.tap(addPostBtn);
+    await tester.pumpAndSettle();
+
+    // Step 1: Choose Post Type
+    expect(find.text('Choose Post Type'), findsOneWidget);
+    expect(
+      find.text('Select the type of post you want to\ncreate'),
+      findsOneWidget,
+    );
+    expect(find.text('Regular'), findsOneWidget);
+    expect(find.text('Visible to all'), findsOneWidget);
+    expect(find.text('Exclusive'), findsWidgets);
+    expect(find.text('For subscribers'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+
+    // Tap Regular
+    await tester.tap(find.text('Regular'));
+    await tester.pumpAndSettle();
+
+    // Step 2: Select Media Source
+    expect(find.text('Select Media Source'), findsOneWidget);
+    expect(
+      find.text('Choose how you want to add your\nmedia'),
+      findsOneWidget,
+    );
+    expect(find.text('Gallery'), findsOneWidget);
+    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+
+    // Tap Cancel
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Dialog dismissed
+    expect(find.text('Select Media Source'), findsNothing);
   });
 }
 

@@ -209,76 +209,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  void _onGenerateTapped() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.paddingOf(ctx).bottom + 20,
-          ),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E28) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF484852)
-                      : const Color(0xFFD1D1D6),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.auto_awesome, color: Color(0xFFFA22CC), size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'AI Avatar Generator',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Outfit',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Generate a personalized artistic avatar for your AmoraLiv profile with one tap.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isDark
-                      ? const Color(0xFF9E9EA8)
-                      : const Color(0xFF6B6B78),
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 24),
-              _buildGradientPillButton(
-                title: 'Generate Now',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   Future<void> _save() async {
     if (_photoBusy || _saving) return;
@@ -1024,7 +954,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         body: ListView(
           padding: EdgeInsets.zero,
           children: [
-            // ─── Top Hero Section with Cover, Upload/Generate & Avatar ───────────
+            // ─── Top Hero Section with Cover & Avatar ───────────
             SizedBox(
               height: 330,
               child: Stack(
@@ -1115,94 +1045,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             tooltip: 'Save',
                             onPressed: _save,
                           ),
-                      ],
-                    ),
-                  ),
-
-                  // Hero Action Buttons: Upload & Generate
-                  Positioned(
-                    top: MediaQuery.paddingOf(context).top + 60,
-                    left: 0,
-                    right: 0,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Upload Button
-                        InkWell(
-                          onTap: (_saving || _photoBusy) ? null : _pickAvatar,
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 36,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.18),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              _processingPhoto
-                                  ? 'Preparing…'
-                                  : _uploadingPhoto
-                                      ? 'Uploading…'
-                                      : 'Upload',
-                              style: const TextStyle(
-                                color: Color(0xFF1E1E28),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Outfit',
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Generate Button
-                        InkWell(
-                          onTap: _onGenerateTapped,
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.28),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome,
-                                  color: Colors.white,
-                                  size: 15,
-                                ),
-                                SizedBox(width: 6),
-                                Text(
-                                  'Generate',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Outfit',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),

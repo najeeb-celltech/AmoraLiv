@@ -17,8 +17,15 @@ import 'social_providers.dart';
 
 class CreatePostScreen extends ConsumerStatefulWidget {
   final bool asStory;
+  final String? initialImagePath;
+  final bool isExclusive;
 
-  const CreatePostScreen({super.key, this.asStory = false});
+  const CreatePostScreen({
+    super.key,
+    this.asStory = false,
+    this.initialImagePath,
+    this.isExclusive = false,
+  });
   @override
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
 }
@@ -39,6 +46,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   void initState() {
     super.initState();
     _asStory = widget.asStory;
+    if (widget.initialImagePath != null) {
+      _imagePath = widget.initialImagePath;
+      _step = 1;
+    }
   }
 
   @override
@@ -124,7 +135,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       await ref.read(socialRepositoryProvider).createPost(
             imagePath: webpPath,
             caption: _caption.text.trim(),
-            kind: _asStory ? 'story' : 'post',
+            kind: _asStory ? 'story' : (widget.isExclusive ? 'exclusive' : 'post'),
           );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -139,10 +150,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   Widget build(BuildContext context) {
     final vox = context.amoraliv;
     final title = _step == 0
-        ? (_asStory ? 'New story' : 'New post')
+        ? (_asStory ? 'New story' : (widget.isExclusive ? 'New exclusive' : 'New post'))
         : _step == 1
             ? 'Filter'
-            : (_asStory ? 'Share story' : 'Caption');
+            : (_asStory ? 'Share story' : (widget.isExclusive ? 'Exclusive post' : 'Caption'));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.white,
@@ -160,13 +171,19 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           statusBarBrightness: Brightness.dark,
           systemStatusBarContrastEnforced: false,
         ),
-        leading: _step == 0
+        leading: (_step == 0 || (widget.initialImagePath != null && _step == 1))
             ? IconButton(
-                icon: Icon(Icons.close_rounded, color: Colors.white),
+                icon: Icon(
+                  widget.initialImagePath != null && _step == 1
+                      ? Icons.arrow_back_ios_new_rounded
+                      : Icons.close_rounded,
+                  color: Colors.white,
+                  size: widget.initialImagePath != null && _step == 1 ? 20 : 24,
+                ),
                 onPressed: () => Navigator.pop(context),
               )
             : IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded,
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
                     color: Colors.white, size: 20),
                 onPressed: () => setState(() => _step -= 1),
               ),

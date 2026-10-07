@@ -63,9 +63,9 @@ void main() {
     expect(find.byIcon(Icons.arrow_back), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-    // Verify Hero Action buttons
-    expect(find.text('Upload'), findsOneWidget);
-    expect(find.text('Generate'), findsOneWidget);
+    // Verify Hero Action buttons (Upload & Generate) are removed
+    expect(find.text('Upload'), findsNothing);
+    expect(find.text('Generate'), findsNothing);
 
     // Verify Avatar Camera Icon
     expect(find.byIcon(Icons.camera_alt), findsOneWidget);

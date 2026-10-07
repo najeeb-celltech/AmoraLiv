@@ -7,11 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:image_picker/image_picker.dart';
+
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../earnings/presentation/get_money_screen.dart';
 import '../../live/presentation/go_live_preparation_screen.dart';
 import '../../social/data/social_repository.dart';
+import '../../social/presentation/create_post_screen.dart';
 import '../../social/presentation/social_providers.dart';
 import '../data/profile_providers.dart';
 import '../data/profile_repository.dart';
@@ -255,6 +258,47 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     _postsScrollController.dispose();
     _slideController.dispose();
     super.dispose();
+  }
+
+  void _showCreatePostFlow() {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.65),
+      builder: (dialogCtx) => _CreatePostTypeDialog(
+        onSourceSelected: (source, isExclusive) {
+          _pickMedia(source, isExclusive: isExclusive);
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickMedia(ImageSource source, {required bool isExclusive}) async {
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: source,
+        requestFullMetadata: false,
+      );
+      if (pickedFile == null || !mounted) return;
+
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CreatePostScreen(
+            initialImagePath: pickedFile.path,
+            isExclusive: isExclusive,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not open ${source == ImageSource.gallery ? "gallery" : "camera"}. Please check device permissions.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _openEditProfile() async {
@@ -754,9 +798,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
 
                     const SizedBox(height: 20),
 
-                    // Stats Row: Earned, Followers, Following, Fans + Withdraw button
+                    // Stats Row: Earned, Followers, Following, Fans
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
                           child: _buildStatCol('Earned', '$_earned', true, vox.ink),
@@ -772,38 +815,12 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                         Expanded(
                           child: _buildStatCol('Fans', '$fans', false, vox.ink),
                         ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const GetMoneyScreen(),
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(26),
-                          child: Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isDark
-                                  ? const Color(0xFF333333)
-                                  : const Color(0xFFE5E5E5),
-                            ),
-                            child: Icon(
-                              LucideIcons.wallet,
-                              color: vox.ink,
-                              size: 22,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
 
                     const SizedBox(height: 18),
 
-                    // Action buttons: Create Post, Video, Diamond (placed directly below stats)
+                    // Action buttons: Add Post, Video, Withdrawal (placed directly below stats)
                     _buildBottomActionsRow(vox, isDark),
                   ],
                 ),
@@ -1264,45 +1281,57 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     required AmoraLivColors vox,
     required bool isDark,
   }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: vox.muted,
-              size: 40,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight,
             ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: ink,
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Outfit',
-                letterSpacing: -0.2,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      color: vox.muted,
+                      size: 38,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Outfit',
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: vox.muted,
+                        fontSize: 13,
+                        height: 1.35,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: vox.muted,
-                fontSize: 13,
-                height: 1.35,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -1337,7 +1366,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(26),
-                onTap: () {},
+                onTap: _showCreatePostFlow,
                 child: const Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1346,7 +1375,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                           color: Colors.white, size: 20),
                       SizedBox(width: 8),
                       Text(
-                        'Create Post',
+                        'Add Post',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -1377,7 +1406,18 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         Stack(
           clipBehavior: Clip.none,
           children: [
-            _buildFloatingCircleBtn(LucideIcons.diamond, vox.ink, isDark),
+            _buildFloatingCircleBtn(
+              LucideIcons.wallet,
+              vox.ink,
+              isDark,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const GetMoneyScreen(),
+                  ),
+                );
+              },
+            ),
             Positioned(
               top: 10,
               right: 10,
@@ -1446,12 +1486,13 @@ class _ProfileLayoutDelegate extends MultiChildLayoutDelegate {
     // 2. Interpolate current top position of Section 2
     final currentTop = lerpDouble(restingTop, 0.0, progress)!;
 
-    // 3. Layout Section 2 Posts & Moments with tight full size
+    // 3. Layout Section 2 Posts & Moments matching visible height
+    final postsHeight = (size.height - currentTop).clamp(0.0, size.height);
     layoutChild(
       _ProfileSlot.posts,
       BoxConstraints.tightFor(
         width: size.width,
-        height: size.height,
+        height: postsHeight,
       ),
     );
     positionChild(_ProfileSlot.posts, Offset(0, currentTop));
@@ -1462,4 +1503,304 @@ class _ProfileLayoutDelegate extends MultiChildLayoutDelegate {
     return oldDelegate.progress != progress;
   }
 }
+
+class _CreatePostTypeDialog extends StatefulWidget {
+  final void Function(ImageSource source, bool isExclusive) onSourceSelected;
+
+  const _CreatePostTypeDialog({required this.onSourceSelected});
+
+  @override
+  State<_CreatePostTypeDialog> createState() => _CreatePostTypeDialogState();
+}
+
+class _CreatePostTypeDialogState extends State<_CreatePostTypeDialog> {
+  int _step = 0; // 0 = Choose Post Type, 1 = Select Media Source
+  bool _isExclusive = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF101014),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.55),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: _step == 0 ? _buildStep1() : _buildStep2(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStep1() {
+    return Column(
+      key: const ValueKey('step_choose_type'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Choose Post Type',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'Outfit',
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Select the type of post you want to\ncreate',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.7),
+            fontSize: 14,
+            fontFamily: 'Outfit',
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            // Regular
+            Expanded(
+              child: _buildTypeCard(
+                icon: LucideIcons.globe,
+                title: 'Regular',
+                subtitle: 'Visible to all',
+                onTap: () {
+                  setState(() {
+                    _isExclusive = false;
+                    _step = 1;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 14),
+            // Exclusive
+            Expanded(
+              child: _buildTypeCard(
+                icon: LucideIcons.lock,
+                title: 'Exclusive',
+                subtitle: 'For subscribers',
+                onTap: () {
+                  setState(() {
+                    _isExclusive = true;
+                    _step = 1;
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Center(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => Navigator.of(context).pop(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStep2() {
+    return Column(
+      key: const ValueKey('step_select_media'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Select Media Source',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'Outfit',
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Choose how you want to add your\nmedia',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.7),
+            fontSize: 14,
+            fontFamily: 'Outfit',
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            // Gallery
+            Expanded(
+              child: _buildSourceCard(
+                icon: LucideIcons.image,
+                label: 'Gallery',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  widget.onSourceSelected(ImageSource.gallery, _isExclusive);
+                },
+              ),
+            ),
+            const SizedBox(width: 14),
+            // Camera
+            Expanded(
+              child: _buildSourceCard(
+                icon: LucideIcons.camera,
+                label: 'Camera',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  widget.onSourceSelected(ImageSource.camera, _isExclusive);
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Center(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => Navigator.of(context).pop(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTypeCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: const Color(0xFF26262B),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Clean icon with NO round background
+              Icon(
+                icon,
+                color: Colors.white,
+                size: 36,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  fontSize: 12.5,
+                  fontFamily: 'Outfit',
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSourceCard({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: const Color(0xFF26262B),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Clean icon with NO round background
+              Icon(
+                icon,
+                color: Colors.white,
+                size: 38,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
