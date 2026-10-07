@@ -206,11 +206,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
             height: _cardHeight,
             decoration: BoxDecoration(
               color: const Color(0xFF0B0A14),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.35),
-                width: 1.5,
-              ),
+              borderRadius: BorderRadius.circular(2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.65),
@@ -220,7 +216,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14.5),
+              borderRadius: BorderRadius.circular(2),
               child: Stack(
                 fit: StackFit.expand,
                 children: [

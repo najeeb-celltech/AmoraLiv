@@ -92,7 +92,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
     if (_selectedCountries.length == 1) {
       return _selectedCountries.first;
     }
-    return '${_selectedCountries.length} Countries';
+    return 'Countries';
   }
 
   static const List<CreatorSearchItem> _seedFollowing = [
@@ -251,14 +251,23 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Select Country',
-                            style: TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Select Country',
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
+                                ),
+                              ),
+                              if (!tempSelected.contains('All Countries') && tempSelected.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                CountryBadgesWidget(selectedCountries: tempSelected),
+                              ],
+                            ],
                           ),
                           if (!tempSelected.contains('All Countries') && tempSelected.isNotEmpty)
                             TapBounce(
@@ -639,7 +648,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const CountryBadgesWidget(),
+                      CountryBadgesWidget(selectedCountries: _selectedCountries),
                       const SizedBox(width: 8),
                       Text(
                         _countryLabel,

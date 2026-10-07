@@ -75,7 +75,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     if (_selectedCountries.length == 1) {
       return _selectedCountries.first;
     }
-    return '${_selectedCountries.length} Countries';
+    return 'Countries';
   }
 
   @override
@@ -200,14 +200,23 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Select Country',
-                            style: TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Select Country',
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
+                                ),
+                              ),
+                              if (!tempSelected.contains('All Countries') && tempSelected.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                CountryBadgesWidget(selectedCountries: tempSelected),
+                              ],
+                            ],
                           ),
                           if (!tempSelected.contains('All Countries') && tempSelected.isNotEmpty)
                             TapBounce(
@@ -804,7 +813,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              CountryBadgesWidget(),
+                              CountryBadgesWidget(selectedCountries: _selectedCountries),
                               SizedBox(width: 6),
                               Text(
                                 _countryLabel,

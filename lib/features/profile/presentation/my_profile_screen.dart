@@ -8,7 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/current_user_avatar.dart';
 import '../../earnings/presentation/get_money_screen.dart';
 import '../../live/presentation/go_live_preparation_screen.dart';
 import '../../social/presentation/social_providers.dart';
@@ -323,51 +322,38 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: Stack(
+        body: PageView(
+          controller: _pageController,
+          scrollDirection: Axis.vertical,
+          physics: const ClampingScrollPhysics(),
+          onPageChanged: (idx) {
+            if (mounted) {
+              setState(() => _currentPage = idx);
+            }
+          },
           children: [
-            // Vertical PageView:
-            // Page 0: Profile Overview (clean, without posts/moments)
-            // Page 1: Posts & Moments section with well-aligned empty states
-            PageView(
-              controller: _pageController,
-              scrollDirection: Axis.vertical,
-              physics: const ClampingScrollPhysics(),
-              onPageChanged: (idx) {
-                if (mounted) {
-                  setState(() => _currentPage = idx);
-                }
-              },
-              children: [
-                // SECTION 1: Profile Overview
-                _buildSection1Overview(
-                  context,
-                  vox,
-                  isDark,
-                  nameToDisplay,
-                  handleToDisplay,
-                  bio,
-                  avatarUrl,
-                  rawAvatar,
-                  gender,
-                  age,
-                  interests,
-                  fans,
-                ),
-
-                // SECTION 2: Posts & Moments View
-                _buildSection2PostsAndMoments(
-                  context,
-                  vox,
-                  isDark,
-                  nameToDisplay,
-                  handleToDisplay,
-                  avatarUrl,
-                ),
-              ],
+            // SECTION 1: Profile Overview
+            _buildSection1Overview(
+              context,
+              vox,
+              isDark,
+              nameToDisplay,
+              handleToDisplay,
+              bio,
+              avatarUrl,
+              rawAvatar,
+              gender,
+              age,
+              interests,
+              fans,
             ),
 
-            // Fixed Floating Bottom Actions
-            _buildFixedFloatingBottomActions(vox, isDark),
+            // SECTION 2: Posts & Moments View
+            _buildSection2PostsAndMoments(
+              context,
+              vox,
+              isDark,
+            ),
           ],
         ),
       ),
@@ -598,12 +584,17 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                         ),
                       ],
                     ),
+
+                    const SizedBox(height: 18),
+
+                    // Action buttons: Create Post, Video, Diamond (placed directly below stats)
+                    _buildBottomActionsRow(vox, isDark),
                   ],
                 ),
               ),
 
-              // Clearance for floating bottom buttons
-              SizedBox(height: MediaQuery.paddingOf(context).bottom + 88),
+              // Compact bottom spacing
+              const SizedBox(height: 12),
             ],
           ),
         ),
@@ -652,81 +643,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     BuildContext context,
     AmoraLivColors vox,
     bool isDark,
-    String nameToDisplay,
-    String handleToDisplay,
-    String avatarUrl,
   ) {
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          // Top bar with down arrow & compact profile preview
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back to profile',
-                  icon: Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: vox.ink,
-                    size: 28,
-                  ),
-                  onPressed: () {
-                    _pageController.animateToPage(
-                      0,
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutCubic,
-                    );
-                  },
-                ),
-                const SizedBox(width: 4),
-                // Compact avatar
-                CurrentUserAvatar(
-                  size: 34,
-                  showBorder: false,
-                  onTap: () {},
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        nameToDisplay,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: vox.ink,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Outfit',
-                        ),
-                      ),
-                      Text(
-                        handleToDisplay,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: vox.muted,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(LucideIcons.upload, color: vox.ink, size: 20),
-                  onPressed: () {},
-                ),
-                IconButton(
-                  icon: Icon(Icons.more_vert, color: vox.ink, size: 24),
-                  onPressed: _openProfileMoreSheet,
-                ),
-              ],
-            ),
-          ),
 
           // Tab bar (Posts & Moments)
           Container(
@@ -902,117 +823,93 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     );
   }
 
-  // ─── Fixed Floating Bottom Action Buttons ─────────────────────────────────
+  // ─── Profile Action Buttons ─────────────────────────────────────────────────
 
-  Widget _buildFixedFloatingBottomActions(AmoraLivColors vox, bool isDark) {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: Container(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          bottom: MediaQuery.paddingOf(context).bottom + 16,
-          top: 16,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.0),
-              Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.8),
-              Theme.of(context).scaffoldBackgroundColor,
-            ],
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFFA22CC),
-                      Color(0xFF936CE0),
-                      Color(0xFF34ACEA),
-                    ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    )
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(26),
-                    onTap: () {},
-                    child: const Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(LucideIcons.plusSquare,
-                              color: Colors.white, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Create Post',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+  Widget _buildBottomActionsRow(AmoraLivColors vox, bool isDark) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            height: 52,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFFA22CC),
+                  Color(0xFF936CE0),
+                  Color(0xFF34ACEA),
+                ],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                )
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(26),
+                onTap: () {},
+                child: const Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(LucideIcons.plusSquare,
+                          color: Colors.white, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'Create Post',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            _buildFloatingCircleBtn(
-              LucideIcons.video,
-              vox.ink,
-              isDark,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const GoLivePreparationScreen(),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(width: 16),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _buildFloatingCircleBtn(LucideIcons.diamond, vox.ink, isDark),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFA22CC),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        _buildFloatingCircleBtn(
+          LucideIcons.video,
+          vox.ink,
+          isDark,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const GoLivePreparationScreen(),
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 16),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _buildFloatingCircleBtn(LucideIcons.diamond, vox.ink, isDark),
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFA22CC),
+                  shape: BoxShape.circle,
                 ),
-              ],
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 

@@ -104,8 +104,8 @@ void main() {
       findsOneWidget,
     );
 
-    // Fixed floating action buttons still remain anchored
-    expect(find.text('Create Post'), findsOneWidget);
+    // Action buttons are not fixed at bottom and scrolled away with Section 1
+    expect(find.text('Create Post'), findsNothing);
 
     // 3. Switch to Moments tab
     await tester.tap(find.byType(Tab).last);
@@ -118,15 +118,14 @@ void main() {
       findsOneWidget,
     );
 
-    // 4. Tap the down arrow button to smoothly slide back to profile overview
-    final backToProfileFinder = find.byTooltip('Back to profile');
-    expect(backToProfileFinder, findsOneWidget);
-    await tester.tap(backToProfileFinder);
+    // 4. Drag back down to smoothly slide back to profile overview
+    await tester.drag(find.text('Posts 0'), const Offset(0, 600));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     // Now Section 1 is back in view!
     expect(find.text('Sophia Loren'), findsOneWidget);
+    expect(find.text('Create Post'), findsOneWidget);
     expect(find.text('Swipe up for Posts & Moments'), findsNothing);
     expect(find.text('No Posts Yet'), findsNothing);
   });

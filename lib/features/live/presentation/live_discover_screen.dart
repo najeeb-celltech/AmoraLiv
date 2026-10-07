@@ -77,7 +77,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
     if (_selectedCountries.length == 1) {
       return _selectedCountries.first;
     }
-    return '${_selectedCountries.length} Countries';
+    return 'Countries';
   }
 
   String get _scope => _scopes[_scopeIndex];
@@ -349,14 +349,23 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Select Country',
-                            style: TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Select Country',
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
+                                ),
+                              ),
+                              if (!tempSelected.contains('All Countries') && tempSelected.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                CountryBadgesWidget(selectedCountries: tempSelected),
+                              ],
+                            ],
                           ),
                           if (!tempSelected.contains('All Countries') && tempSelected.isNotEmpty)
                             TapBounce(
@@ -774,7 +783,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   // Country Badges
-                                  const _CountryBadgesWidget(),
+                                  _CountryBadgesWidget(selectedCountries: _selectedCountries),
                                   SizedBox(width: 8),
                                   Text(
                                     _countryLabel,
@@ -1298,90 +1307,180 @@ class ExploreLiveCard extends ConsumerWidget {
 typedef _ExploreLiveCard = ExploreLiveCard;
 
 
-/// Overlapping Country Badges Widget matching reference image
+/// Overlapping Country Badges Widget showing preview of selected country flags
 class CountryBadgesWidget extends StatelessWidget {
-  const CountryBadgesWidget({super.key});
+  final Set<String>? selectedCountries;
+  const CountryBadgesWidget({super.key, this.selectedCountries});
+
+  static const Map<String, String> countryFlags = {
+    'Italy': '\u{1F1EE}\u{1F1F9}',
+    'Mexico': '\u{1F1F2}\u{1F1FD}',
+    'United States': '\u{1F1FA}\u{1F1F8}',
+    'Canada': '\u{1F1E8}\u{1F1E6}',
+    'United Kingdom': '\u{1F1EC}\u{1F1E7}',
+    'India': '\u{1F1EE}\u{1F1F3}',
+    'Brazil': '\u{1F1E7}\u{1F1F7}',
+    'Japan': '\u{1F1EF}\u{1F1F5}',
+    'Germany': '\u{1F1E9}\u{1F1EA}',
+    'France': '\u{1F1EB}\u{1F1F7}',
+  };
 
   @override
   Widget build(BuildContext context) {
+    final selected = (selectedCountries ?? {})
+        .where((c) => c != 'All Countries' && c.trim().isNotEmpty)
+        .toList();
+
+    if (selected.isEmpty) {
+      return SizedBox(
+        width: 50,
+        height: 22,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(left: 0, child: _buildDefaultFlag1(context)),
+            Positioned(left: 14, child: _buildDefaultFlag2(context)),
+            Positioned(left: 28, child: _buildCountBadge('+9')),
+          ],
+        ),
+      );
+    }
+
+    if (selected.length == 1) {
+      return SizedBox(
+        width: 22,
+        height: 22,
+        child: _buildCountryBadge(context, selected.first),
+      );
+    }
+
+    if (selected.length == 2) {
+      return SizedBox(
+        width: 36,
+        height: 22,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(left: 0, child: _buildCountryBadge(context, selected[0])),
+            Positioned(left: 14, child: _buildCountryBadge(context, selected[1])),
+          ],
+        ),
+      );
+    }
+
+    final remaining = selected.length - 2;
     return SizedBox(
-      width: 54,
+      width: 50,
       height: 22,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1. Italian flag circle
-          Positioned(
-            left: 0,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: context.isDark ? const Color(0xFF3A3A3C) : Color(0xFF1E1E1E),
-                  width: 1.1,
-                ),
-              ),
-              child: ClipOval(
-                child: Row(
-                  children: [
-                    Expanded(child: Container(color: Color(0xFF009246))),
-                    Expanded(child: Container(color: Colors.white)),
-                    Expanded(child: Container(color: Color(0xFFCE2B37))),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 2. Red & White flag circle
-          Positioned(
-            left: 14,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: context.isDark ? const Color(0xFF3A3A3C) : Color(0xFF1E1E1E),
-                  width: 1.1,
-                ),
-              ),
-              child: ClipOval(
-                child: Row(
-                  children: [
-                    Expanded(child: Container(color: Color(0xFFCE2B37))),
-                    Expanded(child: Container(color: Colors.white)),
-                    Expanded(child: Container(color: Color(0xFFCE2B37))),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 3. Dark charcoal circle with "+9"
-          Positioned(
-            left: 28,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFF2C2C2E),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '+9',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
+          Positioned(left: 0, child: _buildCountryBadge(context, selected[0])),
+          Positioned(left: 14, child: _buildCountryBadge(context, selected[1])),
+          Positioned(left: 28, child: _buildCountBadge('+$remaining')),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCountryBadge(BuildContext context, String countryName) {
+    if (countryName == 'Italy') {
+      return _buildDefaultFlag1(context);
+    }
+    final flag = countryFlags[countryName];
+    return _buildFlagCircle(context, flag ?? '\u{1F310}');
+  }
+
+  Widget _buildFlagCircle(BuildContext context, String flag) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+        border: Border.all(
+          color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1E1E1E),
+          width: 1.1,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: ClipOval(
+        child: Center(
+          child: Text(
+            flag,
+            style: const TextStyle(fontSize: 13, height: 1.0),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDefaultFlag1(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1E1E1E),
+          width: 1.1,
+        ),
+      ),
+      child: ClipOval(
+        child: Row(
+          children: [
+            Expanded(child: Container(color: const Color(0xFF009246))),
+            Expanded(child: Container(color: Colors.white)),
+            Expanded(child: Container(color: const Color(0xFFCE2B37))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDefaultFlag2(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1E1E1E),
+          width: 1.1,
+        ),
+      ),
+      child: ClipOval(
+        child: Row(
+          children: [
+            Expanded(child: Container(color: const Color(0xFFCE2B37))),
+            Expanded(child: Container(color: Colors.white)),
+            Expanded(child: Container(color: const Color(0xFFCE2B37))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCountBadge(String text) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF2C2C2E),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
