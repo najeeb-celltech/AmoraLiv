@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/tap_bounce.dart';
 
-/// Shows the "Not a Follower" popup dialog matching the uploaded reference design.
+/// Shows the "Not a Follower" popup dialog matching the app design system.
 /// Supports both light and dark themes.
 Future<bool?> showNotAFollowerDialog(
   BuildContext context, {
@@ -30,25 +31,13 @@ Future<bool?> showNotAFollowerDialog(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Top circle icon with subtle pink/maroon background
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark
-                      ? const Color(0xFF54222D)
-                      : AppColors.brandPink.withValues(alpha: 0.15),
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.person_add_alt_1_rounded,
-                    color: Color(0xFFFA22CC),
-                    size: 28,
-                  ),
-                ),
+              // Free icon without circle box and without special color
+              Icon(
+                Icons.person_add_alt_1_rounded,
+                size: 48,
+                color: isDark ? Colors.white : vox.ink,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
               // Title
               Text(
@@ -77,25 +66,25 @@ Future<bool?> showNotAFollowerDialog(
               ),
               const SizedBox(height: 26),
 
-              // Action buttons: Cancel & Continue
+              // Action buttons: Cancel & Continue (consistent pill style)
               Row(
                 children: [
                   // Cancel button
                   Expanded(
-                    child: GestureDetector(
+                    child: TapBounce(
                       onTap: () => Navigator.of(dialogCtx).pop(false),
                       child: Container(
-                        height: 48,
+                        height: 50,
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF1E1E1E)
-                              : const Color(0xFFF9FAFB),
-                          borderRadius: BorderRadius.circular(16),
+                              ? const Color(0xFF2C2C2E)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(26),
                           border: Border.all(
                             color: isDark
-                                ? const Color(0xFF4A4A4A)
-                                : const Color(0xFFD1D5DB),
-                            width: 1.2,
+                                ? const Color(0xFF3A3A3C)
+                                : vox.border,
+                            width: 1.5,
                           ),
                         ),
                         alignment: Alignment.center,
@@ -103,7 +92,7 @@ Future<bool?> showNotAFollowerDialog(
                           'Cancel',
                           style: TextStyle(
                             fontFamily: 'Outfit',
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: isDark ? Colors.white : vox.ink,
                           ),
@@ -111,31 +100,30 @@ Future<bool?> showNotAFollowerDialog(
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
 
                   // Continue button
                   Expanded(
-                    child: GestureDetector(
+                    child: TapBounce(
                       onTap: () {
                         Navigator.of(dialogCtx).pop(true);
                         onContinue();
                       },
                       child: Container(
-                        height: 48,
+                        height: 50,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
+                          gradient: AppStyles.buttonGradient,
+                          borderRadius: BorderRadius.circular(26),
+                          boxShadow: [
+                            AppStyles.glowShadow(const Color(0xFFFA22CC), blur: 16, alpha: 0.25),
+                          ],
                         ),
                         alignment: Alignment.center,
                         child: const Text(
                           'Continue',
                           style: TextStyle(
                             fontFamily: 'Outfit',
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),

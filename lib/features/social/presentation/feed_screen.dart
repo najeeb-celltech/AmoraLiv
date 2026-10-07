@@ -295,7 +295,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         height: 34,
                         padding: EdgeInsets.fromLTRB(5, 3, 4, 3),
                         decoration: BoxDecoration(
-                          color: Color(0xFFF1F2F6),
+                          color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -305,7 +305,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                             Container(
                               width: 24,
                               height: 24,
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Color(0xFFFFC700),
                               ),
@@ -316,26 +316,26 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: Color(0xFFE6A800),
+                                      color: const Color(0xFFE6A800),
                                       width: 1.5,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
 
                             // Coin balance text
                             Text(
                               '$_coinBalance',
                               style: TextStyle(
-                                color: Color(0xFF1E1E1E),
+                                color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.2,
                               ),
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
 
                             // Pink plus button to add coins (navigates to Coins page)
                             TapBounce(
@@ -352,7 +352,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                     end: Alignment.centerRight,
                                   ),
                                 ),
-                                child: Icon(
+                                child: const Icon(
                                   Icons.add_rounded,
                                   size: 16,
                                   color: Colors.white,

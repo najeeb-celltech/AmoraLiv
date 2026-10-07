@@ -152,6 +152,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   late final AnimationController _burstAnim;
   Timer? _simChatTimer;
   final List<_FloatingHeart> _hearts = [];
+  bool _cleanMode = false;
   List<LiveGift> _gifts = [
     LiveGift(
       id: 'g_star',
@@ -257,6 +258,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         if (_hearts.length > 25) _hearts.removeAt(0);
       });
     }
+  }
+
+  void _toggleCleanMode() {
+    if (_isCommenting || _commentFocus.hasFocus) {
+      _closeCommentInput();
+      return;
+    }
+    setState(() {
+      _cleanMode = !_cleanMode;
+    });
   }
 
   static const _localSlot = '__local__';
@@ -1051,7 +1062,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       }
     }
     _comments.add(next);
-    if (_comments.length > 40) _comments.removeAt(0);
+    if (_comments.length > 100) _comments.removeAt(0);
   }
 
   Future<void> _broadcastCommentMod(String id, String from, String text) async {
@@ -1682,30 +1693,26 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           fit: StackFit.expand,
           children: [
             _stage(),
-            GestureDetector(
-              onTap: () {
-                if (_isCommenting || _commentFocus.hasFocus) {
-                  _closeCommentInput();
-                  return;
-                }
-                _addHeart();
-              },
-              behavior: HitTestBehavior.translucent,
-              child: SizedBox.expand(),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x66000000),
-                    Color(0x00000000),
-                    Color(0x00000000),
-                    Color(0xCC000000),
-                  ],
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x66000000),
+                      Color(0x00000000),
+                      Color(0x00000000),
+                      Color(0xCC000000),
+                    ],
+                  ),
                 ),
               ),
+            ),
+            GestureDetector(
+              onTap: _toggleCleanMode,
+              behavior: HitTestBehavior.translucent,
+              child: const SizedBox.expand(),
             ),
             if (!_creatorProfileOpen) ...[
               SafeArea(child: _overlay()),
@@ -1946,69 +1953,82 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              TapBounce(
-                onTap: () {
-                  if (widget.onBack != null) {
-                    widget.onBack!();
-                  } else {
-                    LiveMiniPlayerService.instance.showMiniPlayer(
-                      context: context,
-                      room: _room,
-                      rooms: [_room],
-                      currentIndex: 0,
-                    );
-                  }
-                },
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.arrow_back, color: Colors.white, size: 26),
-                ),
-              ),
-              if (_room.isPremium) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFA22CC).withValues(alpha: 0.4),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
+              AnimatedOpacity(
+                opacity: _cleanMode ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                child: IgnorePointer(
+                  ignoring: _cleanMode,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.workspace_premium_rounded, size: 14, color: Colors.white),
-                      const SizedBox(width: 4),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 160),
-                        child: Text(
-                          _room.entryGift != null
-                              ? 'Premium • ${_room.entryGift!.name} (${_room.entryGift!.coinCost} 🪙)'
-                              : 'Premium',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11.5,
-                            letterSpacing: 0.4,
-                            fontFamily: 'Outfit',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      TapBounce(
+                        onTap: () {
+                          if (widget.onBack != null) {
+                            widget.onBack!();
+                          } else {
+                            LiveMiniPlayerService.instance.showMiniPlayer(
+                              context: context,
+                              room: _room,
+                              rooms: [_room],
+                              currentIndex: 0,
+                            );
+                          }
+                        },
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.arrow_back, color: Colors.white, size: 26),
                         ),
                       ),
+                      if (_room.isPremium) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFFA22CC).withValues(alpha: 0.4),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.workspace_premium_rounded, size: 14, color: Colors.white),
+                              const SizedBox(width: 4),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 160),
+                                child: Text(
+                                  _room.entryGift != null
+                                      ? 'Premium • ${_room.entryGift!.name} (${_room.entryGift!.coinCost} 🪙)'
+                                      : 'Premium',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11.5,
+                                    letterSpacing: 0.4,
+                                    fontFamily: 'Outfit',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-              ],
+              ),
               const Spacer(),
               Container(
                 height: 36,
@@ -2196,64 +2216,66 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           child: Align(
             alignment: Alignment.bottomLeft,
             child: FractionallySizedBox(
-              heightFactor: 0.70,
+              heightFactor: 0.40,
               alignment: Alignment.bottomLeft,
               widthFactor: 0.72,
               child: ListView.builder(
-                physics: const NeverScrollableScrollPhysics(),
+                physics: const BouncingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(14, 0, 8, 8),
                 reverse: true,
                 itemCount: _comments.length,
                 itemBuilder: (_, i) {
                   final c = _comments[_comments.length - 1 - i];
                   return Padding(
-                    padding: EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Colors.black45,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 7,
-                            ),
-                            child: Text.rich(
+                        Text.rich(
+                          TextSpan(
+                            children: [
                               TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: "${c.from}  ",
-                                    style: TextStyle(
-                                      color: AppColors.brandAccent,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
+                                text: "${c.from}  ",
+                                style: const TextStyle(
+                                  color: AppColors.brandAccent,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black,
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1),
                                     ),
-                                  ),
-                                  TextSpan(
-                                    text: c.isSafety
-                                        ? c.text.replaceFirst(
-                                            '[AmoraLiv Safety] ',
-                                            '',
-                                          )
-                                        : c.text,
-                                    style: TextStyle(
-                                      color: c.isSafety
-                                          ? Color(0xFFFBBF24)
-                                          : Colors.white,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
+                              TextSpan(
+                                text: c.isSafety
+                                    ? c.text.replaceFirst(
+                                        '[AmoraLiv Safety] ',
+                                        '',
+                                      )
+                                    : c.text,
+                                style: TextStyle(
+                                  color: c.isSafety
+                                      ? const Color(0xFFFBBF24)
+                                      : Colors.white,
+                                  fontSize: 13,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Colors.black,
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         if (c.pending && !c.isSafety)
-                          Padding(
-                            padding: EdgeInsets.only(left: 10, top: 2),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
                             child: AiFilteringLabel(onDark: true),
                           ),
                       ],

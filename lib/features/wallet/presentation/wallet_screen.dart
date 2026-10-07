@@ -888,20 +888,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
       height: 44,
       child: Row(
         children: [
-          if (Navigator.canPop(context)) ...[
-            IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
-                size: 20,
-              ),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            const SizedBox(width: 8),
-          ],
-
           // 1. User profile avatar (tapping opens Profile screen)
           CurrentUserAvatar(onTap: _openMyProfile),
 
@@ -922,39 +908,40 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                 children: [
                   // Gold Coin Circle
                   Container(
-                    width: 22,
-                    height: 22,
+                    width: 24,
+                    height: 24,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       color: Color(0xFFFFC700),
                     ),
                     child: Center(
                       child: Container(
-                        width: 12,
-                        height: 12,
+                        width: 10,
+                        height: 10,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: const Color(0xFFE5A800), width: 1.5),
+                              color: const Color(0xFFE6A800), width: 1.5),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Text(
                     '$_coinBalance',
                     style: TextStyle(
                       fontFamily: 'Outfit',
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                       color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   // Pink plus button
                   Container(
-                    width: 22,
-                    height: 22,
+                    width: 24,
+                    height: 24,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
@@ -965,7 +952,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                     ),
                     child: const Center(
                       child: Icon(Icons.add_rounded,
-                          color: Colors.white, size: 15),
+                          color: Colors.white, size: 16),
                     ),
                   ),
                 ],

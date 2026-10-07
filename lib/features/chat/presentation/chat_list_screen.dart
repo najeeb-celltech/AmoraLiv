@@ -108,18 +108,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               subtitle: 'Conversations you have started.',
               actions: [
                 AmoraLivIconButton(
-                  icon: LucideIcons.messageSquareDot,
-                  tint: AppColors.brandPink,
-                  tooltip: 'Chat requests',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ChatRequestsScreen(),
-                      ),
-                    ).then((_) => _refresh());
-                  },
-                ),
-                AmoraLivIconButton(
                   icon: LucideIcons.search,
                   tint: _searchOpen ? AppColors.brandIndigo : AppColors.brandPink,
                   tooltip: 'Search creators',
@@ -131,6 +119,18 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         _searchQuery = '';
                       }
                     });
+                  },
+                ),
+                AmoraLivIconButton(
+                  icon: Icons.person_add_alt_1_rounded,
+                  tint: AppColors.brandPink,
+                  tooltip: 'Chat requests',
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ChatRequestsScreen(),
+                      ),
+                    ).then((_) => _refresh());
                   },
                 ),
                 AmoraLivIconButton(

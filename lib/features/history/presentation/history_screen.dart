@@ -13,6 +13,7 @@ import '../../calls/data/calls_repository.dart';
 import '../../calls/presentation/calls_providers.dart';
 import '../../chat/data/chat_repository.dart';
 import '../../chat/presentation/chat_providers.dart';
+import '../../chat/presentation/chat_requests_screen.dart';
 import '../../chat/presentation/chat_thread_screen.dart';
 import '../../chat/presentation/new_message_screen.dart';
 import '../../social/data/social_repository.dart';
@@ -583,7 +584,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                 height: 34,
                 padding: EdgeInsets.fromLTRB(5, 3, 4, 3),
                 decoration: BoxDecoration(
-                  color: Color(0xFFF1F2F6),
+                  color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
@@ -593,7 +594,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                     Container(
                       width: 24,
                       height: 24,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         color: Color(0xFFFFC700),
                       ),
@@ -604,25 +605,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Color(0xFFE6A800),
+                              color: const Color(0xFFE6A800),
                               width: 1.5,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     // Balance text
                     Text(
                       '$_coinBalance',
                       style: TextStyle(
-                        color: Color(0xFF1E1E1E),
+                        color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
                       ),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     // Pink plus button (navigates to Coins page)
                     TapBounce(
                       key: const Key('chat_coin_plus_button'),
@@ -638,7 +639,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                             end: Alignment.centerRight,
                           ),
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.add_rounded,
                           size: 16,
                           color: Colors.white,
@@ -650,13 +651,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
               ),
             ),
 
-            Spacer(),
+            const Spacer(),
 
             // Search icon (consistent search icon)
-            IconButton(
-              tooltip: 'Search creators',
-              visualDensity: VisualDensity.compact,
-              onPressed: () {
+            TapBounce(
+              onTap: () {
                 setState(() {
                   _searchOpen = !_searchOpen;
                   if (!_searchOpen) {
@@ -665,29 +664,56 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   }
                 });
               },
-              icon: Icon(
-                LucideIcons.search,
-                color: _searchOpen ? AppColors.brandPink : vox.ink,
-                size: 22,
+              child: SizedBox(
+                width: 42,
+                height: 42,
+                child: Icon(
+                  LucideIcons.search,
+                  color: _searchOpen ? const Color(0xFFFA22CC) : vox.ink,
+                  size: 22,
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+
+            // Chat request icon
+            TapBounce(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ChatRequestsScreen(),
+                  ),
+                ).then((_) => _refreshAll());
+              },
+              child: SizedBox(
+                width: 42,
+                height: 42,
+                child: Icon(
+                  Icons.person_add_alt_1_rounded,
+                  color: vox.ink,
+                  size: 22,
+                ),
               ),
             ),
             const SizedBox(width: 2),
 
             // New message icon
-            IconButton(
-              tooltip: 'New message',
-              visualDensity: VisualDensity.compact,
-              onPressed: () {
+            TapBounce(
+              onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const NewMessageScreen(),
                   ),
                 ).then((_) => _refreshAll());
               },
-              icon: Icon(
-                LucideIcons.squarePen,
-                color: vox.ink,
-                size: 22,
+              child: SizedBox(
+                width: 42,
+                height: 42,
+                child: Icon(
+                  LucideIcons.squarePen,
+                  color: vox.ink,
+                  size: 22,
+                ),
               ),
             ),
           ],
