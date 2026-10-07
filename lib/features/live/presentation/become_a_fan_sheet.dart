@@ -132,7 +132,12 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
     FanPlan(
       title: 'Fan',
       coins: 499,
-      headerColor: Color(0xFFA259FF),
+      headerColor: Color(0xFFFA22CC),
+      headerGradient: LinearGradient(
+        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+      ),
       perks: [
         (text: 'Support Creator', isStar: false),
         (text: 'Get special status', isStar: false),
@@ -142,9 +147,11 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
     FanPlan(
       title: 'Superfan',
       coins: 999,
-      headerColor: Color(0xFF9038FF),
+      headerColor: Color(0xFFFA22CC),
       headerGradient: LinearGradient(
-        colors: [Color(0xFF9038FF), Color(0xFFB145EE)],
+        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
       ),
       perks: [
         (text: 'All Fan perks included', isStar: false),
@@ -156,9 +163,11 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
     FanPlan(
       title: 'Exclusive Fan',
       coins: 1999,
-      headerColor: Color(0xFF7A22FF),
+      headerColor: Color(0xFFFA22CC),
       headerGradient: LinearGradient(
-        colors: [Color(0xFF7A22FF), Color(0xFFFA22CC)],
+        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
       ),
       perks: [
         (text: 'All Superfan perks included', isStar: false),
