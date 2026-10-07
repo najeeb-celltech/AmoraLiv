@@ -241,24 +241,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   ];
   VideoPlayerController? _demoVideo;
 
-  void _addHeart() {
-    final key = UniqueKey();
-    final randomX = (DateTime.now().microsecond % 50) - 25.0;
-    const colors = [
-      Color(0xFFFA22CC),
-      Color(0xFFFF4081),
-      Color(0xFFFF5252),
-      Color(0xFFFFD700),
-      Color(0xFFFF1744),
-    ];
-    final color = colors[DateTime.now().microsecond % colors.length];
-    if (mounted) {
-      setState(() {
-        _hearts.add(_FloatingHeart(key, randomX, color));
-        if (_hearts.length > 25) _hearts.removeAt(0);
-      });
-    }
-  }
 
   void _toggleCleanMode() {
     if (_isCommenting || _commentFocus.hasFocus) {
@@ -2068,146 +2050,178 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: 12, top: 12),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TapBounce(
-              onTap: () {
-                final rose = _gifts.firstWhere(
-                  (g) => g.id == 'g_rose',
-                  orElse: () => LiveGift(
-                    id: 'g_rose',
-                    name: 'Rose',
-                    emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
-                    coinCost: 99,
-                    color: '#FF2D55',
-                  ),
-                );
-                _sendGift(rose);
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.network(
-                      'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
-                      width: 38,
-                      height: 38,
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Send Rose',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
+        AnimatedOpacity(
+          opacity: _cleanMode ? 0.0 : 1.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: _cleanMode,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12, top: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TapBounce(
+                  onTap: () {
+                    final rose = _gifts.firstWhere(
+                      (g) => g.id == 'g_rose',
+                      orElse: () => LiveGift(
+                        id: 'g_rose',
+                        name: 'Rose',
+                        emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
+                        coinCost: 99,
+                        color: '#FF2D55',
                       ),
+                    );
+                    _sendGift(rose);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.network(
+                          'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
+                          width: 38,
+                          height: 38,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Send Rose',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
         if (_race != null && (_race!.isActive || _race!.isEnded))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-            child: Row(
-              children: [
-                CoinRaceBoard(
-                  race: _race!,
-                  myUserId: _authId,
-                  onStage: _canPublish,
-                  joining: _joiningRace,
-                  avatarUrl: (id) =>
-                      ref.read(liveRepositoryProvider).avatarUrl(id),
-                  hostAvatarFileId: _room.hostAvatarFileId,
-                  hostId: _room.hostId,
-                  onJoin: _joinRace,
-                  onStartNew: _canPublish
-                      ? () => setState(() => _racePanelOpen = true)
-                      : null,
-                  onGiftRacer: (r) => _openGifts(racerId: r.userId),
-                  onOpenProfile: (r) {
-                    if (r.userId.isEmpty) return;
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ProfileViewScreen(
-                          authId: r.userId,
-                          displayName: r.displayName,
-                        ),
-                      ),
-                    );
-                  },
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                child: Row(
+                  children: [
+                    CoinRaceBoard(
+                      race: _race!,
+                      myUserId: _authId,
+                      onStage: _canPublish,
+                      joining: _joiningRace,
+                      avatarUrl: (id) =>
+                          ref.read(liveRepositoryProvider).avatarUrl(id),
+                      hostAvatarFileId: _room.hostAvatarFileId,
+                      hostId: _room.hostId,
+                      onJoin: _joinRace,
+                      onStartNew: _canPublish
+                          ? () => setState(() => _racePanelOpen = true)
+                          : null,
+                      onGiftRacer: (r) => _openGifts(racerId: r.userId),
+                      onOpenProfile: (r) {
+                        if (r.userId.isEmpty) return;
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ProfileViewScreen(
+                              authId: r.userId,
+                              displayName: r.displayName,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         if (_pendingAsks.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: Column(
-              children: [
-                for (final ask in _pendingAsks.take(3))
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: Color(0xCC1C1A2A),
-                      borderRadius: BorderRadius.circular(16),
-                      child: ListTile(
-                        dense: true,
-                        title: Text(
-                          '${ask.name} wants to join the stage',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Column(
+                  children: [
+                    for (final ask in _pendingAsks.take(3))
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: Color(0xCC1C1A2A),
+                          borderRadius: BorderRadius.circular(16),
+                          child: ListTile(
+                            dense: true,
+                            title: Text(
+                              '${ask.name} wants to join the stage',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextButton(
+                                  onPressed: () => unawaited(_declineAsk(ask)),
+                                  child: Text('Decline'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => unawaited(_acceptAsk(ask)),
+                                  child: Text('Accept'),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TextButton(
-                              onPressed: () => unawaited(_declineAsk(ask)),
-                              child: Text('Decline'),
-                            ),
-                            FilledButton(
-                              onPressed: () => unawaited(_acceptAsk(ask)),
-                              child: Text('Accept'),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         if (_invitedByHost && !widget.isHost && !_onStage)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: Material(
-              color: Color(0xCC1C1A2A),
-              borderRadius: BorderRadius.circular(16),
-              child: ListTile(
-                dense: true,
-                title: Text(
-                  'The host invited you onto the stage',
-                  style: TextStyle(color: Colors.white, fontSize: 13.5),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: _declineHostInvite,
-                      child: Text('No'),
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Material(
+                  color: Color(0xCC1C1A2A),
+                  borderRadius: BorderRadius.circular(16),
+                  child: ListTile(
+                    dense: true,
+                    title: Text(
+                      'The host invited you onto the stage',
+                      style: TextStyle(color: Colors.white, fontSize: 13.5),
                     ),
-                    FilledButton(
-                      onPressed: _joiningStage ? null : _acceptHostInvite,
-                      child: Text('Join'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: _declineHostInvite,
+                          child: Text('No'),
+                        ),
+                        FilledButton(
+                          onPressed: _joiningStage ? null : _acceptHostInvite,
+                          child: Text('Join'),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -2219,87 +2233,103 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
               heightFactor: 0.40,
               alignment: Alignment.bottomLeft,
               widthFactor: 0.72,
-              child: ListView.builder(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(14, 0, 8, 8),
-                reverse: true,
-                itemCount: _comments.length,
-                itemBuilder: (_, i) {
-                  final c = _comments[_comments.length - 1 - i];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            children: [
+              child: AnimatedOpacity(
+                opacity: _cleanMode ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                child: IgnorePointer(
+                  ignoring: _cleanMode,
+                  child: ListView.builder(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(14, 0, 8, 8),
+                    reverse: true,
+                    itemCount: _comments.length,
+                    itemBuilder: (_, i) {
+                      final c = _comments[_comments.length - 1 - i];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
                               TextSpan(
-                                text: "${c.from}  ",
-                                style: const TextStyle(
-                                  color: AppColors.brandAccent,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                  shadows: [
-                                    Shadow(
-                                      color: Colors.black,
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1),
+                                children: [
+                                  TextSpan(
+                                    text: "${c.from}  ",
+                                    style: const TextStyle(
+                                      color: AppColors.brandAccent,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.black,
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ),
-                              TextSpan(
-                                text: c.isSafety
-                                    ? c.text.replaceFirst(
-                                        '[AmoraLiv Safety] ',
-                                        '',
-                                      )
-                                    : c.text,
-                                style: TextStyle(
-                                  color: c.isSafety
-                                      ? const Color(0xFFFBBF24)
-                                      : Colors.white,
-                                  fontSize: 13,
-                                  shadows: const [
-                                    Shadow(
-                                      color: Colors.black,
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1),
+                                  ),
+                                  TextSpan(
+                                    text: c.isSafety
+                                        ? c.text.replaceFirst(
+                                            '[AmoraLiv Safety] ',
+                                            '',
+                                          )
+                                        : c.text,
+                                    style: TextStyle(
+                                      color: c.isSafety
+                                          ? const Color(0xFFFBBF24)
+                                          : Colors.white,
+                                      fontSize: 13,
+                                      shadows: const [
+                                        Shadow(
+                                          color: Colors.black,
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            if (c.pending && !c.isSafety)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: AiFilteringLabel(onDark: true),
+                              ),
+                          ],
                         ),
-                        if (c.pending && !c.isSafety)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
-                            child: AiFilteringLabel(onDark: true),
-                          ),
-                      ],
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            children: [
-              _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null),
-              _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null),
-              _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null),
-              _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null),
-              _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null),
-              _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null),
-              _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null),
-              _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null),
-            ],
+        AnimatedOpacity(
+          opacity: _cleanMode ? 0.0 : 1.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: _cleanMode,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null),
+                  _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null),
+                  _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null),
+                  _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null),
+                  _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null),
+                  _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null),
+                  _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null),
+                  _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null),
+                ],
+              ),
+            ),
           ),
         ),
         Padding(
@@ -2383,220 +2413,234 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 )
               : Row(
                   children: [
-                    TapBounce(
-                      onTap: _openCommentInput,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(25),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.28),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: const Icon(Iconsax.message, color: Colors.white, size: 24),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(26),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                          child: Container(
-                            height: 50,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(26),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.28),
-                                width: 1.0,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.15),
-                                  blurRadius: 8,
-                                  spreadRadius: 0,
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: _openHostProfile,
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 40,
-                                          height: 40,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: Colors.white.withValues(alpha: 0.35),
-                                              width: 1.2,
-                                            ),
-                                          ),
-                                          child: ClipOval(
-                                            child: _room.avatarAsset != null && _room.avatarAsset!.isNotEmpty
-                                                ? Image.asset(_room.avatarAsset!, fit: BoxFit.cover)
-                                                : (_room.assetFallback != null
-                                                    ? Image.asset(_room.assetFallback!, fit: BoxFit.cover)
-                                                    : Container(
-                                                        color: const Color(0xFF2C2C2E),
-                                                        alignment: Alignment.center,
-                                                        child: Text(
-                                                          _room.hostName.isNotEmpty ? _room.hostName[0].toUpperCase() : 'A',
-                                                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                                                        ),
-                                                      )),
-                                          ),
+                      child: AnimatedOpacity(
+                        opacity: _cleanMode ? 0.0 : 1.0,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                        child: IgnorePointer(
+                          ignoring: _cleanMode,
+                          child: Row(
+                            children: [
+                              TapBounce(
+                                onTap: _openCommentInput,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(25),
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                    child: Container(
+                                      width: 50,
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.08),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.28),
+                                          width: 1.0,
                                         ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Column(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                _room.hostName,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 13.5,
-                                                ),
-                                              ),
-                                              Row(
-                                                children: const [
-                                                  Icon(Icons.diamond, color: Colors.white70, size: 12),
-                                                  SizedBox(width: 2),
-                                                  Text(
-                                                    "2,851",
-                                                    style: TextStyle(color: Colors.white70, fontSize: 11),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
+                                      ),
+                                      child: const Icon(Iconsax.message, color: Colors.white, size: 24),
                                     ),
                                   ),
                                 ),
-                                if (!widget.isHost)
-                                  Consumer(
-                                    builder: (context, ref, _) {
-                                      final hostKey = _room.hostId.isNotEmpty
-                                          ? _room.hostId
-                                          : (_room.id.isNotEmpty ? _room.id : 'host');
-                                      final isFollowingHost =
-                                          ref.watch(followingMapProvider)[hostKey] ??
-                                              _following;
-                                      return TapBounce(
-                                        onTap: isFollowingHost
-                                            ? _openBecomeAFan
-                                            : _toggleFollowHost,
-                                        child: Container(
-                                          width: 36,
-                                          height: 36,
-                                          margin: const EdgeInsets.only(right: 3),
-                                          decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
-                                              colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                            ),
-                                            shape: BoxShape.circle,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: (isFollowingHost
-                                                        ? const Color(0xFF936CE0)
-                                                        : AppColors.brandPrimary)
-                                                    .withValues(alpha: 0.45),
-                                                blurRadius: 6,
-                                                offset: const Offset(0, 2),
-                                              ),
-                                            ],
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(26),
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                    child: Container(
+                                      height: 50,
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(26),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.28),
+                                          width: 1.0,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(alpha: 0.15),
+                                            blurRadius: 8,
+                                            spreadRadius: 0,
                                           ),
-                                          alignment: Alignment.center,
-                                          child: Icon(
-                                            isFollowingHost
-                                                ? Icons.star_rounded
-                                                : Icons.add_rounded,
-                                            color: Colors.white,
-                                            size: 22,
+                                        ],
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: _openHostProfile,
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 40,
+                                                    height: 40,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: Colors.white.withValues(alpha: 0.35),
+                                                        width: 1.2,
+                                                      ),
+                                                    ),
+                                                    child: ClipOval(
+                                                      child: _room.avatarAsset != null && _room.avatarAsset!.isNotEmpty
+                                                          ? Image.asset(_room.avatarAsset!, fit: BoxFit.cover)
+                                                          : (_room.assetFallback != null
+                                                              ? Image.asset(_room.assetFallback!, fit: BoxFit.cover)
+                                                              : Container(
+                                                                  color: const Color(0xFF2C2C2E),
+                                                                  alignment: Alignment.center,
+                                                                  child: Text(
+                                                                    _room.hostName.isNotEmpty ? _room.hostName[0].toUpperCase() : 'A',
+                                                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                                                  ),
+                                                                )),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Column(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          _room.hostName,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: const TextStyle(
+                                                            color: Colors.white,
+                                                            fontWeight: FontWeight.bold,
+                                                            fontSize: 13.5,
+                                                          ),
+                                                        ),
+                                                        Row(
+                                                          children: const [
+                                                            Icon(Icons.diamond, color: Colors.white70, size: 12),
+                                                            SizedBox(width: 2),
+                                                            Text(
+                                                              "2,851",
+                                                              style: TextStyle(color: Colors.white70, fontSize: 11),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          if (!widget.isHost)
+                                            Consumer(
+                                              builder: (context, ref, _) {
+                                                final hostKey = _room.hostId.isNotEmpty
+                                                    ? _room.hostId
+                                                    : (_room.id.isNotEmpty ? _room.id : 'host');
+                                                final isFollowingHost =
+                                                    ref.watch(followingMapProvider)[hostKey] ??
+                                                        _following;
+                                                return TapBounce(
+                                                  onTap: isFollowingHost
+                                                      ? _openBecomeAFan
+                                                      : _toggleFollowHost,
+                                                  child: Container(
+                                                    width: 36,
+                                                    height: 36,
+                                                    margin: const EdgeInsets.only(right: 3),
+                                                    decoration: BoxDecoration(
+                                                      gradient: const LinearGradient(
+                                                        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                                                        begin: Alignment.topLeft,
+                                                        end: Alignment.bottomRight,
+                                                      ),
+                                                      shape: BoxShape.circle,
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: (isFollowingHost
+                                                                  ? const Color(0xFF936CE0)
+                                                                  : AppColors.brandPrimary)
+                                                              .withValues(alpha: 0.45),
+                                                          blurRadius: 6,
+                                                          offset: const Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    alignment: Alignment.center,
+                                                    child: Icon(
+                                                      isFollowingHost
+                                                          ? Icons.star_rounded
+                                                          : Icons.add_rounded,
+                                                      color: Colors.white,
+                                                      size: 22,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (_canPublish) ...[
+                                const SizedBox(width: 8),
+                                TapBounce(
+                                  onTap: _toggleMute,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(25),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                      child: Container(
+                                        width: 50,
+                                        height: 50,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.08),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.28),
+                                            width: 1.0,
                                           ),
                                         ),
-                                      );
-                                    },
+                                        child: Icon(_muted ? Iconsax.microphone_slash : Iconsax.microphone, color: Colors.white, size: 24),
+                                      ),
+                                    ),
                                   ),
+                                ),
+                                const SizedBox(width: 8),
+                                TapBounce(
+                                  onTap: _toggleCamera,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(25),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                      child: Container(
+                                        width: 50,
+                                        height: 50,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.08),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.28),
+                                            width: 1.0,
+                                          ),
+                                        ),
+                                        child: Icon(_cameraOn ? Iconsax.video : Iconsax.video_slash_copy, color: Colors.white, size: 24),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
-                            ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    if (_canPublish) ...[
-                      TapBounce(
-                        onTap: _toggleMute,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(25),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                            child: Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Icon(_muted ? Iconsax.microphone_slash : Iconsax.microphone, color: Colors.white, size: 24),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      TapBounce(
-                        onTap: _toggleCamera,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(25),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                            child: Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Icon(_cameraOn ? Iconsax.video : Iconsax.video_slash_copy, color: Colors.white, size: 24),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
                     TapBounce(
                       onTap: () => _openGifts(),
                       child: Container(
