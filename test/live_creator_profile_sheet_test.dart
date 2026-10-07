@@ -166,6 +166,17 @@ void main() {
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     expect(find.text('All'), findsOneWidget);
+
+    // ─── Phase 3: Verify 3-Dots Menu (Reference Image) ──────────────────────
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('@redge'), findsWidgets);
+    expect(find.text('Make Admin'), findsOneWidget);
+    expect(find.text('Block'), findsOneWidget);
+    expect(find.text('Mute'), findsOneWidget);
+    expect(find.text('Kick Out'), findsOneWidget);
+    expect(find.text('Report'), findsOneWidget);
   });
 
   testWidgets('LiveCreatorProfileSheet top header is responsive and respects topPadding', (tester) async {

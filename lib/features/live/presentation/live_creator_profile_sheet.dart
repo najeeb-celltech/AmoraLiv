@@ -2,7 +2,6 @@ import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:ui';
 import '../../profile/data/blocked_users_provider.dart';
-import '../../profile/presentation/tango_cards_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -1393,96 +1392,142 @@ class _LiveCreatorProfileSheetState
   // ─── 3 Dots Menu: Creator Options (Reference Image 1) ───────────────────
 
   void _showCreatorMoreMenu(BuildContext context, String displayName, String handle) {
+    const dangerColor = Color(0xFFFF4D4F);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161524),
+      backgroundColor: const Color(0xFF000000),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top drag pill handle
+              const SizedBox(height: 18),
+
+              // Centered creator handle (e.g., @Jenni-26)
               Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
+                child: Text(
+                  handle,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Outfit',
+                    letterSpacing: 0.2,
                   ),
                 ),
               ),
+
               const SizedBox(height: 16),
 
-              // Amora Cards
+              // Thin divider separating header from menus
+              Divider(
+                color: Colors.white.withValues(alpha: 0.12),
+                height: 1,
+                thickness: 1,
+              ),
+
+              const SizedBox(height: 8),
+
+              // 1. Make Admin (White icon & white text)
               _buildMoreMenuItem(
-                icon: const Icon(Icons.style_outlined, color: Colors.white, size: 24),
-                title: 'Amora Cards',
+                icon: const Icon(
+                  Icons.admin_panel_settings_outlined,
+                  color: Colors.white,
+                  size: 26,
+                ),
+                title: 'Make Admin',
+                textColor: Colors.white,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TangoCardsScreen()),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$handle is now an admin of this live stream.'),
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: const Color(0xFF161524),
+                    ),
                   );
                 },
               ),
 
-              // Share
+              // 2. Block (Red icon & red text)
               _buildMoreMenuItem(
-                icon: Transform.flip(
-                  flipX: true,
-                  child: const Icon(Icons.reply_rounded, color: Colors.white, size: 24),
+                icon: const Icon(
+                  Icons.block_rounded,
+                  color: dangerColor,
+                  size: 26,
                 ),
-                title: 'Share',
+                title: 'Block',
+                textColor: dangerColor,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _handleShare();
+                  _showBlockConfirmationSheet(context, displayName, handle);
                 },
               ),
 
-              // Send Gift
+              // 3. Mute (White icon & white text)
               _buildMoreMenuItem(
-                icon: const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 24),
-                title: 'Send Gift',
+                icon: const Icon(
+                  Icons.volume_off_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+                title: 'Mute',
+                textColor: Colors.white,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  widget.onSendRose();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$displayName has been muted in this room.'),
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: const Color(0xFF161524),
+                    ),
+                  );
                 },
               ),
 
-              // Report This Content
+              // 4. Kick Out (Red icon & red text)
               _buildMoreMenuItem(
-                icon: const Icon(Icons.flag_outlined, color: Colors.white, size: 24),
-                title: 'Report This Content',
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  color: dangerColor,
+                  size: 26,
+                ),
+                title: 'Kick Out',
+                textColor: dangerColor,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _showReportSheet(context, 'This Content');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$displayName was kicked out of this live stream.'),
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: dangerColor,
+                    ),
+                  );
                 },
               ),
 
-              // Report user
+              // 5. Report (Red icon & red text)
               _buildMoreMenuItem(
-                icon: const Icon(Icons.flag_outlined, color: Colors.white, size: 24),
-                title: 'Report user',
+                icon: const Icon(
+                  Icons.flag_outlined,
+                  color: dangerColor,
+                  size: 26,
+                ),
+                title: 'Report',
+                textColor: dangerColor,
                 onTap: () {
                   Navigator.of(ctx).pop();
                   _showReportSheet(context, displayName);
                 },
               ),
 
-              // Block user
-              _buildMoreMenuItem(
-                icon: const Icon(Icons.block_rounded, color: Colors.white, size: 24),
-                title: 'Block user',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _showBlockConfirmationSheet(context, displayName, handle);
-                },
-              ),
+              const SizedBox(height: 18),
             ],
           ),
         ),
@@ -1494,25 +1539,27 @@ class _LiveCreatorProfileSheetState
     required Widget icon,
     required String title,
     required VoidCallback onTap,
+    Color textColor = Colors.white,
   }) {
     return TapBounce(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
         child: Row(
           children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: Center(child: icon),
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.centerLeft,
+              child: icon,
             ),
             const SizedBox(width: 18),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 16.5,
                   fontWeight: FontWeight.w500,
                   fontFamily: 'Outfit',
                 ),
