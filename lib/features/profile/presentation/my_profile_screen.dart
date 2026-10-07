@@ -29,8 +29,8 @@ class MyProfileScreen extends ConsumerStatefulWidget {
 class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  late PageController _pageController;
-  int _currentPage = 0;
+  late ScrollController _scrollController;
+  bool _isScrolledUp = false;
 
   ({int followers, int following, int posts}) _stats =
       (followers: 0, following: 0, posts: 0);
@@ -43,8 +43,69 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     super.initState();
     _profile = widget.profile ?? (sl.isRegistered<ProfileRepository>() ? sl<ProfileRepository>().peekMine() : null);
     _tabController = TabController(length: 2, vsync: this);
-    _pageController = PageController(initialPage: 0);
+    _scrollController = ScrollController();
     _loadStats();
+  }
+
+  void _scrollToPosts() {
+    if (_scrollController.hasClients) {
+      if (!_isScrolledUp) {
+        setState(() => _isScrolledUp = true);
+      }
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      ).then((_) {
+        if (mounted &&
+            _scrollController.hasClients &&
+            _scrollController.offset <= 20) {
+          setState(() => _isScrolledUp = false);
+        }
+      });
+    }
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (!_scrollController.hasClients) return false;
+
+    // As soon as user scrolls up by > 15px, mark scrolled up so Section 2 is on-stage
+    if (_scrollController.offset > 15 && !_isScrolledUp) {
+      setState(() => _isScrolledUp = true);
+    }
+
+    if (notification is ScrollEndNotification) {
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      final offset = _scrollController.offset;
+
+      // When scroll ends back at the top, mark not scrolled up
+      if (offset <= 10 && _isScrolledUp) {
+        setState(() => _isScrolledUp = false);
+      } else if (maxExtent > 0 && offset > 0 && offset < maxExtent) {
+        // Snap between Section 1 default view and Section 2 posts view
+        final velocity = notification.dragDetails?.primaryVelocity;
+        if (velocity != null && velocity < -200) {
+          _scrollToPosts();
+        } else if (velocity != null && velocity > 200) {
+          _scrollToTop();
+        } else if (offset > maxExtent * 0.35) {
+          _scrollToPosts();
+        } else {
+          _scrollToTop();
+        }
+      }
+    }
+    return false;
   }
 
   Future<void> _loadStats() async {
@@ -66,7 +127,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
   @override
   void dispose() {
     _tabController.dispose();
-    _pageController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -309,52 +370,59 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         ? ''
         : social.avatarUrl(rawAvatar);
 
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final postsSectionHeight = screenHeight * 0.52;
+
     return PopScope(
-      canPop: _currentPage == 0,
+      canPop: !_isScrolledUp,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _currentPage != 0) {
-          _pageController.animateToPage(
-            0,
-            duration: const Duration(milliseconds: 380),
-            curve: Curves.easeOutCubic,
-          );
+        if (!didPop && _isScrolledUp) {
+          _scrollToTop();
         }
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: PageView(
-          controller: _pageController,
-          scrollDirection: Axis.vertical,
-          physics: const ClampingScrollPhysics(),
-          onPageChanged: (idx) {
-            if (mounted) {
-              setState(() => _currentPage = idx);
-            }
-          },
-          children: [
-            // SECTION 1: Profile Overview
-            _buildSection1Overview(
-              context,
-              vox,
-              isDark,
-              nameToDisplay,
-              handleToDisplay,
-              bio,
-              avatarUrl,
-              rawAvatar,
-              gender,
-              age,
-              interests,
-              fans,
-            ),
+        body: NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            physics: const ClampingScrollPhysics(),
+            child: Column(
+              children: [
+                // SECTION 1: Profile Overview (Default View)
+                SizedBox(
+                  height: screenHeight,
+                  child: _buildSection1Overview(
+                    context,
+                    vox,
+                    isDark,
+                    nameToDisplay,
+                    handleToDisplay,
+                    bio,
+                    avatarUrl,
+                    rawAvatar,
+                    gender,
+                    age,
+                    interests,
+                    fans,
+                  ),
+                ),
 
-            // SECTION 2: Posts & Moments View
-            _buildSection2PostsAndMoments(
-              context,
-              vox,
-              isDark,
+                // SECTION 2: Posts & Moments Section (Revealed when swiped up)
+                SizedBox(
+                  height: postsSectionHeight,
+                  child: Offstage(
+                    offstage: !_isScrolledUp,
+                    child: _buildSection2PostsAndMoments(
+                      context,
+                      vox,
+                      isDark,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -593,8 +661,16 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                 ),
               ),
 
-              // Compact bottom spacing
-              const SizedBox(height: 12),
+              // Responsive spacing below action buttons: ergonomically lifted in default view, tightly aligned when scrolled to posts
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                height: _isScrolledUp
+                    ? 12.0
+                    : (MediaQuery.paddingOf(context).bottom > 0
+                        ? MediaQuery.paddingOf(context).bottom + 8
+                        : 16.0),
+              ),
             ],
           ),
         ),
@@ -644,11 +720,12 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     AmoraLivColors vox,
     bool isDark,
   ) {
-    return SafeArea(
-      bottom: false,
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+      ),
       child: Column(
         children: [
-
           // Tab bar (Posts & Moments)
           Container(
             decoration: BoxDecoration(
@@ -663,6 +740,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
             ),
             child: TabBar(
               controller: _tabController,
+              dividerColor: Colors.transparent,
               indicatorColor: vox.ink,
               indicatorWeight: 3,
               labelColor: vox.ink,
@@ -708,6 +786,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
               ],
             ),
           ),
+          SizedBox(height: MediaQuery.paddingOf(context).bottom),
         ],
       ),
     );
@@ -768,15 +847,15 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
   }) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 0, 32, 100),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 76,
-              height: 76,
+              width: 60,
+              height: 60,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color:
@@ -790,30 +869,30 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                 child: Icon(
                   icon,
                   color: vox.muted,
-                  size: 32,
+                  size: 26,
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             Text(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: ink,
-                fontSize: 18,
+                fontSize: 16.5,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'Outfit',
                 letterSpacing: -0.2,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: vox.muted,
-                fontSize: 13.5,
-                height: 1.4,
+                fontSize: 13,
+                height: 1.35,
                 fontWeight: FontWeight.w400,
               ),
             ),

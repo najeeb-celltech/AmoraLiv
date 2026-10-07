@@ -88,14 +88,14 @@ void main() {
 
     // 2. Swipe up (drag upwards):
     await tester.drag(find.text('Sophia Loren'), const Offset(0, -600));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
 
     // Now Section 2 (Posts & Moments) is active!
     expect(find.text('Posts 0'), findsOneWidget);
     expect(find.text('Moments 0'), findsOneWidget);
 
-    // In Section 2 top bar, no pencil edit icon either
-    expect(find.byIcon(LucideIcons.pencil), findsNothing);
+    // Top bar pencil icon in Section 1 remains visible above the half-screen sheet
+    expect(find.byIcon(LucideIcons.pencil), findsOneWidget);
 
     // Well-aligned empty state "No Posts Yet" is visible with friendly subtitle
     expect(find.text('No Posts Yet'), findsOneWidget);
@@ -104,13 +104,12 @@ void main() {
       findsOneWidget,
     );
 
-    // Action buttons are not fixed at bottom and scrolled away with Section 1
-    expect(find.text('Create Post'), findsNothing);
+    // Profile content including Create Post remains visible above Section 2
+    expect(find.text('Create Post'), findsOneWidget);
 
     // 3. Switch to Moments tab
     await tester.tap(find.byType(Tab).last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
     expect(find.text('No Moments Yet'), findsOneWidget);
     expect(
@@ -120,8 +119,7 @@ void main() {
 
     // 4. Drag back down to smoothly slide back to profile overview
     await tester.drag(find.text('Posts 0'), const Offset(0, 600));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
 
     // Now Section 1 is back in view!
     expect(find.text('Sophia Loren'), findsOneWidget);
