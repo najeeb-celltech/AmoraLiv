@@ -84,17 +84,17 @@ void main() {
     expect(find.byIcon(LucideIcons.pencil), findsOneWidget);
 
     // Posts and moments section IS directly visible when user opens the screen
-    expect(find.text('Posts 9'), findsOneWidget);
-    expect(find.text('Moments 0'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Exclusive'), findsOneWidget);
     expect(find.byType(GridView), findsOneWidget);
 
-    // 2. Switch to Moments tab
+    // 2. Switch to Exclusive tab
     await tester.tap(find.byType(Tab).last);
     await tester.pumpAndSettle();
 
-    expect(find.text('No Moments Yet'), findsOneWidget);
+    expect(find.text('No Exclusive Yet'), findsOneWidget);
     expect(
-      find.text('Moments and daily stories will appear here.'),
+      find.text('Exclusive content and posts will appear here.'),
       findsOneWidget,
     );
 
@@ -102,9 +102,9 @@ void main() {
     await tester.drag(find.text('Sophia Loren').first, const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Moments 0'), findsOneWidget);
+    expect(find.text('Exclusive'), findsOneWidget);
 
-    await tester.drag(find.text('Moments 0'), const Offset(0, 300));
+    await tester.drag(find.text('Exclusive'), const Offset(0, 300));
     await tester.pumpAndSettle();
 
     expect(find.text('Sophia Loren'), findsWidgets);
