@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,12 +11,14 @@ import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../earnings/presentation/get_money_screen.dart';
 import '../../live/presentation/go_live_preparation_screen.dart';
+import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
 import '../data/profile_providers.dart';
 import '../data/profile_repository.dart';
 import 'amora_cards_screen.dart';
 import 'edit_profile_screen.dart';
 import 'gifts_collection_screen.dart';
+import 'profile_post_viewer_screen.dart';
 
 class MyProfileScreen extends ConsumerStatefulWidget {
   final models.Document? profile;
@@ -38,27 +41,146 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
 
   late models.Document? _profile;
 
+  static final List<FeedPost> _demoPosts = [
+    FeedPost(
+      id: 'demo_post_1',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/couples/couple_01.jpg',
+      caption: 'Golden sunset by the shore 🌅✨',
+      likeCount: 1420,
+      commentCount: 42,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
+      kind: 'post',
+    ),
+    FeedPost(
+      id: 'demo_post_2',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/live/live_host_02.jpg',
+      caption: 'Live in concert! What an electric night 🎤⚡',
+      likeCount: 3890,
+      commentCount: 112,
+      liked: true,
+      createdAt: DateTime.now().subtract(const Duration(hours: 5)).toIso8601String(),
+      kind: 'video',
+    ),
+    FeedPost(
+      id: 'demo_post_3',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/couples/couple_02.jpg',
+      caption: 'Summer days with the best crew 💖🥂',
+      likeCount: 980,
+      commentCount: 35,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
+      kind: 'post',
+    ),
+    FeedPost(
+      id: 'demo_post_4',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/live/live_host_03.jpg',
+      caption: 'Late night DJ session & fresh beats 🎧🔥',
+      likeCount: 2540,
+      commentCount: 89,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
+      kind: 'video',
+    ),
+    FeedPost(
+      id: 'demo_post_5',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId:
+          'https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&auto=format&fit=crop&q=80',
+      caption: 'My new art project 🎨',
+      likeCount: 2100,
+      commentCount: 67,
+      liked: true,
+      createdAt: DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
+      kind: 'post',
+    ),
+    FeedPost(
+      id: 'demo_post_6',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/live/explore_lake.jpg',
+      caption: 'Exploring alpine heights and hidden lakes 🏔️',
+      likeCount: 1750,
+      commentCount: 54,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(days: 4)).toIso8601String(),
+      kind: 'video',
+    ),
+    FeedPost(
+      id: 'demo_post_7',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/couples/couple_04.jpg',
+      caption: 'Angles and aesthetics 🤍✨',
+      likeCount: 890,
+      commentCount: 28,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(days: 5)).toIso8601String(),
+      kind: 'post',
+    ),
+    FeedPost(
+      id: 'demo_post_8',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/live/explore_railway.jpg',
+      caption: 'Journey through the green valleys 🚂🌿',
+      likeCount: 3120,
+      commentCount: 96,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(days: 6)).toIso8601String(),
+      kind: 'video',
+    ),
+    FeedPost(
+      id: 'demo_post_9',
+      authorId: 'me',
+      authorName: 'Jennifer Thomas',
+      authorAvatarFileId: 'assets/images/creator_alice.png',
+      imageFileId: 'assets/images/couples/couple_05.jpg',
+      caption: 'Moments to remember forever 🌸🤍',
+      likeCount: 1240,
+      commentCount: 47,
+      liked: false,
+      createdAt: DateTime.now().subtract(const Duration(days: 7)).toIso8601String(),
+      kind: 'post',
+    ),
+  ];
+
+  static const Map<String, String> _videoDurations = {
+    'demo_post_2': '2:15',
+    'demo_post_4': '0:45',
+    'demo_post_6': '3:30',
+    'demo_post_8': '1:20',
+  };
+
+  late List<FeedPost> _posts;
+
   @override
   void initState() {
     super.initState();
     _profile = widget.profile ?? (sl.isRegistered<ProfileRepository>() ? sl<ProfileRepository>().peekMine() : null);
     _tabController = TabController(length: 2, vsync: this);
     _scrollController = ScrollController();
+    _posts = List.from(_demoPosts);
     _loadStats();
   }
 
-  void _scrollToPosts() {
-    if (_scrollController.hasClients) {
-      if (!_isScrolledUp) {
-        setState(() => _isScrolledUp = true);
-      }
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
 
   void _scrollToTop() {
     if (_scrollController.hasClients) {
@@ -76,34 +198,36 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     }
   }
 
+  void _scrollToPostsPage() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      ).then((_) {
+        if (mounted &&
+            _scrollController.hasClients &&
+            _scrollController.offset > 20) {
+          setState(() => _isScrolledUp = true);
+        }
+      });
+    }
+  }
+
   bool _onScrollNotification(ScrollNotification notification) {
     if (!_scrollController.hasClients) return false;
 
-    // As soon as user scrolls up by > 15px, mark scrolled up so Section 2 is on-stage
-    if (_scrollController.offset > 15 && !_isScrolledUp) {
-      setState(() => _isScrolledUp = true);
+    if (notification is UserScrollNotification &&
+        notification.direction == ScrollDirection.reverse &&
+        !_isScrolledUp) {
+      _scrollToPostsPage();
+      return false;
     }
 
-    if (notification is ScrollEndNotification) {
-      final maxExtent = _scrollController.position.maxScrollExtent;
-      final offset = _scrollController.offset;
-
-      // When scroll ends back at the top, mark not scrolled up
-      if (offset <= 10 && _isScrolledUp) {
-        setState(() => _isScrolledUp = false);
-      } else if (maxExtent > 0 && offset > 0 && offset < maxExtent) {
-        // Snap between Section 1 default view and Section 2 posts view
-        final velocity = notification.dragDetails?.primaryVelocity;
-        if (velocity != null && velocity < -200) {
-          _scrollToPosts();
-        } else if (velocity != null && velocity > 200) {
-          _scrollToTop();
-        } else if (offset > maxExtent * 0.35) {
-          _scrollToPosts();
-        } else {
-          _scrollToTop();
-        }
-      }
+    if (_scrollController.offset > 40 && !_isScrolledUp) {
+      setState(() => _isScrolledUp = true);
+    } else if (_scrollController.offset <= 30 && _isScrolledUp) {
+      setState(() => _isScrolledUp = false);
     }
     return false;
   }
@@ -371,7 +495,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         : social.avatarUrl(rawAvatar);
 
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final postsSectionHeight = screenHeight * 0.52;
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final postsSectionHeight = (screenHeight - topPadding).clamp(420.0, 1000.0);
 
     return PopScope(
       canPop: !_isScrolledUp,
@@ -389,35 +514,31 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
             physics: const ClampingScrollPhysics(),
             child: Column(
               children: [
-                // SECTION 1: Profile Overview (Default View)
+                // SECTION 1: Profile Overview
+                _buildSection1Overview(
+                  context,
+                  vox,
+                  isDark,
+                  nameToDisplay,
+                  handleToDisplay,
+                  bio,
+                  avatarUrl,
+                  rawAvatar,
+                  gender,
+                  age,
+                  interests,
+                  fans,
+                ),
+
+                // SECTION 2: Posts & Moments Section (Visible on screen when opened)
                 SizedBox(
-                  height: screenHeight,
-                  child: _buildSection1Overview(
+                  height: postsSectionHeight,
+                  child: _buildSection2PostsAndMoments(
                     context,
                     vox,
                     isDark,
                     nameToDisplay,
-                    handleToDisplay,
-                    bio,
-                    avatarUrl,
-                    rawAvatar,
-                    gender,
-                    age,
-                    interests,
-                    fans,
-                  ),
-                ),
-
-                // SECTION 2: Posts & Moments Section (Revealed when swiped up)
-                SizedBox(
-                  height: postsSectionHeight,
-                  child: Offstage(
-                    offstage: !_isScrolledUp,
-                    child: _buildSection2PostsAndMoments(
-                      context,
-                      vox,
-                      isDark,
-                    ),
+                    rawAvatar.isNotEmpty ? rawAvatar : avatarUrl,
                   ),
                 ),
               ],
@@ -513,8 +634,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                 ),
               ),
 
-              // Spacer to push profile details to the bottom
-              const Spacer(),
+              // Responsive breathing room below top navigation
+              SizedBox(
+                height: (MediaQuery.sizeOf(context).height * 0.035)
+                    .clamp(10.0, 32.0),
+              ),
 
               // Profile Content details - BOTTOM ALIGNED properly above bottom buttons
               Padding(
@@ -661,16 +785,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                 ),
               ),
 
-              // Responsive spacing below action buttons: ergonomically lifted in default view, tightly aligned when scrolled to posts
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeInOut,
-                height: _isScrolledUp
-                    ? 12.0
-                    : (MediaQuery.paddingOf(context).bottom > 0
-                        ? MediaQuery.paddingOf(context).bottom + 8
-                        : 16.0),
-              ),
+              // Clean responsive spacing above posts and moments section
+              const SizedBox(height: 14),
             ],
           ),
         ),
@@ -719,77 +835,297 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     BuildContext context,
     AmoraLivColors vox,
     bool isDark,
+    String nameToDisplay,
+    String avatarToDisplay,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-      ),
-      child: Column(
-        children: [
-          // Tab bar (Posts & Moments)
-          Container(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: isDark
-                      ? const Color(0xFF333333)
-                      : const Color(0xFFE5E5E5),
-                  width: 1,
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragEnd: (details) {
+        if (details.primaryVelocity != null && details.primaryVelocity! < -80) {
+          if (!_isScrolledUp) {
+            _scrollToPostsPage();
+          }
+        } else if (details.primaryVelocity != null && details.primaryVelocity! > 80) {
+          if (_isScrolledUp) {
+            _scrollToTop();
+          }
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+        ),
+        child: Column(
+          children: [
+            // Header bar when scrolled up like a new page
+            if (_isScrolledUp)
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: vox.ink,
+                          size: 20,
+                        ),
+                        onPressed: _scrollToTop,
+                      ),
+                      Text(
+                        nameToDisplay,
+                        style: TextStyle(
+                          color: vox.ink,
+                          fontSize: 17.5,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Outfit',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            child: TabBar(
-              controller: _tabController,
-              dividerColor: Colors.transparent,
-              indicatorColor: vox.ink,
-              indicatorWeight: 3,
-              labelColor: vox.ink,
-              unselectedLabelColor: vox.ink.withValues(alpha: 0.5),
-              labelStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Outfit',
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Outfit',
-              ),
-              tabs: [
-                Tab(text: 'Posts ${_stats.posts}'),
-                const Tab(text: 'Moments 0'),
-              ],
-            ),
-          ),
 
-          // TabBarView with well-aligned empty states
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildEmptyState(
-                  title: 'No Posts Yet',
-                  subtitle: 'Photos and videos you create will appear here.',
-                  icon: LucideIcons.image,
-                  ink: vox.ink,
-                  vox: vox,
-                  isDark: isDark,
+            // Tab bar (Posts & Moments)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: isDark
+                        ? const Color(0xFF333333)
+                        : const Color(0xFFE5E5E5),
+                    width: 1,
+                  ),
                 ),
-                _buildEmptyState(
-                  title: 'No Moments Yet',
-                  subtitle: 'Moments and daily stories will appear here.',
-                  icon: LucideIcons.sparkles,
-                  ink: vox.ink,
-                  vox: vox,
-                  isDark: isDark,
+              ),
+              child: TabBar(
+                controller: _tabController,
+                dividerColor: Colors.transparent,
+                indicatorColor: vox.ink,
+                indicatorWeight: 3,
+                labelColor: vox.ink,
+                unselectedLabelColor: vox.ink.withValues(alpha: 0.5),
+                labelStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Outfit',
                 ),
-              ],
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Outfit',
+                ),
+                tabs: [
+                  Tab(
+                    text:
+                        'Posts ${_stats.posts > 0 ? _stats.posts : _posts.length}',
+                  ),
+                  const Tab(text: 'Moments 0'),
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: MediaQuery.paddingOf(context).bottom),
+
+            // TabBarView with demo posts grid or empty state
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _posts.isEmpty
+                      ? _buildEmptyState(
+                          title: 'No Posts Yet',
+                          subtitle:
+                              'Photos and videos you create will appear here.',
+                          icon: LucideIcons.image,
+                          ink: vox.ink,
+                          vox: vox,
+                          isDark: isDark,
+                        )
+                      : _buildPostsTab(
+                          context,
+                          vox,
+                          isDark,
+                          nameToDisplay,
+                          avatarToDisplay,
+                        ),
+                  _buildEmptyState(
+                    title: 'No Moments Yet',
+                    subtitle: 'Moments and daily stories will appear here.',
+                    icon: LucideIcons.sparkles,
+                    ink: vox.ink,
+                    vox: vox,
+                    isDark: isDark,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostsTab(
+    BuildContext context,
+    AmoraLivColors vox,
+    bool isDark,
+    String nameToDisplay,
+    String avatarToDisplay,
+  ) {
+    final repo = ref.read(socialRepositoryProvider);
+    return GridView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+      physics: _isScrolledUp
+          ? const BouncingScrollPhysics()
+          : const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 3,
+        crossAxisSpacing: 3,
+        childAspectRatio: 0.60,
+      ),
+      itemCount: _posts.length,
+      itemBuilder: (context, index) =>
+          _postTile(_posts[index], repo, vox, isDark, nameToDisplay, avatarToDisplay),
+    );
+  }
+
+  Widget _postTile(
+    FeedPost post,
+    SocialRepository repo,
+    AmoraLivColors vox,
+    bool isDark,
+    String nameToDisplay,
+    String avatarToDisplay,
+  ) {
+    final isVideo = post.kind == 'video';
+    final duration = _videoDurations[post.id] ?? '1:30';
+
+    return GestureDetector(
+      onTap: () => _openPost(post, nameToDisplay, avatarToDisplay),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Real photo thumbnail
+          _buildPostImage(post.imageFileId, repo),
+
+          // Video: translucent circular play badge at top-left
+          if (isVideo)
+            Positioned(
+              top: 8,
+              left: 8,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.35),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    width: 1.5,
+                  ),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 15,
+                  ),
+                ),
+              ),
+            ),
+
+          // Video: duration pill badge at bottom-right
+          if (isVideo)
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  duration,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Outfit',
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Widget _buildPostImage(String imageFileId, SocialRepository repo) {
+    if (imageFileId.startsWith('assets/')) {
+      return Image.asset(
+        imageFileId,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          color: const Color(0xFF26262B),
+          child: const Center(
+            child: Icon(LucideIcons.image, color: Colors.white24, size: 24),
+          ),
+        ),
+      );
+    }
+    return CachedNetworkImage(
+      imageUrl: imageFileId.startsWith('http')
+          ? imageFileId
+          : repo.postImageUrl(imageFileId),
+      fit: BoxFit.cover,
+      placeholder: (_, _) => Container(color: const Color(0xFF26262B)),
+      errorWidget: (_, _, _) => Container(
+        color: const Color(0xFF26262B),
+        child: const Center(
+          child: Icon(LucideIcons.image, color: Colors.white24, size: 24),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPost(
+    FeedPost post,
+    String nameToDisplay,
+    String avatarToDisplay,
+  ) async {
+    final updated = await Navigator.of(context).push<FeedPost>(
+      MaterialPageRoute(
+        builder: (_) => ProfilePostViewerScreen(
+          post: post,
+          authorName: nameToDisplay,
+          authorAvatar: avatarToDisplay,
+          onToggleLike: (before) async {
+            final reconciled = before.copyWith(
+              liked: !before.liked,
+              likeCount: before.liked ? before.likeCount - 1 : before.likeCount + 1,
+            );
+            final idx = _posts.indexWhere((p) => p.id == reconciled.id);
+            if (idx >= 0 && mounted) {
+              setState(() {
+                _posts[idx] = reconciled;
+              });
+            }
+            return reconciled;
+          },
+        ),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    final idx = _posts.indexWhere((p) => p.id == updated.id);
+    if (idx >= 0) {
+      setState(() {
+        _posts[idx] = updated;
+      });
+    }
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -853,25 +1189,10 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color:
-                    isDark ? const Color(0xFF25222E) : const Color(0xFFF3F4F8),
-                border: Border.all(
-                  color: isDark ? vox.border : const Color(0xFFE5E7EB),
-                  width: 1.5,
-                ),
-              ),
-              child: Center(
-                child: Icon(
-                  icon,
-                  color: vox.muted,
-                  size: 26,
-                ),
-              ),
+            Icon(
+              icon,
+              color: vox.muted,
+              size: 40,
             ),
             const SizedBox(height: 12),
             Text(

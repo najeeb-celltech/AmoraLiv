@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:amoraliv/core/di/injector.dart';
 import 'package:amoraliv/features/profile/presentation/amora_cards_screen.dart';
 import 'package:amoraliv/features/profile/presentation/my_profile_screen.dart';
+import 'package:amoraliv/features/profile/presentation/profile_post_viewer_screen.dart';
 import 'package:amoraliv/features/profile/presentation/tango_cards_screen.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
 import 'package:amoraliv/features/social/presentation/social_providers.dart';
@@ -13,6 +14,9 @@ import 'package:amoraliv/features/social/presentation/social_providers.dart';
 class _MockSocialRepo extends Fake implements SocialRepository {
   @override
   String avatarUrl(String? fileId) => '';
+
+  @override
+  String postImageUrl(String fileId, {bool preview = true}) => fileId;
 
   @override
   Future<({int followers, int following, int posts})> loadUserStats(
@@ -46,7 +50,7 @@ void main() {
   });
 
   testWidgets(
-      'MyProfileScreen initial default view does NOT show posts/moments, and swipe up smoothly reveals them',
+      'MyProfileScreen shows both profile details and posts/moments immediately on open',
       (tester) async {
     final mockSocial = _MockSocialRepo();
 
@@ -63,7 +67,7 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 400));
 
-    // 1. Initial / Default view:
+    // 1. Initial view:
     // User details and stats are visible
     expect(find.text('Sophia Loren'), findsOneWidget);
     expect(find.text('@sophia_loren'), findsOneWidget);
@@ -72,42 +76,19 @@ void main() {
     expect(find.text('Followers'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
 
-    // Swipe up badge is removed per user request
-    expect(find.text('Swipe up for Posts & Moments'), findsNothing);
-
-    // Fixed floating bottom action buttons are present
+    // Bottom action buttons are present directly below stats
     expect(find.text('Create Post'), findsOneWidget);
     expect(find.byIcon(LucideIcons.video), findsOneWidget);
 
-    // Only ONE pencil icon on screen (the round edit button next to stats), none on top bar
+    // Only ONE pencil icon on screen (the round edit button in top nav)
     expect(find.byIcon(LucideIcons.pencil), findsOneWidget);
 
-    // Posts and moments content should NOT be displayed in the default view
-    expect(find.text('No Posts Yet'), findsNothing);
-    expect(find.text('No Moments Yet'), findsNothing);
-
-    // 2. Swipe up (drag upwards):
-    await tester.drag(find.text('Sophia Loren'), const Offset(0, -600));
-    await tester.pumpAndSettle();
-
-    // Now Section 2 (Posts & Moments) is active!
-    expect(find.text('Posts 0'), findsOneWidget);
+    // Posts and moments section IS directly visible when user opens the screen
+    expect(find.text('Posts 9'), findsOneWidget);
     expect(find.text('Moments 0'), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);
 
-    // Top bar pencil icon in Section 1 remains visible above the half-screen sheet
-    expect(find.byIcon(LucideIcons.pencil), findsOneWidget);
-
-    // Well-aligned empty state "No Posts Yet" is visible with friendly subtitle
-    expect(find.text('No Posts Yet'), findsOneWidget);
-    expect(
-      find.text('Photos and videos you create will appear here.'),
-      findsOneWidget,
-    );
-
-    // Profile content including Create Post remains visible above Section 2
-    expect(find.text('Create Post'), findsOneWidget);
-
-    // 3. Switch to Moments tab
+    // 2. Switch to Moments tab
     await tester.tap(find.byType(Tab).last);
     await tester.pumpAndSettle();
 
@@ -117,15 +98,17 @@ void main() {
       findsOneWidget,
     );
 
-    // 4. Drag back down to smoothly slide back to profile overview
-    await tester.drag(find.text('Posts 0'), const Offset(0, 600));
+    // 3. User can scroll smoothly
+    await tester.drag(find.text('Sophia Loren').first, const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    // Now Section 1 is back in view!
-    expect(find.text('Sophia Loren'), findsOneWidget);
+    expect(find.text('Moments 0'), findsOneWidget);
+
+    await tester.drag(find.text('Moments 0'), const Offset(0, 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sophia Loren'), findsWidgets);
     expect(find.text('Create Post'), findsOneWidget);
-    expect(find.text('Swipe up for Posts & Moments'), findsNothing);
-    expect(find.text('No Posts Yet'), findsNothing);
   });
 
   testWidgets('Tapping the bottom video icon pushes GoLivePreparationScreen',
@@ -227,6 +210,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     // Back to profile screen
+    expect(find.byType(MyProfileScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'Tapping a post opens ProfilePostViewerScreen full-screen viewer matching reference',
+      (tester) async {
+    final mockSocial = _MockSocialRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(mockSocial),
+        ],
+        child: MaterialApp(
+          home: MyProfileScreen(profile: dummyProfile),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final gridFinder = find.byType(GridView);
+    expect(gridFinder, findsOneWidget);
+
+    // Scroll up so post tiles are visible within test viewport
+    await tester.drag(find.text('Sophia Loren'), const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    // Tap the first post in the GridView
+    await tester.tap(
+      find.descendant(of: gridFinder, matching: find.byType(GestureDetector)).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Verify ProfilePostViewerScreen is displayed with all elements matching reference
+    expect(find.byType(ProfilePostViewerScreen), findsOneWidget);
+    expect(find.text('Follow'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.share2), findsWidgets);
+    expect(find.byIcon(LucideIcons.gift), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
+
+    // Tap back button
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+
+    // Returned to MyProfileScreen
     expect(find.byType(MyProfileScreen), findsOneWidget);
   });
 }
