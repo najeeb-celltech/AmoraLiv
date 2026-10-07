@@ -45,8 +45,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_1',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/couples/couple_01.jpg',
       caption: 'Golden sunset by the shore 🌅✨',
       likeCount: 1420,
@@ -58,8 +58,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_2',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/live/live_host_02.jpg',
       caption: 'Live in concert! What an electric night 🎤⚡',
       likeCount: 3890,
@@ -71,8 +71,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_3',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/couples/couple_02.jpg',
       caption: 'Summer days with the best crew 💖🥂',
       likeCount: 980,
@@ -84,8 +84,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_4',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/live/live_host_03.jpg',
       caption: 'Late night DJ session & fresh beats 🎧🔥',
       likeCount: 2540,
@@ -97,13 +97,12 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_5',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
-      imageFileId:
-          'https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&auto=format&fit=crop&q=80',
-      caption: 'My new art project 🎨',
-      likeCount: 2100,
-      commentCount: 67,
+      authorName: '',
+      authorAvatarFileId: '',
+      imageFileId: 'assets/images/couples/couple_03.jpg',
+      caption: 'Golden hour aesthetic & peaceful vibes ✨',
+      likeCount: 2140,
+      commentCount: 58,
       liked: true,
       createdAt: DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
       kind: 'post',
@@ -111,8 +110,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_6',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/live/explore_lake.jpg',
       caption: 'Exploring alpine heights and hidden lakes 🏔️',
       likeCount: 1750,
@@ -124,8 +123,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_7',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/couples/couple_04.jpg',
       caption: 'Angles and aesthetics 🤍✨',
       likeCount: 890,
@@ -137,8 +136,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_8',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/live/explore_railway.jpg',
       caption: 'Journey through the green valleys 🚂🌿',
       likeCount: 3120,
@@ -150,8 +149,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     FeedPost(
       id: 'demo_post_9',
       authorId: 'me',
-      authorName: 'Jennifer Thomas',
-      authorAvatarFileId: 'assets/images/creator_alice.png',
+      authorName: '',
+      authorAvatarFileId: '',
       imageFileId: 'assets/images/couples/couple_05.jpg',
       caption: 'Moments to remember forever 🌸🤍',
       likeCount: 1240,
@@ -177,7 +176,28 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     _profile = widget.profile ?? (sl.isRegistered<ProfileRepository>() ? sl<ProfileRepository>().peekMine() : null);
     _tabController = TabController(length: 2, vsync: this);
     _scrollController = ScrollController();
-    _posts = List.from(_demoPosts);
+    final doc = _profile;
+    final displayName = (doc?.data['displayName'] as String?)?.trim();
+    final myName = (displayName != null && displayName.isNotEmpty)
+        ? displayName
+        : 'AmoraLiv User';
+    final rawAvatar = (doc?.data['avatarFileId'] as String?)?.trim() ?? '';
+    _posts = _demoPosts
+        .map((p) => FeedPost(
+              id: p.id,
+              authorId: p.authorId,
+              authorName: myName,
+              authorAvatarFileId: rawAvatar,
+              imageFileId: p.imageFileId,
+              caption: p.caption,
+              likeCount: p.likeCount,
+              commentCount: p.commentCount,
+              liked: p.liked,
+              createdAt: p.createdAt,
+              kind: p.kind,
+              expiresAt: p.expiresAt,
+            ))
+        .toList();
     _loadStats();
   }
 
@@ -492,7 +512,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     final social = ref.read(socialRepositoryProvider);
     final avatarUrl = (doc == null || rawAvatar.isEmpty)
         ? ''
-        : social.avatarUrl(rawAvatar);
+        : (rawAvatar.startsWith('assets/') ||
+                rawAvatar.startsWith('/') ||
+                rawAvatar.contains(r':\'))
+            ? rawAvatar
+            : social.avatarUrl(rawAvatar);
 
     final screenHeight = MediaQuery.sizeOf(context).height;
     final topPadding = MediaQuery.paddingOf(context).top;
@@ -538,7 +562,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                     vox,
                     isDark,
                     nameToDisplay,
-                    rawAvatar.isNotEmpty ? rawAvatar : avatarUrl,
+                    avatarUrl.isNotEmpty ? avatarUrl : rawAvatar,
                   ),
                 ),
               ],
@@ -1097,10 +1121,31 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     String nameToDisplay,
     String avatarToDisplay,
   ) async {
+    final repo = ref.read(socialRepositoryProvider);
+    final postForViewer = (!post.imageFileId.startsWith('assets/') &&
+            !post.imageFileId.startsWith('http') &&
+            !post.imageFileId.startsWith('/') &&
+            !post.imageFileId.contains(r':\'))
+        ? FeedPost(
+            id: post.id,
+            authorId: post.authorId,
+            authorName: post.authorName,
+            authorAvatarFileId: post.authorAvatarFileId,
+            imageFileId: repo.postImageUrl(post.imageFileId),
+            caption: post.caption,
+            likeCount: post.likeCount,
+            commentCount: post.commentCount,
+            liked: post.liked,
+            createdAt: post.createdAt,
+            kind: post.kind,
+            expiresAt: post.expiresAt,
+          )
+        : post;
+
     final updated = await Navigator.of(context).push<FeedPost>(
       MaterialPageRoute(
         builder: (_) => ProfilePostViewerScreen(
-          post: post,
+          post: postForViewer,
           authorName: nameToDisplay,
           authorAvatar: avatarToDisplay,
           onToggleLike: (before) async {

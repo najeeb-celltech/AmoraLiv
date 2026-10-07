@@ -4,11 +4,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../social/data/social_repository.dart';
 
-/// Post / Moment viewer screen with consistent app header, centered media,
-/// and a bottom tab container holding user info, follow button, caption, and actions.
+/// Post / Moment viewer screen displaying media with back navigation header,
+/// actions (share, like, comment, gift, three dots) placed directly on the post,
+/// and bottom user info with follow button placed right after the user name.
 class ProfilePostViewerScreen extends StatefulWidget {
   final FeedPost post;
   final String authorName;
@@ -80,9 +80,9 @@ class _ProfilePostViewerScreenState extends State<ProfilePostViewerScreen> {
     if (imagePath.startsWith('assets/')) {
       return Image.asset(
         imagePath,
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Container(
-          color: Colors.black,
+          color: const Color(0xFF0F0E17),
           child: const Center(
             child: Icon(LucideIcons.image, color: Colors.white24, size: 48),
           ),
@@ -94,15 +94,15 @@ class _ProfilePostViewerScreenState extends State<ProfilePostViewerScreen> {
         File(imagePath).existsSync()) {
       return Image.file(
         File(imagePath),
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Container(color: Colors.black),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F0E17)),
       );
     }
     return CachedNetworkImage(
       imageUrl: imagePath,
-      fit: BoxFit.contain,
+      fit: BoxFit.cover,
       placeholder: (_, _) => Container(
-        color: Colors.black,
+        color: const Color(0xFF0F0E17),
         child: const Center(
           child: SizedBox(
             width: 28,
@@ -112,7 +112,7 @@ class _ProfilePostViewerScreenState extends State<ProfilePostViewerScreen> {
         ),
       ),
       errorWidget: (_, _, _) => Container(
-        color: Colors.black,
+        color: const Color(0xFF0F0E17),
         child: const Center(
           child: Icon(LucideIcons.image, color: Colors.white24, size: 48),
         ),
@@ -120,7 +120,7 @@ class _ProfilePostViewerScreenState extends State<ProfilePostViewerScreen> {
     );
   }
 
-  Widget _buildAuthorAvatar(String avatarPath, Color ink) {
+  Widget _buildAuthorAvatar(String avatarPath) {
     if (avatarPath.isNotEmpty) {
       if (avatarPath.startsWith('assets/')) {
         return CircleAvatar(
@@ -134,315 +134,327 @@ class _ProfilePostViewerScreenState extends State<ProfilePostViewerScreen> {
           backgroundImage: CachedNetworkImageProvider(avatarPath),
         );
       }
-      if (File(avatarPath).existsSync()) {
-        return CircleAvatar(
-          radius: 20,
-          backgroundImage: FileImage(File(avatarPath)),
-        );
-      }
+      try {
+        if (File(avatarPath).existsSync()) {
+          return CircleAvatar(
+            radius: 20,
+            backgroundImage: FileImage(File(avatarPath)),
+          );
+        }
+      } catch (_) {}
     }
     return CircleAvatar(
       radius: 20,
-      backgroundColor: ink.withValues(alpha: 0.12),
-      child: Icon(LucideIcons.user, color: ink, size: 20),
+      backgroundColor: Colors.white.withValues(alpha: 0.25),
+      child: const Icon(LucideIcons.user, color: Colors.white, size: 20),
+    );
+  }
+
+  Widget _buildOverlayAction({
+    required IconData icon,
+    required String label,
+    Color iconColor = Colors.white,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: iconColor,
+            size: 28,
+            shadows: const [
+              Shadow(blurRadius: 6, color: Colors.black54),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Outfit',
+              shadows: [
+                Shadow(blurRadius: 4, color: Colors.black54),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final vox = context.amoraliv;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final isVideo = _currentPost.kind == 'video';
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // ─── Header with back nav icon ─────────────────────────────────
-            Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                border: Border(
-                  bottom: BorderSide(
-                    color: isDark
-                        ? const Color(0xFF2E2E33)
-                        : const Color(0xFFE8E8EE),
-                    width: 1,
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 1. Post Media (Photo / Video Thumbnail)
+          Positioned.fill(
+            child: _buildMedia(_currentPost.imageFileId),
+          ),
+
+          // 2. Video Play Icon in center if video
+          if (isVideo)
+            Center(
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.45),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    width: 2,
+                  ),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 36,
                   ),
                 ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: vox.ink,
-                      size: 20,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(_currentPost),
-                  ),
-                  Text(
-                    isVideo ? 'Video' : 'Post',
-                    style: TextStyle(
-                      color: vox.ink,
-                      fontSize: 17.5,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Outfit',
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: Icon(LucideIcons.share2, color: vox.ink, size: 20),
-                    onPressed: () {},
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.more_vert, color: vox.ink, size: 22),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
             ),
 
-            // ─── Centered Media Area ──────────────────────────────────────
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                color: Colors.black,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Center(
-                      child: _buildMedia(_currentPost.imageFileId),
-                    ),
-                    if (isVideo)
-                      Center(
-                        child: Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.black.withValues(alpha: 0.5),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              width: 2,
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.play_arrow_rounded,
-                              color: Colors.white,
-                              size: 34,
-                            ),
-                          ),
-                        ),
-                      ),
+          // 3. Top Vignette Gradient for clean header contrast
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 120,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.65),
+                    Colors.transparent,
                   ],
                 ),
               ),
             ),
+          ),
 
-            // ─── Bottom Tab with User Info, Follow Button, Caption & Actions
-            Container(
+          // 4. Bottom Vignette Gradient for clean bottom caption & action readability
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 280,
+            child: Container(
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E24) : Colors.white,
-                border: Border(
-                  top: BorderSide(
-                    color: isDark
-                        ? const Color(0xFF2E2E33)
-                        : const Color(0xFFE8E8EE),
-                    width: 1,
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.88),
+                    Colors.black.withValues(alpha: 0.45),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
+          ),
+
+          // 5. Header with Back Nav Icon Only (No text at top)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                      onPressed: () => Navigator.of(context).pop(_currentPost),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // 6. Action Icons Placed In The Post Itself (Right side overlay above bottom user info)
+          Positioned(
+            right: 14,
+            bottom: bottomPadding + 115,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Share button icon
+                _buildOverlayAction(
+                  icon: LucideIcons.share2,
+                  label: 'Share',
+                  onTap: () {},
+                ),
+                const SizedBox(height: 20),
+
+                // Like button icon
+                _buildOverlayAction(
+                  icon: _isLiked
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  iconColor:
+                      _isLiked ? const Color(0xFFFA22CC) : Colors.white,
+                  label: _formatCount(_likeCount),
+                  onTap: _handleLikeToggle,
+                ),
+                const SizedBox(height: 20),
+
+                // Comments button icon
+                _buildOverlayAction(
+                  icon: LucideIcons.messageSquare,
+                  label: _formatCount(_currentPost.commentCount),
+                  onTap: () {},
+                ),
+                const SizedBox(height: 20),
+
+                // Gift button icon
+                _buildOverlayAction(
+                  icon: LucideIcons.gift,
+                  label: 'Gift',
+                  onTap: () {},
+                ),
+                const SizedBox(height: 20),
+
+                // Three dots (...)
+                GestureDetector(
+                  onTap: () {},
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: const Icon(
+                      Icons.more_horiz,
+                      color: Colors.white,
+                      size: 28,
+                      shadows: [
+                        Shadow(blurRadius: 4, color: Colors.black54),
+                      ],
+                    ),
                   ),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 10,
-                    offset: const Offset(0, -3),
-                  ),
-                ],
-              ),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                14,
-                16,
-                MediaQuery.paddingOf(context).bottom + 12,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // User info row: Avatar + Name + Follow button
-                  Row(
-                    children: [
-                      _buildAuthorAvatar(widget.authorAvatar, vox.ink),
-                      const SizedBox(width: 12),
-                      Expanded(
+              ],
+            ),
+          ),
+
+          // 7. Bottom Area: User Avatar, Name, Follow Button right after name, and Caption
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: bottomPadding + 20,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // User info row: Avatar + User Name + Follow button right after the name
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildAuthorAvatar(
+                      widget.authorAvatar.isNotEmpty
+                          ? widget.authorAvatar
+                          : _currentPost.authorAvatarFileId,
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        widget.authorName.isNotEmpty
+                            ? widget.authorName
+                            : (_currentPost.authorName.isNotEmpty
+                                ? _currentPost.authorName
+                                : 'AmoraLiv User'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Outfit',
+                          letterSpacing: -0.2,
+                          shadows: [
+                            Shadow(blurRadius: 4, color: Colors.black54),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Follow button placed right after the name
+                    GestureDetector(
+                      onTap: () => setState(() => _isFollowing = !_isFollowing),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _isFollowing
+                              ? Colors.white.withValues(alpha: 0.25)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 5,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
                         child: Text(
-                          widget.authorName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          _isFollowing ? 'Following' : 'Follow',
                           style: TextStyle(
-                            color: vox.ink,
-                            fontSize: 16,
+                            color: _isFollowing ? Colors.white : Colors.black,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                             fontFamily: 'Outfit',
-                            letterSpacing: -0.2,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      GestureDetector(
-                        onTap: () => setState(() => _isFollowing = !_isFollowing),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: _isFollowing
-                                ? null
-                                : const LinearGradient(
-                                    colors: [
-                                      Color(0xFFFA22CC),
-                                      Color(0xFF936CE0),
-                                      Color(0xFF34ACEA),
-                                    ],
-                                  ),
-                            color: _isFollowing
-                                ? (isDark
-                                    ? const Color(0xFF333338)
-                                    : const Color(0xFFE8E8EE))
-                                : null,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            _isFollowing ? 'Following' : 'Follow',
-                            style: TextStyle(
-                              color: _isFollowing ? vox.ink : Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Outfit',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Caption
-                  if (_currentPost.caption.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _currentPost.caption,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: vox.ink.withValues(alpha: 0.9),
-                        fontSize: 14.5,
-                        height: 1.35,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'Outfit',
                       ),
                     ),
                   ],
+                ),
 
-                  const SizedBox(height: 12),
-
-                  // Actions row: Likes, Comments, Gift, Share
-                  Row(
-                    children: [
-                      // Like button
-                      InkWell(
-                        onTap: _handleLikeToggle,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _isLiked
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                color: _isLiked
-                                    ? const Color(0xFFFA22CC)
-                                    : vox.ink,
-                                size: 21,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _formatCount(_likeCount),
-                                style: TextStyle(
-                                  color: vox.ink,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Outfit',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-
-                      // Comments button
-                      InkWell(
-                        onTap: () {},
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.messageCircle,
-                                color: vox.ink,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _formatCount(_currentPost.commentCount),
-                                style: TextStyle(
-                                  color: vox.ink,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Outfit',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const Spacer(),
-
-                      // Gift button
-                      IconButton(
-                        icon: Icon(LucideIcons.gift, color: vox.ink, size: 20),
-                        onPressed: () {},
-                      ),
-
-                      // Share button
-                      IconButton(
-                        icon: Icon(LucideIcons.share2, color: vox.ink, size: 20),
-                        onPressed: () {},
-                      ),
-                    ],
+                if (_currentPost.caption.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  // Caption
+                  Text(
+                    _currentPost.caption,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.5,
+                      height: 1.35,
+                      fontWeight: FontWeight.w400,
+                      fontFamily: 'Outfit',
+                      shadows: [
+                        Shadow(blurRadius: 4, color: Colors.black54),
+                      ],
+                    ),
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
