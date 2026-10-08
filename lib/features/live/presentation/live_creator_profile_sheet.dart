@@ -210,7 +210,7 @@ class _LiveCreatorProfileSheetState
       _slideController.animateTo(
         1.0,
         duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutQuart,
+        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
       );
     }
   }
@@ -224,7 +224,7 @@ class _LiveCreatorProfileSheetState
       _slideController.animateTo(
         0.0,
         duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutCubic,
+        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
       ).then((_) {
         if (mounted && _isScrolledUp) {
           setState(() => _isScrolledUp = false);
@@ -370,7 +370,7 @@ class _LiveCreatorProfileSheetState
       onVerticalDragEnd: (details) {
         if (!_isScrolledUp) {
           final velocity = details.primaryVelocity ?? 0.0;
-          if (velocity < -200 || _slideController.value > 0.30) {
+          if (velocity < -200 || _slideController.value > 0.28) {
             _slideUp();
           } else {
             _slideDown();
@@ -880,15 +880,39 @@ class _LiveCreatorProfileSheetState
         final screenHeight = MediaQuery.sizeOf(context).height;
         final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
         final delta = -details.primaryDelta! / dragDistance;
-        _slideController.value =
-            (_slideController.value + delta).clamp(0.0, 1.0);
+
+        if (!_isScrolledUp) {
+          _slideController.value =
+              (_slideController.value + delta).clamp(0.0, 1.0);
+        } else {
+          // When swiped up and user drags down from header bar, tab bar, or top of section 2
+          final canDragDown = !_postsScrollController.hasClients ||
+              _postsScrollController.offset <= 0;
+          if (canDragDown && details.primaryDelta! > 0) {
+            _slideController.value =
+                (_slideController.value + delta).clamp(0.0, 1.0);
+          } else if (_slideController.value < 1.0) {
+            _slideController.value =
+                (_slideController.value + delta).clamp(0.0, 1.0);
+          }
+        }
       },
       onVerticalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0.0;
-        if (velocity < -200 || _slideController.value > 0.35) {
-          _slideUp();
+        if (!_isScrolledUp) {
+          if (velocity < -200 || _slideController.value > 0.28) {
+            _slideUp();
+          } else {
+            _slideDown();
+          }
         } else {
-          _slideDown();
+          if (_slideController.value < 0.99) {
+            if (velocity > 200 || _slideController.value < 0.72) {
+              _slideDown();
+            } else {
+              _slideUp();
+            }
+          }
         }
       },
       child: Container(
@@ -898,23 +922,22 @@ class _LiveCreatorProfileSheetState
         child: Column(
           children: [
             // Expanded Header (@redge ··· ✕) - smoothly unfurls as sheet expands
-            if (_slideController.value > 0.05)
-              ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: Curves.easeOut.transform(
-                    ((_slideController.value - 0.20) / 0.80).clamp(0.0, 1.0),
-                  ),
-                  child: Opacity(
-                    opacity: ((_slideController.value - 0.30) / 0.70).clamp(0.0, 1.0),
-                    child: _buildReferenceTopBar(
-                      safeTop: safeTop,
-                      displayName: displayName,
-                      handle: handle,
-                    ),
+            ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: const Cubic(0.16, 1.0, 0.3, 1.0).transform(
+                  ((_slideController.value - 0.15) / 0.85).clamp(0.0, 1.0),
+                ),
+                child: Opacity(
+                  opacity: ((_slideController.value - 0.25) / 0.75).clamp(0.0, 1.0),
+                  child: _buildReferenceTopBar(
+                    safeTop: safeTop,
+                    displayName: displayName,
+                    handle: handle,
                   ),
                 ),
               ),
+            ),
 
             // Tab bar (All | Videos | Exclusive)
             Container(
@@ -959,16 +982,45 @@ class _LiveCreatorProfileSheetState
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
                   if (!_isScrolledUp) return false;
+
                   if (notification is OverscrollNotification &&
-                      notification.overscroll < -10) {
-                    _slideDown();
+                      notification.overscroll < 0) {
+                    final screenHeight = MediaQuery.sizeOf(context).height;
+                    final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
+                    final delta = notification.overscroll / dragDistance;
+                    _slideController.value =
+                        (_slideController.value + delta).clamp(0.0, 1.0);
+                    if (notification.overscroll < -12) {
+                      _slideDown();
+                    }
                     return true;
                   }
+
                   if (notification is ScrollUpdateNotification &&
                       notification.metrics.pixels <= 0 &&
-                      (notification.scrollDelta ?? 0) < -15) {
-                    _slideDown();
+                      (notification.scrollDelta ?? 0) < 0) {
+                    final screenHeight = MediaQuery.sizeOf(context).height;
+                    final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
+                    final delta = (notification.scrollDelta ?? 0) / dragDistance;
+                    _slideController.value =
+                        (_slideController.value + delta).clamp(0.0, 1.0);
+                    if ((notification.scrollDelta ?? 0) < -12) {
+                      _slideDown();
+                    }
                     return true;
+                  }
+
+                  if (notification is ScrollEndNotification) {
+                    if (_slideController.value < 0.99) {
+                      final velocity =
+                          notification.dragDetails?.primaryVelocity ?? 0.0;
+                      if (velocity > 200 || _slideController.value < 0.72) {
+                        _slideDown();
+                      } else {
+                        _slideUp();
+                      }
+                      return true;
+                    }
                   }
                   return false;
                 },
@@ -1898,13 +1950,12 @@ class _ProfileLayoutDelegate extends MultiChildLayoutDelegate {
     // 2. Interpolate current top position of Section 2
     final currentTop = lerpDouble(restingTop, 0.0, progress)!;
 
-    // 3. Layout Section 2 Posts & Moments matching visible height
-    final postsHeight = (size.height - currentTop).clamp(0.0, size.height);
+    // 3. Layout Section 2 Posts & Moments with fixed size so children don't relayout on each frame
     layoutChild(
       _ProfileSlot.posts,
       BoxConstraints.tightFor(
         width: size.width,
-        height: postsHeight,
+        height: size.height,
       ),
     );
     positionChild(_ProfileSlot.posts, Offset(0, currentTop));

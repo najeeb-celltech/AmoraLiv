@@ -651,21 +651,21 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                             children: [
                               // Gold Coin Icon
                               Container(
-                                width: 24,
-                                height: 24,
+                                width: 18,
+                                height: 18,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: Color(0xFFFFC700),
                                 ),
                                 child: Center(
                                   child: Container(
-                                    width: 10,
-                                    height: 10,
+                                    width: 8,
+                                    height: 8,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Color(0xFFE6A800),
-                                        width: 1.5,
+                                        width: 1.2,
                                       ),
                                     ),
                                   ),

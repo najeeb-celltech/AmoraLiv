@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +7,6 @@ import '../../../core/location/device_location.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../social/presentation/profile_view_screen.dart';
-import '../../wallet/presentation/wallet_providers.dart';
-import '../../wallet/presentation/wallet_screen.dart';
 import '../data/live_repository.dart';
 import 'live_discover_screen.dart';
 import 'live_mini_player_service.dart';
@@ -61,7 +57,6 @@ class ExploreVideosScreen extends ConsumerStatefulWidget {
 class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
   final _scroll = ScrollController();
   bool _loading = false;
-  int _coinBalance = 0;
   Set<String> _selectedCountries = {'All Countries'};
   Position? _pos;
   List<LiveRoom> _backendRooms = [];
@@ -88,7 +83,6 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     } else {
       _selectedCountries = {'All Countries'};
     }
-    _hydrateCoinBalance();
     _refresh();
   }
 
@@ -98,15 +92,6 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     super.dispose();
   }
 
-  void _hydrateCoinBalance() {
-    unawaited(() async {
-      try {
-        final wallet = await ref.read(walletRepositoryProvider).loadWallet();
-        if (!mounted) return;
-        setState(() => _coinBalance = wallet.coinBalance);
-      } catch (_) {}
-    }());
-  }
 
   Future<void> _refresh() async {
     setState(() => _loading = true);
@@ -146,9 +131,6 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     if (mounted) _refresh();
   }
 
-  void _openWallet() {
-    openWalletScreen(context, ref);
-  }
 
   void _showCountryPicker() {
     showModalBottomSheet(
@@ -740,8 +722,6 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<int>(walletRefreshTickProvider, (_, _) => _hydrateCoinBalance());
-
     final items = _resolveItems();
     String title = 'New';
     if (widget.category == 'nearby') {
@@ -807,7 +787,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                       Spacer(),
 
                       // Country Filter (if Nearby)
-                      if (_isNearby) ...[
+                      if (_isNearby)
                         TapBounce(
                           onTap: _showCountryPicker,
                           child: Row(
@@ -833,84 +813,6 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                             ],
                           ),
                         ),
-                        SizedBox(width: 10),
-                      ],
-
-                      // Coin Balance Pill matching For You & Explore
-                      TapBounce(
-                        onTap: _openWallet,
-                        child: Container(
-                          height: 34,
-                          padding: EdgeInsets.fromLTRB(5, 3, 4, 3),
-                          decoration: BoxDecoration(
-                            color: context.isDark ? const Color(0xFF2C2C2E) : Color(0xFFF1F2F6),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Gold Coin Icon
-                              Container(
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFFFFC700),
-                                ),
-                                child: Center(
-                                  child: Container(
-                                    width: 10,
-                                    height: 10,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Color(0xFFE6A800),
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 8),
-
-                              // Coin balance text
-                              Text(
-                                '$_coinBalance',
-                                style: TextStyle(
-                                  color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-
-                              // Pink plus button (navigates to Coins page)
-                              TapBounce(
-                                key: const Key('explore_videos_coin_plus_button'),
-                                onTap: () => openWalletScreen(context, ref),
-                                child: Container(
-                                  width: 24,
-                                  height: 24,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: LinearGradient(
-                                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.add_rounded,
-                                    size: 16,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
