@@ -90,7 +90,7 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
         title: Text(
           'Create New List',
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 19,
             fontWeight: FontWeight.w800,
             color: vox.ink,
@@ -325,7 +325,7 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -396,7 +396,7 @@ class _AddChatsPickerSheetState extends State<_AddChatsPickerSheet> {
                   child: Text(
                     'Select Chats',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       color: vox.ink,

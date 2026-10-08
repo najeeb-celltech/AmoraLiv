@@ -69,7 +69,7 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 color: context.amoraliv.ink,
               ),
             ),
@@ -79,7 +79,7 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
               style: TextStyle(
                 fontSize: 16,
                 color: context.amoraliv.subtle,
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
               ),
             ),
             SizedBox(height: 32),
@@ -102,7 +102,7 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             color: context.amoraliv.ink,
                           ),
                         ),
@@ -122,13 +122,13 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
                     child: TextField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
-                      style: TextStyle(color: context.amoraliv.ink, fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'Outfit'),
+                      style: TextStyle(color: context.amoraliv.ink, fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'Roboto'),
                       decoration: InputDecoration(
                         hintText: 'Mobile number',
                         hintStyle: TextStyle(
                           fontSize: 16,
                           color: context.amoraliv.muted,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -167,7 +167,7 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
                         color: _isValid ? Colors.white : context.amoraliv.muted,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ),

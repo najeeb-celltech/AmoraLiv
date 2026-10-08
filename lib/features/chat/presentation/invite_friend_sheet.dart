@@ -135,7 +135,7 @@ class _InviteFriendSheetState extends State<InviteFriendSheet> {
             Text(
               'Invite Friends',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: vox.ink,

@@ -278,7 +278,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               Text(
                 label,
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   fontWeight: FontWeight.w800,
                   fontSize: 13,
                   color: selected ? Colors.white : muted,
@@ -296,7 +296,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       'Double-tap the photo to switch Post ↔ Story',
       textAlign: TextAlign.center,
       style: TextStyle(
-        fontFamily: 'DM Sans',
+        fontFamily: 'Roboto',
         color: vox.muted,
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
@@ -327,7 +327,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 Text(
                   _asStory ? 'Story · 24 hours' : 'Feed post',
                   style: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
@@ -368,7 +368,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   Text(
                     _asStory ? 'Add a story' : 'Add a photo',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
                       color: vox.ink,
@@ -562,7 +562,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   controller: _caption,
                   maxLength: 500,
                   maxLines: 5,
-                  style: TextStyle(color: vox.ink, fontFamily: 'DM Sans'),
+                  style: TextStyle(color: vox.ink, fontFamily: 'Roboto'),
                   decoration: InputDecoration(
                     hintText: _asStory ? 'Add a line…' : 'Write a caption…',
                     hintStyle: TextStyle(color: vox.muted),
@@ -584,7 +584,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 Text(
                   'Disappears from the feed after 24 hours',
                   style: TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Roboto',
                     color: vox.muted,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,

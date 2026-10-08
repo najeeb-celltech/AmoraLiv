@@ -393,7 +393,7 @@ class _StoryViewerState extends State<_StoryViewer>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   color: Colors.white,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14.5,
@@ -407,7 +407,7 @@ class _StoryViewerState extends State<_StoryViewer>
                                             DateTime.now(),
                                       ),
                                 style: TextStyle(
-                                  fontFamily: 'DM Sans',
+                                  fontFamily: 'Roboto',
                                   color: Colors.white.withValues(alpha: 0.72),
                                   fontSize: 11.5,
                                 ),
@@ -437,7 +437,7 @@ class _StoryViewerState extends State<_StoryViewer>
                       child: Text(
                         item.caption,
                         style: TextStyle(
-                          fontFamily: 'DM Sans',
+                          fontFamily: 'Roboto',
                           color: Colors.white,
                           fontSize: 15,
                           height: 1.35,

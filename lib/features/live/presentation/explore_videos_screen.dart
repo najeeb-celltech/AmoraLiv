@@ -206,7 +206,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                               Text(
                                 'Select Country',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                   color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -229,7 +229,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                               child: const Text(
                                 'Reset',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFFA22CC),
@@ -272,7 +272,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                             title: Text(
                               item.$1,
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 15,
                                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                 color: isSelected ? const Color(0xFFFA22CC) : (context.isDark ? Colors.white : const Color(0xFF1E1E1E)),
@@ -355,7 +355,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                           ),
                         ),
@@ -796,7 +796,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                       Text(
                         title,
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
                           color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -818,7 +818,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                               Text(
                                 _countryLabel,
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: context.isDark ? const Color(0xFFE5E5EA) : Color(0xFF2C2C2E),

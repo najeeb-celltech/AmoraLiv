@@ -33,7 +33,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
           'Performance Stats',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -70,7 +70,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
                       style: TextStyle(
                         color: context.amoraliv.ink,
                         fontSize: 15,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontWeight: FontWeight.w500,
                         height: 1.3,
                       ),
@@ -88,7 +88,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
               style: TextStyle(
                 color: Color(0xFF9CA3AF),
                 fontSize: 16,
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
               ),
             ),
             
@@ -164,7 +164,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
               color: isSelected ? Colors.white : Color(0xFF9CA3AF),
               fontSize: 15,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
         ),
@@ -199,7 +199,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 SizedBox(height: 4),
@@ -209,7 +209,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
                     color: Color(0xFF9CA3AF),
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
               ],

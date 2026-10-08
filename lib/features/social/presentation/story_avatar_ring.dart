@@ -145,7 +145,7 @@ class _Initials extends StatelessWidget {
             color: Colors.white,
             fontWeight: FontWeight.w800,
             fontSize: size * 0.28,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
           ),
         ),
       ),

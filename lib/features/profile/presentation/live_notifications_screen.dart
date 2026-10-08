@@ -64,7 +64,7 @@ class _LiveNotificationsScreenState extends State<LiveNotificationsScreen> {
           'Live Notifications',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -76,7 +76,7 @@ class _LiveNotificationsScreenState extends State<LiveNotificationsScreen> {
               child: Text(
                 'No friends are available',
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   fontSize: 16,
                   color: Color(0xFF9CA3AF),
                 ),
@@ -113,7 +113,7 @@ class _LiveNotificationsScreenState extends State<LiveNotificationsScreen> {
                           Text(
                             friend['name'] as String,
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -123,7 +123,7 @@ class _LiveNotificationsScreenState extends State<LiveNotificationsScreen> {
                           Text(
                             friend['username'] as String,
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 13.5,
                               color: Color(0xFF9CA3AF),
                             ),

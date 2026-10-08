@@ -131,7 +131,7 @@ class _InitialsAvatar extends StatelessWidget {
           color: Colors.white,
           fontWeight: FontWeight.w800,
           fontSize: size * 0.34,
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
         ),
       ),
     );

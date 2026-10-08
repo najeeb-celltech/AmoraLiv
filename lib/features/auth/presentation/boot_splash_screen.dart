@@ -115,7 +115,7 @@ class _BootSplashScreenState extends State<BootSplashScreen>
                           errorBuilder: (_, _, _) => Text(
                             'Amora Liv',
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 28,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
@@ -127,7 +127,7 @@ class _BootSplashScreenState extends State<BootSplashScreen>
                       Text(
                         'Go live. Send gifts. Be seen.',
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: Colors.white.withValues(alpha: 0.78),
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -148,7 +148,7 @@ class _BootSplashScreenState extends State<BootSplashScreen>
                   Text(
                     _version,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Colors.white.withValues(alpha: 0.62),
@@ -181,7 +181,7 @@ class _GoingLiveDots extends StatelessWidget {
             Text(
               'Going live',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: Colors.white.withValues(alpha: 0.7),
@@ -459,7 +459,7 @@ class _FloaterSpec {
             Text(
               'LIVE',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -503,7 +503,7 @@ class _FloaterSpec {
             Text(
               '2.4k',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,

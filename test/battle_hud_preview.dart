@@ -13,10 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    for (final family in const ['Outfit', 'DM Sans']) {
-      final file = family == 'Outfit'
-          ? 'assets/fonts/Outfit.ttf'
-          : 'assets/fonts/DMSans.ttf';
+    for (final family in const ['Roboto']) {
+      final file = 'assets/fonts/Roboto-Regular.ttf';
       final loader = FontLoader(family)
         ..addFont(
           File(file).readAsBytes().then((b) => ByteData.sublistView(b)),
@@ -47,7 +45,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData(fontFamily: 'DM Sans'),
+        theme: ThemeData(fontFamily: 'Roboto'),
         home: Scaffold(
           backgroundColor: const Color(0xFF0B0A14),
           body: Center(

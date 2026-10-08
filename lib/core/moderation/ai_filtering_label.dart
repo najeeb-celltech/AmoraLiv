@@ -29,7 +29,7 @@ class AiFilteringLabel extends StatelessWidget {
           Text(
             'AI filtering the content',
             style: TextStyle(
-              fontFamily: 'DM Sans',
+              fontFamily: 'Roboto',
               color: color,
               fontSize: 11,
               fontWeight: FontWeight.w600,

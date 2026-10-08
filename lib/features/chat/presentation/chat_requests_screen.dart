@@ -146,7 +146,7 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
         title: Text(
           'Chat Requests',
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: inkColor,
@@ -189,7 +189,7 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
                           Text(
                             user.name,
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: inkColor,
@@ -210,7 +210,7 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
                 child: Text(
                   'Requests',
                   style: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: inkColor,
@@ -256,7 +256,7 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
                                   Text(
                                     item.name,
                                     style: TextStyle(
-                                      fontFamily: 'Outfit',
+                                      fontFamily: 'Roboto',
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: inkColor,
@@ -268,7 +268,7 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: 'Outfit',
+                                      fontFamily: 'Roboto',
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
                                       color: isDark

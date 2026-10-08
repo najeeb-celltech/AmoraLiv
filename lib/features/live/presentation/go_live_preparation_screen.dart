@@ -330,7 +330,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                       },
                       child: const Text(
                         'Set Notification',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'Outfit', color: Colors.white),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'Roboto', color: Colors.white),
                       ),
                     ),
                   ),
@@ -1245,7 +1245,7 @@ class _SelectEntryGiftModal extends StatelessWidget {
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.4,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ],

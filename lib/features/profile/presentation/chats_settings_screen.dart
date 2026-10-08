@@ -35,7 +35,7 @@ class _ChatsSettingsScreenState extends State<ChatsSettingsScreen> {
           'Chats',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -94,7 +94,7 @@ class _ChatsSettingsScreenState extends State<ChatsSettingsScreen> {
                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -104,7 +104,7 @@ class _ChatsSettingsScreenState extends State<ChatsSettingsScreen> {
                     style: TextStyle(
                       color: Color(0xFF9CA3AF),
                       fontSize: 14,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ]

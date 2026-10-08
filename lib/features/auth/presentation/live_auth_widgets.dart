@@ -17,7 +17,7 @@ class LiveWordmark extends StatelessWidget {
       errorBuilder: (_, _, _) => Text(
         'AmoraLiv',
         style: TextStyle(
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
           fontSize: height * 0.7,
           fontWeight: FontWeight.w900,
           color: Colors.white,
@@ -118,7 +118,7 @@ class LiveHeroTitle extends StatelessWidget {
     return Text.rich(
       TextSpan(
         style: TextStyle(
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
           fontSize: fontSize,
           fontWeight: FontWeight.w900,
           height: 1.15,

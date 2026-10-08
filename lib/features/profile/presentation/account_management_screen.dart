@@ -58,7 +58,7 @@ class AccountManagementScreen extends ConsumerWidget {
           'Account',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -93,7 +93,7 @@ class AccountManagementScreen extends ConsumerWidget {
                       color: vox.ink,
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ),
@@ -107,7 +107,7 @@ class AccountManagementScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: vox.ink,
                         ),
                         maxLines: 1,
@@ -226,7 +226,7 @@ class AccountManagementScreen extends ConsumerWidget {
                   color: Color(0xFFD32F2F), // Red color for delete
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
             ),
@@ -262,7 +262,7 @@ class AccountManagementScreen extends ConsumerWidget {
           color: mutedColor,
           fontSize: 15,
           fontWeight: FontWeight.bold,
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
         ),
       ),
     );
@@ -298,7 +298,7 @@ class AccountManagementScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: ink,
                     ),
                   ),

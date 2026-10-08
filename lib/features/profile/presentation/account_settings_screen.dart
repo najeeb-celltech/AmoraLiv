@@ -77,7 +77,7 @@ class AccountSettingsScreen extends ConsumerWidget {
           'My Account',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -145,7 +145,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 color: context.amoraliv.ink,
                               ),
                               maxLines: 1,
@@ -162,7 +162,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                         style: TextStyle(
                           color: context.amoraliv.muted,
                           fontSize: 14,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                       ),
                     ],
@@ -403,7 +403,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   color: context.amoraliv.ink,
                 ),
               ),
@@ -423,7 +423,7 @@ class AccountSettingsScreen extends ConsumerWidget {
           color: context.amoraliv.muted,
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
         ),
       ),
     );
@@ -458,7 +458,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     color: context.amoraliv.ink,
                   ),
                 ),
@@ -469,7 +469,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     color: context.amoraliv.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 SizedBox(height: 12),
@@ -479,7 +479,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14,
                       color: context.amoraliv.subtle,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       height: 1.4,
                     ),
                     children: [
@@ -520,7 +520,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         color: context.amoraliv.ink,
                       ),
                     ),
@@ -542,7 +542,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: Color(0xFFEF4444),
                     ),
                   ),
@@ -583,7 +583,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     color: context.amoraliv.ink,
                   ),
                 ),
@@ -594,7 +594,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     color: context.amoraliv.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 SizedBox(height: 12),
@@ -604,7 +604,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14,
                       color: context.amoraliv.subtle,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       height: 1.4,
                     ),
                     children: [
@@ -659,7 +659,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ),
@@ -686,7 +686,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         color: context.amoraliv.ink,
                       ),
                     ),
@@ -726,7 +726,7 @@ class AccountSettingsScreen extends ConsumerWidget {
               Text(
                 'Delete Account',
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: context.amoraliv.ink,
@@ -873,7 +873,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     'Why did you choose to leave AmoraLiv?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: context.amoraliv.ink,
@@ -903,7 +903,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                                   color: context.amoraliv.ink,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                 ),
                               ),
                             ),
@@ -1062,7 +1062,7 @@ class _JoinAgencySheetState extends State<_JoinAgencySheet> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         color: context.amoraliv.ink,
                       ),
                     ),
@@ -1077,7 +1077,7 @@ class _JoinAgencySheetState extends State<_JoinAgencySheet> {
               style: TextStyle(
                 fontSize: 15,
                 color: context.amoraliv.subtle,
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
               ),
             ),
             SizedBox(height: 20),
@@ -1087,7 +1087,7 @@ class _JoinAgencySheetState extends State<_JoinAgencySheet> {
                 hintText: 'Enter code',
                 hintStyle: TextStyle(
                   color: context.amoraliv.muted,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 16,
@@ -1143,7 +1143,7 @@ class _JoinAgencySheetState extends State<_JoinAgencySheet> {
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
               ),
@@ -1197,7 +1197,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                     color: context.amoraliv.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 TextButton(
@@ -1217,7 +1217,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                       color: context.amoraliv.ink,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ),
@@ -1242,7 +1242,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                           color: context.amoraliv.ink,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                       ),
                       SizedBox(height: 2),
@@ -1252,7 +1252,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                           color: context.amoraliv.ink,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                       ),
                     ],
@@ -1282,7 +1282,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                       'Log out',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   )
@@ -1320,7 +1320,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                     'Add New Account',
                     style: TextStyle(
                       fontSize: 16,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: context.amoraliv.ink,
                     ),
                   ),
@@ -1380,7 +1380,7 @@ void _showLogOutSheet(BuildContext context, WidgetRef ref, String? avatarUrl) {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: context.amoraliv.ink,
                     ),
                   ),
@@ -1393,7 +1393,7 @@ void _showLogOutSheet(BuildContext context, WidgetRef ref, String? avatarUrl) {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 16,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   color: context.amoraliv.ink,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1432,7 +1432,7 @@ void _showLogOutSheet(BuildContext context, WidgetRef ref, String? avatarUrl) {
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ),
@@ -1453,7 +1453,7 @@ void _showLogOutSheet(BuildContext context, WidgetRef ref, String? avatarUrl) {
                     color: context.amoraliv.ink,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
               ),

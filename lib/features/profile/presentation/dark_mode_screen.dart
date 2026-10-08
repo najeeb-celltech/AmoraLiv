@@ -41,7 +41,7 @@ class DarkModeScreen extends ConsumerWidget {
           'Appearance',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -65,7 +65,7 @@ class DarkModeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: context.amoraliv.ink,
                         ),
                       ),
@@ -75,7 +75,7 @@ class DarkModeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 13,
                           color: context.amoraliv.muted,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                       ),
                     ],
@@ -235,7 +235,7 @@ class DarkModeScreen extends ConsumerWidget {
             title,
             style: TextStyle(
               fontSize: 16,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               color: isSelected ? Colors.black87 : Colors.grey.shade400,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             ),

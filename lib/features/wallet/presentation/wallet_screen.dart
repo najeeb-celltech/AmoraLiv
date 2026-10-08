@@ -436,12 +436,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   indicatorColor: Color(0xFFFA22CC),
                   indicatorWeight: 3,
                   labelStyle: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                   unselectedLabelStyle: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
                   ),
@@ -538,7 +538,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       Text(
                         '${offer.coins}',
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
                           color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -557,7 +557,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                         child: Text(
                           offer.subtitle,
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFFFA22CC),
@@ -571,7 +571,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       Text(
                         offer.priceDisplay.replaceAll(' ', ''),
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -590,7 +590,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                     Text(
                       'In-App',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -605,7 +605,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       child: Text(
                         offer.subtitle,
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFFFA22CC),
@@ -631,7 +631,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                     Text(
                       'Play market',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -695,7 +695,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                     child: Text(
                       'Pay',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -713,7 +713,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                     Text(
                       'Taxes/ Fees ',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
                         color: Color(0xFF8E8E93),
@@ -787,7 +787,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                           Text(
                             'Normal',
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -806,7 +806,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                           Text(
                             'VIP Upgrade Offer',
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -863,7 +863,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                             Text(
                               'Opening checkout...',
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -930,7 +930,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   Text(
                     '$_coinBalance',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -973,7 +973,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
         Text(
           'Best Offers',
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w700,
             color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -998,7 +998,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                 Text(
                   'x1',
                   style: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF8E8E93),
@@ -1061,7 +1061,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                     Text(
                       '${offer.coins}',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         color: context.isDark ? Colors.white : Color(0xFF1A1A1A),
@@ -1077,7 +1077,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                 Text(
                   offer.subtitle,
                   style: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: context.isDark ? const Color(0xFFB0B0B5) : Color(0xFF2C2C2C),
@@ -1108,7 +1108,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   child: Text(
                     offer.priceDisplay,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -1136,7 +1136,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   child: Text(
                     offer.badgeText!,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,

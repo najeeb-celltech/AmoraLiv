@@ -257,7 +257,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                               Text(
                                 'Select Country',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                   color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -280,7 +280,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                               child: const Text(
                                 'Reset',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFFA22CC),
@@ -323,7 +323,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                             title: Text(
                               item.$1,
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 15,
                                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                 color: isSelected ? const Color(0xFFFA22CC) : (context.isDark ? Colors.white : const Color(0xFF1E1E1E)),
@@ -406,7 +406,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                           ),
                         ),
@@ -519,7 +519,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                         color: vox.ink,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ],
@@ -555,14 +555,14 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                         },
                         style: TextStyle(
                           fontSize: 16,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: isDark ? Colors.white : const Color(0xFF1E1E1E),
                         ),
                         decoration: const InputDecoration(
                           hintText: 'Search creators...',
                           hintStyle: TextStyle(
                             color: Color(0xFF9CA3AF),
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -609,7 +609,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                             fontWeight: _selectedTab == 0
                                 ? FontWeight.w700
                                 : FontWeight.w500,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                         ),
                       ),
@@ -627,7 +627,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                             fontWeight: _selectedTab == 1
                                 ? FontWeight.w700
                                 : FontWeight.w500,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                         ),
                       ),
@@ -653,7 +653,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                       Text(
                         _countryLabel,
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: isDark ? const Color(0xFFE5E5EA) : const Color(0xFF2C2C2E),
@@ -692,7 +692,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                             style: TextStyle(
                               color: vox.muted,
                               fontSize: 15,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                           ),
                         ],

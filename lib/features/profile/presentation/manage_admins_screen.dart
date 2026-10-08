@@ -117,7 +117,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
         title: Text(
           'Manage Admins',
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -155,14 +155,14 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                         },
                         style: TextStyle(
                           fontSize: 16,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                         ),
                         decoration: InputDecoration(
                           hintText: 'Search',
                           hintStyle: TextStyle(
                             color: Color(0xFF9CA3AF),
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -244,7 +244,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
             child: Text(
               admin.name,
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: context.isDark ? Colors.white : Color(0xFF1E1E1E),

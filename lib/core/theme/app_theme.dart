@@ -156,7 +156,7 @@ ThemeData buildLightTheme() {
     brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.white,
-    fontFamily: 'DM Sans',
+    fontFamily: 'Roboto',
     extensions: const [AmoraLivColors.light],
   );
 
@@ -183,7 +183,7 @@ ThemeData buildDarkTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.darkScaffold,
-    fontFamily: 'DM Sans',
+    fontFamily: 'Roboto',
     extensions: const [AmoraLivColors.dark],
   );
 
@@ -212,7 +212,7 @@ ThemeData _finishTheme(ThemeData base, {required Color ink, required Color borde
         systemNavigationBarContrastEnforced: false,
       ),
       titleTextStyle: TextStyle(
-        fontFamily: 'Outfit',
+        fontFamily: 'Roboto',
         color: ink,
         fontSize: 22,
         fontWeight: FontWeight.w800,
@@ -291,15 +291,15 @@ ThemeData _finishTheme(ThemeData base, {required Color ink, required Color borde
       indicatorColor: ink,
     ),
     textTheme: TextTheme(
-      displayLarge: TextStyle(fontFamily: 'Outfit', color: ink, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      displayMedium: TextStyle(fontFamily: 'Outfit', color: ink, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      headlineLarge: TextStyle(fontFamily: 'Outfit', color: ink, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      headlineMedium: TextStyle(fontFamily: 'Outfit', color: ink, fontWeight: FontWeight.w700, letterSpacing: -0.3),
-      titleLarge: TextStyle(fontFamily: 'Outfit', color: ink, fontWeight: FontWeight.w700),
-      titleMedium: TextStyle(fontFamily: 'Outfit', color: ink, fontWeight: FontWeight.w600),
-      bodyLarge: TextStyle(fontFamily: 'DM Sans', color: ink),
-      bodyMedium: TextStyle(fontFamily: 'DM Sans', color: vox.subtle),
-      labelLarge: TextStyle(fontFamily: 'DM Sans', color: ink, fontWeight: FontWeight.w700),
+      displayLarge: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      displayMedium: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      headlineLarge: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      headlineMedium: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+      titleLarge: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w700),
+      titleMedium: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w600),
+      bodyLarge: TextStyle(fontFamily: 'Roboto', color: ink),
+      bodyMedium: TextStyle(fontFamily: 'Roboto', color: vox.subtle),
+      labelLarge: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w700),
     ),
   );
 }

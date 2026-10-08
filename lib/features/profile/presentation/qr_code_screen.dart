@@ -66,7 +66,7 @@ class QrCodeScreen extends ConsumerWidget {
           'My Amora Code',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -94,7 +94,7 @@ class QrCodeScreen extends ConsumerWidget {
                   color: Color(0xFF9CA3AF),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
               SizedBox(height: 32),
@@ -146,7 +146,7 @@ class QrCodeScreen extends ConsumerWidget {
                   color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
               
@@ -158,7 +158,7 @@ class QrCodeScreen extends ConsumerWidget {
                 style: TextStyle(
                   color: Color(0xFF9CA3AF),
                   fontSize: 16,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
               SizedBox(height: 40),

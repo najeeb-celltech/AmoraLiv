@@ -164,7 +164,7 @@ class _Header extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               color: _goldHi,
               fontWeight: FontWeight.w800,
               fontSize: 10,
@@ -737,7 +737,7 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
                     Text(
                       'Start a battle',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: vox.ink,

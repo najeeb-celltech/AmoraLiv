@@ -61,7 +61,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                     color: isDark ? Colors.white : const Color(0xFF1E1E28),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 onTap: () {
@@ -83,7 +83,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                     color: isDark ? Colors.white : const Color(0xFF1E1E28),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 onTap: () {
@@ -155,7 +155,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                         color: isDark ? Colors.white : const Color(0xFF1E1E28),
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ),
@@ -232,7 +232,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ),
@@ -301,7 +301,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                         color: isDark ? Colors.white : const Color(0xFF1E1E28),
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ),
@@ -389,7 +389,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                                     : const Color(0xFF1E1E28),
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -461,7 +461,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                                   : const Color(0xFF1E1E28),
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -510,7 +510,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ),
@@ -569,7 +569,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                     color: isDark ? Colors.white : const Color(0xFF1E1E28),
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -620,7 +620,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
             'Get Money',
             style: TextStyle(
               color: Colors.white,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
@@ -673,7 +673,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               color: isDark
                                   ? Colors.white
                                   : const Color(0xFF1E1E28),
@@ -690,7 +690,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                                   color: isDark
                                       ? const Color(0xFF8A8A96)
                                       : const Color(0xFF757580),
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                 ),
                               ),
                               const Icon(
@@ -706,7 +706,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                                   color: isDark
                                       ? const Color(0xFF8A8A96)
                                       : const Color(0xFF757580),
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                 ),
                               ),
                             ],
@@ -717,7 +717,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                             style: TextStyle(
                               fontSize: 38,
                               fontWeight: FontWeight.w900,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               letterSpacing: -0.5,
                               color: isDark
                                   ? Colors.white
@@ -797,7 +797,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                                     : const Color(0xFF1E1E28),
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                               ),
                             ),
                           ],
@@ -852,7 +852,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                         Text(
                           'Go Live',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,

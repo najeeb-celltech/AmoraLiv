@@ -94,7 +94,7 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
               Text(
                 'Premium Messages',
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: vox.ink,
@@ -145,7 +145,7 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -180,7 +180,7 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
         title: Text(
           'New Message',
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 19,
             fontWeight: FontWeight.w800,
             color: vox.ink,
@@ -215,14 +215,14 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
                         textAlignVertical: TextAlignVertical.center,
                         style: TextStyle(
                           fontSize: 16,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                         ),
                         decoration: const InputDecoration(
                           hintText: 'Search',
                           hintStyle: TextStyle(
                             color: Color(0xFF9CA3AF),
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,

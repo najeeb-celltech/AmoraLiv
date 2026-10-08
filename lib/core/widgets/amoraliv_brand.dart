@@ -53,7 +53,7 @@ class AmoraLivWordmark extends StatelessWidget {
       errorBuilder: (_, _, _) => Text(
         'AmoraLiv',
         style: TextStyle(
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
           fontSize: height * 0.72,
           fontWeight: FontWeight.w900,
           color: context.amoraliv.ink,

@@ -70,7 +70,7 @@ class GiftPickerPanel extends StatelessWidget {
                     Text(
                       'Send a gift',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: vox.ink,

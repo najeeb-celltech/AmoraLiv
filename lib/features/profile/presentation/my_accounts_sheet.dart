@@ -52,7 +52,7 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     color: vox.ink,
                   ),
                 ),
@@ -67,7 +67,7 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: vox.muted,
                     ),
                   ),
@@ -94,7 +94,7 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           color: vox.ink,
                         ),
                       ),
@@ -167,7 +167,7 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: vox.ink,
                     ),
                   ),

@@ -118,7 +118,7 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
             Text(
               'Story insights',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
                 fontSize: 17,

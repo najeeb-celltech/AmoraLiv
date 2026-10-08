@@ -37,7 +37,7 @@ class _AmoraCardsScreenState extends State<AmoraCardsScreen> {
           'Amora Cards',
           style: TextStyle(
             color: vox.ink,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -92,7 +92,7 @@ class _AmoraCardsScreenState extends State<AmoraCardsScreen> {
                         ? const Color(0xFF8E8E93)
                         : const Color(0xFF8E8E93),
                     fontSize: 15,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -144,7 +144,7 @@ class _AmoraCardsScreenState extends State<AmoraCardsScreen> {
               color: isSelected ? vox.ink : vox.muted,
               fontSize: 13.5,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
         ),

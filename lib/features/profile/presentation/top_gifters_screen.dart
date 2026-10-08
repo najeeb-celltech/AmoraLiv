@@ -32,7 +32,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
           'Top Gifters',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -80,7 +80,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
                     style: TextStyle(
                       color: Color(0xFF9CA3AF),
                       fontSize: 16,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                   SizedBox(height: 4),
@@ -89,7 +89,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
                     style: TextStyle(
                       color: Color(0xFF9CA3AF),
                       fontSize: 16,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                   
@@ -133,7 +133,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                               ),
                             ),
                           ],
@@ -172,7 +172,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
               color: isSelected ? Colors.white : Color(0xFF9CA3AF),
               fontSize: 15,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
         ),

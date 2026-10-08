@@ -234,7 +234,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
               Text(
                 'INCOMING ${widget.kind == 'video' ? 'VIDEO' : 'VOICE'} CALL',
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   color: Colors.white.withValues(alpha: 0.55),
                   fontSize: 12,
                   letterSpacing: 2.0,
@@ -285,7 +285,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
                               ? '?'
                               : widget.callerName.trim().characters.first.toUpperCase(),
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             color: Colors.white,
                             fontSize: 60,
                             fontWeight: FontWeight.w800,
@@ -300,7 +300,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
               Text(
                 widget.callerName,
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   color: Colors.white,
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
@@ -315,7 +315,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
                   return Text(
                     'AmoraLiv is ringing${'.' * dots}',
                     style: TextStyle(
-                      fontFamily: 'DM Sans',
+                      fontFamily: 'Roboto',
                       color: Colors.white.withValues(alpha: 0.75),
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -389,7 +389,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'DM Sans',
+            fontFamily: 'Roboto',
             color: Colors.white.withValues(alpha: 0.85),
             fontSize: 13,
             fontWeight: FontWeight.w600,

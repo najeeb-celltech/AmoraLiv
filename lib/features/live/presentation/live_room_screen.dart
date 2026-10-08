@@ -2174,7 +2174,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                     fontWeight: FontWeight.w800,
                                     fontSize: 11.5,
                                     letterSpacing: 0.4,
-                                    fontFamily: 'Outfit',
+                                    fontFamily: 'Roboto',
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -3050,7 +3050,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     '${burst.from} sent ${burst.name}',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
                     ),

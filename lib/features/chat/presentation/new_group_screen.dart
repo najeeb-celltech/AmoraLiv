@@ -21,7 +21,7 @@ class NewGroupScreen extends StatelessWidget {
         title: Text(
           'New Group',
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 19,
             fontWeight: FontWeight.w800,
             color: vox.ink,

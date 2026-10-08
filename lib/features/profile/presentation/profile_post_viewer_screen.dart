@@ -403,7 +403,7 @@ class _ProfilePostViewerScreenState
                         const Text(
                           'Send a Gift',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -412,7 +412,7 @@ class _ProfilePostViewerScreenState
                         Text(
                           'To $authorDisplayName',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             fontSize: 12,
                             color: Colors.white.withValues(alpha: 0.6),
                           ),
@@ -480,7 +480,7 @@ class _ProfilePostViewerScreenState
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -503,7 +503,7 @@ class _ProfilePostViewerScreenState
                                     color: gift.coins == 0
                                         ? const Color(0xFF34ACEA)
                                         : Colors.amber,
-                                    fontFamily: 'Outfit',
+                                    fontFamily: 'Roboto',
                                   ),
                                 ),
                               ],
@@ -661,7 +661,7 @@ class _ProfilePostViewerScreenState
               color: Colors.white,
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               shadows: [
                 Shadow(blurRadius: 4, color: Colors.black87),
               ],
@@ -735,7 +735,7 @@ class _ProfilePostViewerScreenState
                     'Sent ${burst.name}!',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
                     ),
@@ -745,7 +745,7 @@ class _ProfilePostViewerScreenState
                     'To ${burst.to}',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontWeight: FontWeight.w500,
                       fontSize: 13,
                     ),
@@ -992,7 +992,7 @@ class _ProfilePostViewerScreenState
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 letterSpacing: -0.2,
                               ),
                             ),
@@ -1030,7 +1030,7 @@ class _ProfilePostViewerScreenState
                                       : Colors.black,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                 ),
                               ),
                             ),
@@ -1050,7 +1050,7 @@ class _ProfilePostViewerScreenState
                             fontSize: 14.5,
                             height: 1.35,
                             fontWeight: FontWeight.w400,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                         ),
                       ],
@@ -1195,7 +1195,7 @@ class _PostCommentsBottomSheetState
                 Text(
                   'Comments (${_comments.length})',
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -1242,7 +1242,7 @@ class _PostCommentsBottomSheetState
                             Text(
                               'No comments yet. Say something friendly!',
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 color: Colors.white.withValues(alpha: 0.6),
                                 fontSize: 14,
                               ),
@@ -1304,7 +1304,7 @@ class _PostCommentsBottomSheetState
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 14,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                           cursorColor: const Color(0xFFFA22CC),
                           textInputAction: TextInputAction.send,
@@ -1319,7 +1319,7 @@ class _PostCommentsBottomSheetState
                             hintStyle: TextStyle(
                               color: Colors.white.withValues(alpha: 0.45),
                               fontSize: 14,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
@@ -1403,7 +1403,7 @@ class _PostCommentsBottomSheetState
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
             ),
@@ -1424,7 +1424,7 @@ class _PostCommentsBottomSheetState
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                       ),
                     ),
@@ -1434,7 +1434,7 @@ class _PostCommentsBottomSheetState
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.45),
                         fontSize: 11,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ],
@@ -1446,7 +1446,7 @@ class _PostCommentsBottomSheetState
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13.5,
                     height: 1.3,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
               ],

@@ -279,7 +279,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                     color: vox.ink,
@@ -352,7 +352,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Text(
               'Nearby',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
                 color: context.amoraliv.ink,
@@ -378,7 +378,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Text(
                 'Nearby',
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                   color: context.amoraliv.ink,
@@ -433,7 +433,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'DM Sans',
+                fontFamily: 'Roboto',
                 color: context.amoraliv.ink,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -512,7 +512,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       color: vox.ink,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -528,7 +528,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'DM Sans',
+                      fontFamily: 'Roboto',
                       color: vox.muted,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
@@ -562,7 +562,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     borderRadius: BorderRadius.circular(17),
                   ),
                   textStyle: const TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),

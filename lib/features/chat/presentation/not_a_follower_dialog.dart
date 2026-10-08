@@ -46,7 +46,7 @@ Future<bool?> showNotAFollowerDialog(
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   color: isDark ? Colors.white : vox.ink,
                   letterSpacing: -0.3,
                 ),
@@ -60,7 +60,7 @@ Future<bool?> showNotAFollowerDialog(
                 style: TextStyle(
                   fontSize: 14.5,
                   height: 1.4,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   color: isDark ? const Color(0xFF9E9E9E) : vox.muted,
                 ),
               ),
@@ -91,7 +91,7 @@ Future<bool?> showNotAFollowerDialog(
                         child: Text(
                           'Cancel',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: isDark ? Colors.white : vox.ink,
@@ -122,7 +122,7 @@ Future<bool?> showNotAFollowerDialog(
                         child: const Text(
                           'Continue',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,

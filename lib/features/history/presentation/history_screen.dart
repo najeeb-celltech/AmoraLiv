@@ -227,14 +227,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                           },
                           style: TextStyle(
                             fontSize: 16,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                             color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                           ),
                           decoration: const InputDecoration(
                             hintText: 'Search creators or conversations...',
                             hintStyle: TextStyle(
                               color: Color(0xFF9CA3AF),
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,

@@ -86,7 +86,7 @@ class AmoraLivBackButton extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 17,
                         fontWeight: FontWeight.w400,
                         color: ink,
@@ -136,7 +136,7 @@ class IgAppBar extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -192,7 +192,7 @@ class AmoraLivHeader extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                       height: 1.15,
                       letterSpacing: -0.5,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                     children: [
                       TextSpan(text: title),
@@ -398,7 +398,7 @@ class AmoraLivEmptyState extends StatelessWidget {
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
-                  fontFamily: 'Outfit')),
+                  fontFamily: 'Roboto')),
           if (subtitle != null) ...[
             SizedBox(height: 8),
             Text(subtitle!,

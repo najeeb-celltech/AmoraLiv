@@ -355,7 +355,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                               Text(
                                 'Select Country',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                   color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -378,7 +378,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                               child: const Text(
                                 'Reset',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
+                                  fontFamily: 'Roboto',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFFA22CC),
@@ -421,7 +421,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                             title: Text(
                               item.$1,
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 15,
                                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                 color: isSelected ? const Color(0xFFFA22CC) : (context.isDark ? Colors.white : const Color(0xFF1E1E1E)),
@@ -505,7 +505,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                             ),
                           ),
                         ),
@@ -753,7 +753,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                 Text(
                                   'Nearby',
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
+                                    fontFamily: 'Roboto',
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
                                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -788,7 +788,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                   Text(
                                     _countryLabel,
                                     style: TextStyle(
-                                      fontFamily: 'Outfit',
+                                      fontFamily: 'Roboto',
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                       color: context.isDark ? const Color(0xFFE5E5EA) : Color(0xFF2C2C2E),
@@ -966,7 +966,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
@@ -1540,7 +1540,7 @@ class _GoLiveSheetState extends State<_GoLiveSheet> {
             Text(
               'Go live',
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: vox.ink,
@@ -1607,7 +1607,7 @@ class _GoLiveSheetState extends State<_GoLiveSheet> {
               child: Text(
                 'Start room',
                 style: TextStyle(
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1661,7 +1661,7 @@ class _ModeTile extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 fontWeight: FontWeight.w800,
                 color: vox.ink,
               ),

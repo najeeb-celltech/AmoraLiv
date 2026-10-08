@@ -94,7 +94,7 @@ class WelcomeAuthScreen extends StatelessWidget {
                                 child: Text(
                                   'Explore as Guest',
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
+                                    fontFamily: 'Roboto',
                                     color: Colors.white.withValues(alpha: 0.75),
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,

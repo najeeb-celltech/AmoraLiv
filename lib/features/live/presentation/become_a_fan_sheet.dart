@@ -411,7 +411,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            fontFamily: 'Outfit',
+                            fontFamily: 'Roboto',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -506,7 +506,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                                 color: Colors.white,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                               ),
                             ),
                           ),
@@ -601,7 +601,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
               color: Colors.white,
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
           const SizedBox(height: 20),
@@ -645,7 +645,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                   color: Color(0xFFFFD700),
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
             ],
@@ -670,7 +670,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 15,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
         ),
@@ -764,7 +764,7 @@ void showFanSubscriptionPayModal({
                     Text(
                       '${plan.coins}',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
                         color: isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -784,7 +784,7 @@ void showFanSubscriptionPayModal({
                       child: Text(
                         '${plan.title} Tier',
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFFFA22CC),
@@ -798,7 +798,7 @@ void showFanSubscriptionPayModal({
                     Text(
                       '₹${plan.coins}.00',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -817,7 +817,7 @@ void showFanSubscriptionPayModal({
                   Text(
                     'In-App',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -833,7 +833,7 @@ void showFanSubscriptionPayModal({
                     child: const Text(
                       'Monthly',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFFA22CC),
@@ -868,7 +868,7 @@ void showFanSubscriptionPayModal({
                   Text(
                     'Play market',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                       color: isDark ? Colors.white : const Color(0xFF1E1E1E),
@@ -931,7 +931,7 @@ void showFanSubscriptionPayModal({
                   child: const Text(
                     'Pay',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -949,7 +949,7 @@ void showFanSubscriptionPayModal({
                   Text(
                     'Taxes/ Fees ',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
                       color: Color(0xFF8E8E93),

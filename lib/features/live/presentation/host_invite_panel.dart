@@ -157,7 +157,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                     Text(
                       'Invite to live',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: vox.ink,

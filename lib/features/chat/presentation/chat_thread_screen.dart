@@ -1001,7 +1001,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                     Text(
                       name,
                       style: TextStyle(
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         color: mine ? Colors.white : (isDark ? vox.ink : const Color(0xFF1E1E1E)),
@@ -1481,7 +1481,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               color: isDark ? vox.ink : const Color(0xFF1E1E1E),
             ),
           ),
@@ -1888,7 +1888,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                           child: Text(
                             'Premium Match Call',
                             style: TextStyle(
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 16.5,
                               fontWeight: FontWeight.w500,
                               color: isDark ? vox.ink : const Color(0xFF1E1E1E),
@@ -1927,7 +1927,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                             Text(
                               '300/min',
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 16.5,
                                 fontWeight: FontWeight.w700,
                                 color:
@@ -2026,7 +2026,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                       '${burst.from} sent ${burst.name}',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
                       ),

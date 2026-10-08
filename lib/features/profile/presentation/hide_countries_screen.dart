@@ -72,7 +72,7 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
           'Hide Countries',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -108,14 +108,14 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
                       textAlignVertical: TextAlignVertical.center,
                       style: TextStyle(
                         fontSize: 16,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                         color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                       ),
                       decoration: InputDecoration(
                         hintText: 'Search',
                         hintStyle: TextStyle(
                           color: Color(0xFF9CA3AF),
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -186,7 +186,7 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
                             country['name']!,
                             style: TextStyle(
                               fontSize: 16,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                             ),
                           ),
@@ -223,7 +223,7 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
                     style: TextStyle(
                       color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       fontSize: 16,
                     ),
                   ),
@@ -263,7 +263,7 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                         ),
                       ),
                     ),

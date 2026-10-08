@@ -33,7 +33,7 @@ class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
           'Posts',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -85,7 +85,7 @@ class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -95,7 +95,7 @@ class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
                     style: TextStyle(
                       color: Color(0xFF9CA3AF),
                       fontSize: 14,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                       height: 1.3,
                     ),
                   ),
@@ -111,7 +111,7 @@ class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
                 color: Color(0xFF6B7280),
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
               ),
             ),
             SizedBox(width: 8),
@@ -196,7 +196,7 @@ class _SelectionSheetState extends State<_SelectionSheet> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                 letterSpacing: 0.5,
               ),
@@ -243,7 +243,7 @@ class _SelectionSheetState extends State<_SelectionSheet> {
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
               ),
@@ -270,7 +270,7 @@ class _SelectionSheetState extends State<_SelectionSheet> {
             value,
             style: TextStyle(
               fontSize: 18,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
             ),
           ),

@@ -35,7 +35,7 @@ class BlockedUsersScreen extends ConsumerWidget {
           'Blocked Users',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -89,7 +89,7 @@ class BlockedUsersScreen extends ConsumerWidget {
                             Text(
                               user.displayName,
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: isDark ? Colors.white : Colors.black87,
@@ -103,7 +103,7 @@ class BlockedUsersScreen extends ConsumerWidget {
                                   ? user.handle
                                   : '@${user.displayName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}',
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 fontSize: 13,
                                 color: isDark
                                     ? Colors.white.withValues(alpha: 0.55)
@@ -151,7 +151,7 @@ class BlockedUsersScreen extends ConsumerWidget {
                             'Unblock',
                             style: TextStyle(
                               color: Colors.white,
-                              fontFamily: 'Outfit',
+                              fontFamily: 'Roboto',
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -177,7 +177,7 @@ class BlockedUsersScreen extends ConsumerWidget {
           color: Colors.white,
           fontWeight: FontWeight.bold,
           fontSize: 18,
-          fontFamily: 'Outfit',
+          fontFamily: 'Roboto',
         ),
       ),
     );
@@ -238,7 +238,7 @@ class BlockedUsersScreen extends ConsumerWidget {
           Text(
             'No blocked users',
             style: TextStyle(
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white : const Color(0xFF1E1E1E),

@@ -281,7 +281,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                               _post.authorName,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontFamily: 'Outfit',
+                                fontFamily: 'Roboto',
                                 color: ink,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
@@ -337,7 +337,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                           child: Text(
                             _post.caption,
                             style: TextStyle(
-                              fontFamily: 'DM Sans',
+                              fontFamily: 'Roboto',
                               color: ink,
                               fontSize: 14,
                               height: 1.35,
@@ -355,7 +355,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                                   child: Text(
                                     'No comments yet. Say something.',
                                     style: TextStyle(
-                                      fontFamily: 'DM Sans',
+                                      fontFamily: 'Roboto',
                                       color: muted,
                                       fontSize: 13.5,
                                     ),
@@ -379,7 +379,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                               controller: _text,
                               focusNode: _focus,
                               style:
-                                  TextStyle(color: ink, fontFamily: 'DM Sans'),
+                                  TextStyle(color: ink, fontFamily: 'Roboto'),
                               cursorColor: AppColors.brandCyan,
                               textInputAction: TextInputAction.send,
                               onSubmitted: (_) => _send(),
@@ -447,7 +447,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Outfit',
+                fontFamily: 'Roboto',
                 color: vox.ink,
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -487,7 +487,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                 RichText(
                   text: TextSpan(
                     style: TextStyle(
-                      fontFamily: 'DM Sans',
+                      fontFamily: 'Roboto',
                       color: c.isSafetyNotice
                           ? Color(0xFFFBBF24)
                           : ink,
@@ -498,7 +498,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                       TextSpan(
                         text: '${c.authorName} ',
                         style: TextStyle(
-                          fontFamily: 'Outfit',
+                          fontFamily: 'Roboto',
                           fontWeight: FontWeight.w700,
                           color: ink,
                         ),
@@ -518,7 +518,7 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                   timeago.format(
                       DateTime.tryParse(c.createdAt) ?? DateTime.now()),
                   style: TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Roboto',
                     color: muted,
                     fontSize: 11,
                   ),

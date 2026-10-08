@@ -41,7 +41,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           'General',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Outfit',
+            fontFamily: 'Roboto',
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -58,7 +58,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               color: Color(0xFF9CA3AF),
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
           SizedBox(height: 16),
@@ -96,7 +96,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               color: Color(0xFF9CA3AF),
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              fontFamily: 'Outfit',
+              fontFamily: 'Roboto',
             ),
           ),
           SizedBox(height: 16),
@@ -147,7 +147,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Outfit',
+                    fontFamily: 'Roboto',
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -157,7 +157,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     style: TextStyle(
                       color: Color(0xFF9CA3AF),
                       fontSize: 14,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                 ]
@@ -225,7 +225,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Outfit',
+                      fontFamily: 'Roboto',
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -235,7 +235,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       style: TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: 14,
-                        fontFamily: 'Outfit',
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ]
@@ -249,7 +249,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: TextStyle(
                   color: Color(0xFFD1D5DB),
                   fontSize: 16,
-                  fontFamily: 'Outfit',
+                  fontFamily: 'Roboto',
                 ),
               ),
               SizedBox(width: 4),
