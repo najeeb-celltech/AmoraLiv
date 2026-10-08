@@ -1,59 +1,20 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/theme/app_theme.dart';
+import '../data/managed_admins_provider.dart';
 
-class ManageAdminsScreen extends StatefulWidget {
+class ManageAdminsScreen extends ConsumerStatefulWidget {
   const ManageAdminsScreen({super.key});
 
   @override
-  State<ManageAdminsScreen> createState() => _ManageAdminsScreenState();
+  ConsumerState<ManageAdminsScreen> createState() => _ManageAdminsScreenState();
 }
 
-class _AdminItem {
-  final String id;
-  final String name;
-  final String avatarAsset;
-  bool isShieldActive;
-
-  _AdminItem({
-    required this.id,
-    required this.name,
-    required this.avatarAsset,
-  }) : isShieldActive = true;
-}
-
-class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
+class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
-  final List<_AdminItem> _allAdmins = [
-    _AdminItem(
-      id: '1',
-      name: 'Admin1',
-      avatarAsset: 'assets/images/admin_1.png',
-    ),
-    _AdminItem(
-      id: '2',
-      name: 'Admin2',
-      avatarAsset: 'assets/images/admin_2.png',
-    ),
-    _AdminItem(
-      id: '3',
-      name: 'Admin3',
-      avatarAsset: 'assets/images/admin_3.png',
-    ),
-    _AdminItem(
-      id: '4',
-      name: 'Admin4',
-      avatarAsset: 'assets/images/admin_4.png',
-    ),
-    _AdminItem(
-      id: '5',
-      name: 'Admin5',
-      avatarAsset: 'assets/images/admin_5.png',
-    ),
-  ];
-
   String _searchQuery = '';
 
   @override
@@ -63,25 +24,27 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
     super.dispose();
   }
 
-  List<_AdminItem> get _filteredAdmins {
-    if (_searchQuery.trim().isEmpty) return _allAdmins;
-    return _allAdmins
-        .where((admin) =>
-            admin.name.toLowerCase().contains(_searchQuery.trim().toLowerCase()))
-        .toList();
+  List<ManagedAdmin> _getFilteredAdmins(List<ManagedAdmin> allAdmins) {
+    if (_searchQuery.trim().isEmpty) return allAdmins;
+    final query = _searchQuery.trim().toLowerCase();
+    return allAdmins.where((admin) {
+      final matchesName = admin.name.toLowerCase().contains(query);
+      final matchesHandle =
+          admin.handle?.toLowerCase().contains(query) ?? false;
+      return matchesName || matchesHandle;
+    }).toList();
   }
 
-  void _toggleAdmin(_AdminItem admin) {
+  void _toggleAdmin(ManagedAdmin admin) {
     HapticFeedback.lightImpact();
-    setState(() {
-      admin.isShieldActive = !admin.isShieldActive;
-    });
+    ref.read(managedAdminsProvider.notifier).toggleShield(admin.id);
 
+    final nextActive = !admin.isShieldActive;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
         content: Text(
-          admin.isShieldActive
+          nextActive
               ? '${admin.name} assigned as Room Admin'
               : '${admin.name} removed from Admins',
         ),
@@ -93,6 +56,8 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
   @override
   Widget build(BuildContext context) {
     const brandPink = Color(0xFFFA22CC);
+    final allAdmins = ref.watch(managedAdminsProvider);
+    final filteredAdmins = _getFilteredAdmins(allAdmins);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -101,20 +66,20 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: brandPink,
           statusBarIconBrightness: Brightness.light,
           statusBarBrightness: Brightness.dark,
         ),
         leading: IconButton(
-          icon: Icon(
+          icon: const Icon(
             Icons.arrow_back,
             color: Colors.white,
             size: 24,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
+        title: const Text(
           'Manage Admins',
           style: TextStyle(
             fontFamily: 'Roboto',
@@ -130,19 +95,26 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
           children: [
             // Search Input Row
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: context.isDark ? Color(0xFF2C2C2E) : Colors.white,
+                  color: context.isDark
+                      ? const Color(0xFF2C2C2E)
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: context.isDark ? Color(0xFF3A3A3C) : Color(0xFFE5E7EB)),
+                  border: Border.all(
+                    color: context.isDark
+                        ? const Color(0xFF3A3A3C)
+                        : const Color(0xFFE5E7EB),
+                  ),
                 ),
-                padding: EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Icon(Icons.search, color: Color(0xFF9CA3AF), size: 20),
-                    SizedBox(width: 8),
+                    const Icon(Icons.search,
+                        color: Color(0xFF9CA3AF), size: 20),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _searchController,
@@ -156,9 +128,11 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontFamily: 'Roboto',
-                          color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                          color: context.isDark
+                              ? Colors.white
+                              : const Color(0xFF1E1E1E),
                         ),
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           hintText: 'Search',
                           hintStyle: TextStyle(
                             color: Color(0xFF9CA3AF),
@@ -181,7 +155,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                             _searchQuery = '';
                           });
                         },
-                        child: Icon(
+                        child: const Icon(
                           Icons.close_rounded,
                           size: 20,
                           color: Color(0xFF9E9E9E),
@@ -194,14 +168,41 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
 
             // Admin List
             Expanded(
-              child: ListView.builder(
-                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                itemCount: _filteredAdmins.length,
-                itemBuilder: (context, index) {
-                  final admin = _filteredAdmins[index];
-                  return _buildAdminRow(admin);
-                },
-              ),
+              child: filteredAdmins.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.admin_panel_settings_outlined,
+                            size: 48,
+                            color: Colors.grey.withValues(alpha: 0.5),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _searchQuery.isNotEmpty
+                                ? 'No admins found'
+                                : 'No admins yet',
+                            style: TextStyle(
+                              color: context.isDark
+                                  ? Colors.white70
+                                  : Colors.black54,
+                              fontSize: 15,
+                              fontFamily: 'Roboto',
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 8),
+                      itemCount: filteredAdmins.length,
+                      itemBuilder: (context, index) {
+                        final admin = filteredAdmins[index];
+                        return _buildAdminRow(admin);
+                      },
+                    ),
             ),
           ],
         ),
@@ -209,9 +210,9 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
     );
   }
 
-  Widget _buildAdminRow(_AdminItem admin) {
+  Widget _buildAdminRow(ManagedAdmin admin) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           // Circular Avatar (width 58)
@@ -219,36 +220,42 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
             child: SizedBox(
               width: 58,
               height: 58,
-              child: Image.asset(
-                admin.avatarAsset,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: context.amoraliv.border,
-                  alignment: Alignment.center,
-                  child: Text(
-                    admin.name.isNotEmpty ? admin.name[0] : 'A',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                      color: Color(0xFF666666),
-                    ),
-                  ),
-                ),
-              ),
+              child: _buildAvatar(admin),
             ),
           ),
-          SizedBox(width: 18),
+          const SizedBox(width: 18),
 
           // Admin Name
           Expanded(
-            child: Text(
-              admin.name,
-              style: TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  admin.name,
+                  style: TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: context.isDark
+                        ? Colors.white
+                        : const Color(0xFF1E1E1E),
+                  ),
+                ),
+                if (admin.handle != null && admin.handle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    admin.handle!,
+                    style: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 12.5,
+                      color: context.isDark
+                          ? Colors.white54
+                          : const Color(0xFF6B7280),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
 
@@ -257,14 +264,18 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
             onTap: () => _toggleAdmin(admin),
             behavior: HitTestBehavior.opaque,
             child: AnimatedContainer(
-              duration: Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 200),
               width: 38,
               height: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: admin.isShieldActive
                     ? const LinearGradient(
-                        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                        colors: [
+                          Color(0xFFFA22CC),
+                          Color(0xFF936CE0),
+                          Color(0xFF34ACEA),
+                        ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       )
@@ -272,7 +283,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                 color: admin.isShieldActive ? null : Colors.grey.shade400,
               ),
               alignment: Alignment.center,
-              child: Icon(
+              child: const Icon(
                 LucideIcons.shieldPlus,
                 size: 20,
                 color: Colors.white,
@@ -280,6 +291,38 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvatar(ManagedAdmin admin) {
+    if (admin.avatarAsset.startsWith('http')) {
+      return Image.network(
+        admin.avatarAsset,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildFallbackInitial(admin),
+      );
+    }
+    return Image.asset(
+      admin.avatarAsset,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) =>
+          _buildFallbackInitial(admin),
+    );
+  }
+
+  Widget _buildFallbackInitial(ManagedAdmin admin) {
+    return Container(
+      color: context.amoraliv.border,
+      alignment: Alignment.center,
+      child: Text(
+        admin.name.isNotEmpty ? admin.name[0] : 'A',
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 20,
+          color: Color(0xFF666666),
+        ),
       ),
     );
   }

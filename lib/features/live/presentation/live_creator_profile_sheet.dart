@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/tap_bounce.dart';
 import '../../profile/data/blocked_users_provider.dart';
+import '../../profile/data/managed_admins_provider.dart';
 import '../../profile/presentation/profile_post_viewer_screen.dart';
 import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
@@ -1321,14 +1322,8 @@ class _LiveCreatorProfileSheetState
                 textColor: Colors.white,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content:
-                          Text('$handle is now an admin of this live stream.'),
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: const Color(0xFF161524),
-                    ),
-                  );
+                  _showMakeAdminConfirmationSheet(
+                      context, displayName, handle);
                 },
               ),
 
@@ -1445,6 +1440,175 @@ class _LiveCreatorProfileSheetState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _showMakeAdminConfirmationSheet(
+    BuildContext context,
+    String displayName,
+    String handle,
+  ) {
+    final hostKey = widget.room.hostId.isNotEmpty
+        ? widget.room.hostId
+        : (widget.room.id.isNotEmpty ? widget.room.id : 'host_$displayName');
+
+    final rawAvatar = widget.room.avatarAsset;
+    final rawFallback = widget.room.assetFallback;
+    final String avatar = (rawAvatar != null && rawAvatar.isNotEmpty)
+        ? rawAvatar
+        : ((rawFallback != null && rawFallback.isNotEmpty)
+            ? rawFallback
+            : 'assets/images/admin_1.png');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF161524),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Make $displayName Admin',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                "Are you sure you want to make $displayName an admin? Admins can help moderate and manage your live stream.",
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 13.5,
+                  height: 1.4,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 26),
+              _buildBlockBullet(
+                icon: Icons.admin_panel_settings_outlined,
+                text: "Admins can mute and moderate chat during your live streams.",
+              ),
+              const SizedBox(height: 16),
+              _buildBlockBullet(
+                icon: Icons.people_outline,
+                text: "User will be added to your Manage Admins list in My Account.",
+              ),
+              const SizedBox(height: 16),
+              _buildBlockBullet(
+                icon: Icons.shield_outlined,
+                text: "You can toggle admin status or revoke permissions at any time.",
+              ),
+              const SizedBox(height: 32),
+              TapBounce(
+                onTap: () {
+                  ref.read(managedAdminsProvider.notifier).addAdmin(
+                    ManagedAdmin(
+                      id: hostKey,
+                      name: displayName,
+                      avatarAsset: avatar,
+                      handle: handle,
+                      isShieldActive: true,
+                      addedAt: DateTime.now(),
+                    ),
+                  );
+
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '$displayName is now an admin of this live stream.',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: const Color(0xFF161524),
+                    ),
+                  );
+                },
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFA22CC),
+                        Color(0xFF936CE0),
+                        Color(0xFF34ACEA),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Make Admin',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TapBounce(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(25),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

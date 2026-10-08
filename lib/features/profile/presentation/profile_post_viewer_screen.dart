@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,11 +9,16 @@ import 'package:share_plus/share_plus.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:video_player/video_player.dart';
 
+import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import '../../chat/data/chat_repository.dart';
+import '../../chat/presentation/chat_thread_screen.dart';
+import '../../live/data/live_repository.dart';
+import '../../live/presentation/become_a_fan_sheet.dart';
+import '../../live/presentation/live_creator_profile_sheet.dart';
 import '../../social/data/mock_social_feed.dart';
 import '../../social/data/social_repository.dart';
-import '../../social/presentation/profile_view_screen.dart';
 import '../../social/presentation/social_providers.dart';
 
 /// Representation of gifts available to send on a post.
@@ -355,93 +361,114 @@ class _ProfilePostViewerScreenState
                 ? _currentPost.authorName
                 : 'Creator');
 
-        return Container(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.48,
-          decoration: const BoxDecoration(
-            color: Color(0xFF141218),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border(
-              top: BorderSide(color: Colors.white12, width: 1),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          child: Column(
-            children: [
-              // Drag handle
-              Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(99),
-                ),
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragEnd: (details) {
+            if ((details.primaryVelocity ?? 0) > 100) {
+              Navigator.of(sheetContext).pop();
+            }
+          },
+          onVerticalDragUpdate: (details) {
+            if ((details.primaryDelta ?? 0) > 8) {
+              Navigator.of(sheetContext).pop();
+            }
+          },
+          child: Container(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.48,
+            decoration: const BoxDecoration(
+              color: Color(0xFF141218),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border(
+                top: BorderSide(color: Colors.white12, width: 1),
               ),
-              const SizedBox(height: 12),
-              // Header
-              Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFFA22CC).withValues(alpha: 0.15),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        LucideIcons.gift,
-                        color: Color(0xFFFA22CC),
-                        size: 18,
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              children: [
+                // Drag handle
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(sheetContext).pop(),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Send a Gift',
-                          style: TextStyle(
-                            fontFamily: 'Roboto',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          'To $authorDisplayName',
-                          style: TextStyle(
-                            fontFamily: 'Roboto',
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white70,
+                ),
+                const SizedBox(height: 10),
+                // Header
+                Row(
+                  children: [
+                    const Icon(
+                      CupertinoIcons.gift_fill,
+                      color: Color(0xFFFA22CC),
                       size: 22,
                     ),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Send a Gift',
+                            style: TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            'To $authorDisplayName',
+                            style: TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 14),
               // Gift grid
               Expanded(
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  itemCount: _kPostGifts.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.84,
-                  ),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification is OverscrollNotification &&
+                        notification.overscroll < -6) {
+                      Navigator.of(sheetContext).pop();
+                      return true;
+                    }
+                    if (notification is ScrollUpdateNotification &&
+                        notification.metrics.pixels <= 0 &&
+                        (notification.scrollDelta ?? 0) < -8) {
+                      Navigator.of(sheetContext).pop();
+                      return true;
+                    }
+                    return false;
+                  },
+                  child: GridView.builder(
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    shrinkWrap: true,
+                    itemCount: _kPostGifts.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.84,
+                    ),
                   itemBuilder: (_, i) {
                     final gift = _kPostGifts[i];
                     return TapBounce(
@@ -463,13 +490,13 @@ class _ProfilePostViewerScreenState
                                 height: 42,
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, _, _) => Icon(
-                                  LucideIcons.gift,
+                                  CupertinoIcons.gift_fill,
                                   size: 32,
                                   color: gift.color,
                                 ),
                               )
                             else
-                              Icon(LucideIcons.gift,
+                              Icon(CupertinoIcons.gift_fill,
                                   size: 32, color: gift.color),
                             const SizedBox(height: 5),
                             Text(
@@ -515,11 +542,13 @@ class _ProfilePostViewerScreenState
                   },
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
+  },
+);
   }
 
   void _triggerGiftBurst(PostGiftItem gift) {
@@ -636,7 +665,8 @@ class _ProfilePostViewerScreenState
   }
 
   Widget _buildOverlayAction({
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required String label,
     Color iconColor = Colors.white,
     required VoidCallback onTap,
@@ -646,14 +676,17 @@ class _ProfilePostViewerScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: iconColor,
-            size: 28,
-            shadows: const [
-              Shadow(blurRadius: 6, color: Colors.black87),
-            ],
-          ),
+          if (iconWidget != null)
+            iconWidget
+          else if (icon != null)
+            Icon(
+              icon,
+              color: iconColor,
+              size: 28,
+              shadows: const [
+                Shadow(blurRadius: 6, color: Colors.black87),
+              ],
+            ),
           const SizedBox(height: 4),
           Text(
             label,
@@ -719,14 +752,14 @@ class _ProfilePostViewerScreenState
                       height: 80,
                       fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => const Icon(
-                        LucideIcons.gift,
+                        CupertinoIcons.gift_fill,
                         color: Colors.amber,
                         size: 60,
                       ),
                     )
                   else
                     const Icon(
-                      LucideIcons.gift,
+                      CupertinoIcons.gift_fill,
                       color: Colors.amber,
                       size: 60,
                     ),
@@ -922,7 +955,17 @@ class _ProfilePostViewerScreenState
 
                         // Comments button icon
                         _buildOverlayAction(
-                          icon: LucideIcons.messageSquare,
+                          iconWidget: Transform.flip(
+                            flipX: true,
+                            child: const Icon(
+                              LucideIcons.messageCircleMore,
+                              color: Colors.white,
+                              size: 28,
+                              shadows: [
+                                Shadow(blurRadius: 6, color: Colors.black87),
+                              ],
+                            ),
+                          ),
                           label: _formatCount(_currentPost.commentCount),
                           onTap: _showCommentsSheet,
                         ),
@@ -930,7 +973,7 @@ class _ProfilePostViewerScreenState
 
                         // Gift button icon
                         _buildOverlayAction(
-                          icon: LucideIcons.gift,
+                          icon: CupertinoIcons.gift_fill,
                           label: 'Gift',
                           onTap: _showGiftSheet,
                         ),
@@ -1233,10 +1276,13 @@ class _PostCommentsBottomSheetState
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              LucideIcons.messageSquare,
-                              color: Colors.white24,
-                              size: 44,
+                            Transform.flip(
+                              flipX: true,
+                              child: const Icon(
+                                LucideIcons.messageCircleMore,
+                                color: Colors.white24,
+                                size: 44,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             Text(
@@ -1368,14 +1414,111 @@ class _PostCommentsBottomSheetState
   }
 
   void _openUserProfile(BuildContext context, PostComment c) {
-    final userId = c.userId.isNotEmpty ? c.userId : 'user_${c.authorName}';
-    final name = c.authorName.isNotEmpty ? c.authorName : 'AmoraLiv User';
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProfileViewScreen(
-          authId: userId,
-          displayName: name,
-        ),
+    final userId =
+        c.userId.isNotEmpty ? c.userId : 'user_${c.authorName.toLowerCase()}';
+    final name = c.authorName.isNotEmpty ? c.authorName : 'Creator';
+    final isFollowing = ref.read(followingMapProvider)[userId] ?? false;
+    ref.read(followingMapProvider.notifier).seedStatus(userId, isFollowing);
+
+    // Realistic avatar matching commenter name or fallback
+    String avatar = 'assets/images/live/live_host_01.jpg';
+    final lower = name.toLowerCase();
+    if (lower.contains('ananya')) {
+      avatar = 'assets/images/couples/couple_01.jpg';
+    } else if (lower.contains('kabir')) {
+      avatar = 'assets/images/couples/couple_02.jpg';
+    } else if (lower.contains('tara')) {
+      avatar = 'assets/images/couples/couple_03.jpg';
+    } else if (lower.contains('rohan')) {
+      avatar = 'assets/images/couples/couple_04.jpg';
+    }
+
+    final commenterRoom = LiveRoom(
+      id: 'room_$userId',
+      hostId: userId,
+      hostName: name,
+      hostAvatarFileId: '',
+      avatarAsset: avatar,
+      assetFallback: avatar,
+      title: '$name on AmoraLiv',
+      mode: 'solo',
+      status: 'offline',
+      zegoRoomId: '',
+      viewerCount: 120,
+      coHostIds: const [],
+      startedAt: DateTime.now().toIso8601String(),
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.15),
+      builder: (ctx) => LiveCreatorProfileSheet(
+        room: commenterRoom,
+        isFollowing: isFollowing,
+        onToggleFollow: () {
+          ref.read(followingMapProvider.notifier).toggle(userId);
+        },
+        onShare: () async {
+          try {
+            await SharePlus.instance.share(
+              ShareParams(
+                text:
+                    'Check out $name on AmoraLiv: https://amoraliv.app/creator/$userId',
+                subject: '$name on AmoraLiv',
+              ),
+            );
+          } catch (_) {}
+        },
+        onOpenBecomeAFan: () {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            barrierColor: Colors.black.withValues(alpha: 0.65),
+            builder: (fanCtx) => BecomeAFanSheet(
+              room: commenterRoom,
+              onBecomeFan: (plan) {
+                Navigator.of(fanCtx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('🎉 Joined ${plan.title} plan for $name!'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+          );
+        },
+        onOpenMessage: () async {
+          Navigator.of(ctx).pop();
+          try {
+            await sl<ChatRepository>().openThreadWith(
+              userId,
+              displayName: name,
+            );
+            if (!context.mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ChatThreadScreen(
+                  otherDisplayName: name,
+                  otherAuthId: userId,
+                ),
+              ),
+            );
+          } catch (_) {}
+        },
+        onSendRose: () {
+          Navigator.of(ctx).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('🌹 Sent a rose to $name!'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+        onClose: () => Navigator.of(ctx).pop(),
       ),
     );
   }

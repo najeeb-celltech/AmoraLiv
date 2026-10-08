@@ -1,4 +1,5 @@
 import 'package:appwrite/models.dart' as models;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -288,7 +289,7 @@ void main() {
     expect(find.byType(ProfilePostViewerScreen), findsOneWidget);
     expect(find.text('Follow'), findsOneWidget);
     expect(find.byIcon(LucideIcons.share2), findsWidgets);
-    expect(find.byIcon(LucideIcons.gift), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.gift_fill), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
 
     // Tap back button

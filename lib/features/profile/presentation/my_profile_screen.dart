@@ -6,6 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:image_picker/image_picker.dart';
 
@@ -322,6 +323,27 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
           });
         }
       }
+    }
+  }
+
+  Future<void> _handleShareProfile(String name, String handle) async {
+    try {
+      final cleanHandle =
+          handle.startsWith('@') ? handle.substring(1) : handle;
+      final text =
+          'Check out $name (@$cleanHandle) on AmoraLiv: https://amoraliv.app/creator/$cleanHandle';
+      final box = context.findRenderObject() as RenderBox?;
+      final origin =
+          box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: '$name on AmoraLiv',
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Share profile error: $e');
     }
   }
 
@@ -691,8 +713,10 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                       onPressed: _openEditProfile,
                     ),
                     IconButton(
+                      tooltip: 'Share Profile',
                       icon: Icon(LucideIcons.upload, color: vox.ink, size: 20),
-                      onPressed: () {},
+                      onPressed: () =>
+                          _handleShareProfile(nameToDisplay, handleToDisplay),
                     ),
                     IconButton(
                       icon: Icon(Icons.more_vert, color: vox.ink, size: 24),
@@ -715,26 +739,15 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Handle with dropdown chevron
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          handleToDisplay,
-                          style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Roboto',
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: vox.ink.withValues(alpha: 0.85),
-                          size: 18,
-                        ),
-                      ],
+                    // Handle
+                    Text(
+                      handleToDisplay,
+                      style: TextStyle(
+                        color: vox.ink.withValues(alpha: 0.85),
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Roboto',
+                      ),
                     ),
 
                     const SizedBox(height: 6),
@@ -1249,10 +1262,14 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         const SizedBox(height: 3),
         Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (isDiamond) ...[
-              Icon(LucideIcons.diamond, size: 13, color: ink),
-              const SizedBox(width: 2),
+              const Text(
+                '💎',
+                style: TextStyle(fontSize: 14),
+              ),
+              const SizedBox(width: 4),
             ],
             Flexible(
               child: Text(

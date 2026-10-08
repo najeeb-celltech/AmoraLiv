@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,6 @@ import 'package:amoraliv/features/live/data/live_repository.dart';
 import 'package:amoraliv/features/live/presentation/live_creator_profile_sheet.dart';
 import 'package:amoraliv/features/profile/presentation/profile_post_viewer_screen.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
-import 'package:amoraliv/features/social/presentation/profile_view_screen.dart';
 import 'package:amoraliv/features/social/presentation/social_providers.dart';
 import 'package:appwrite/models.dart' as models;
 
@@ -418,7 +418,7 @@ void main() {
     expect(shareCalled, isTrue);
 
     // 3. Verify gift icon opens gift sheet and picking gift triggers callback and burst
-    await tester.tap(find.byIcon(LucideIcons.gift));
+    await tester.tap(find.byIcon(CupertinoIcons.gift_fill));
     await tester.pumpAndSettle();
     expect(find.text('Send a Gift'), findsOneWidget);
     expect(find.text('Heart'), findsOneWidget);
@@ -430,7 +430,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 4. Verify comments icon opens comment sheet and allows adding comment
-    await tester.tap(find.byIcon(LucideIcons.messageSquare));
+    await tester.tap(find.byIcon(LucideIcons.messageCircleMore));
     await tester.pumpAndSettle();
     expect(find.textContaining('Comments'), findsWidgets);
     expect(find.text('Add a comment...'), findsOneWidget);
@@ -439,10 +439,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Awesome post!'), findsOneWidget);
 
-    // 5. Verify clicking commenter profile navigates to ProfileViewScreen
+    // 5. Verify clicking commenter profile opens LiveCreatorProfileSheet
     expect(find.text('You'), findsWidgets);
     await tester.tap(find.text('You').first);
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileViewScreen), findsOneWidget);
+    expect(find.byType(LiveCreatorProfileSheet), findsOneWidget);
   });
 }

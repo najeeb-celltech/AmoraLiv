@@ -2446,13 +2446,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                               color: AppColors.brandAccent,
                                               fontWeight: FontWeight.w800,
                                               fontSize: 13,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black,
-                                                  blurRadius: 4,
-                                                  offset: Offset(0, 1),
-                                                ),
-                                              ],
                                             ),
                                           ),
                                           TextSpan(
@@ -2467,13 +2460,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                                   ? const Color(0xFFFBBF24)
                                                   : Colors.white,
                                               fontSize: 13,
-                                              shadows: const [
-                                                Shadow(
-                                                  color: Colors.black,
-                                                  blurRadius: 4,
-                                                  offset: Offset(0, 1),
-                                                ),
-                                              ],
                                             ),
                                           ),
                                         ],

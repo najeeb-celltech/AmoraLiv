@@ -41,48 +41,61 @@ class GiftPickerPanel extends StatelessWidget {
               child: SizedBox.expand(),
             ),
           ),
-          Container(
-            height: MediaQuery.sizeOf(context).height * 0.42,
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 24),
-            decoration: BoxDecoration(
-              color: vox.card,
-              borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: Column(
-              children: [
-                GestureDetector(
-                  onTap: onClose,
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: vox.border,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 14),
-                Row(
-                  children: [
-                    Icon(Iconsax.gift, color: AppColors.brandPrimary),
-                    SizedBox(width: 8),
-                    Text(
-                      'Send a gift',
-                      style: TextStyle(
-                        fontFamily: 'Roboto',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: vox.ink,
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragEnd: (details) {
+              if ((details.primaryVelocity ?? 0) > 100) {
+                onClose();
+              }
+            },
+            onVerticalDragUpdate: (details) {
+              if ((details.primaryDelta ?? 0) > 8) {
+                onClose();
+              }
+            },
+            child: Container(
+              height: MediaQuery.sizeOf(context).height * 0.42,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: BoxDecoration(
+                color: vox.card,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onClose,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: vox.border,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
                       ),
                     ),
-                    Spacer(),
-                    TapBounce(
-                      onTap: onClose,
-                      child: Icon(Iconsax.close_circle, color: vox.muted),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(Iconsax.gift, color: AppColors.brandPrimary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Send a gift',
+                        style: TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: vox.ink,
+                        ),
+                      ),
+                    ],
+                  ),
                 SizedBox(height: 14),
                 if (racers.isNotEmpty) ...[
                   Align(
@@ -139,28 +152,42 @@ class GiftPickerPanel extends StatelessWidget {
                   builder: (context) {
                     final displayGifts = gifts.isNotEmpty ? gifts : _defaultFallbackGifts;
                     return Expanded(
-                      child: GridView.builder(
-                        shrinkWrap: true,
-                        itemCount: displayGifts.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 0.82,
-                        ),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (notification) {
+                          if (notification is OverscrollNotification &&
+                              notification.overscroll < -6) {
+                            onClose();
+                            return true;
+                          }
+                          if (notification is ScrollUpdateNotification &&
+                              notification.metrics.pixels <= 0 &&
+                              (notification.scrollDelta ?? 0) < -8) {
+                            onClose();
+                            return true;
+                          }
+                          return false;
+                        },
+                        child: GridView.builder(
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          shrinkWrap: true,
+                          itemCount: displayGifts.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 0.82,
+                          ),
                         itemBuilder: (_, i) {
                           final g = displayGifts[i];
                           final color = _hex(g.color);
                           return TapBounce(
                             onTap: () => onPick(g),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: vox.border),
-                                color: color.withValues(alpha: 0.12),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 4, horizontal: 2),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -210,12 +237,14 @@ class GiftPickerPanel extends StatelessWidget {
                           );
                         },
                       ),
-                    );
+                    ),
+                  );
                   },
                 ),
               ],
             ),
           ),
+        ),
         ],
       ),
     );
