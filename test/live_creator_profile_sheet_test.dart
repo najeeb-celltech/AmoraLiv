@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:amoraliv/features/live/data/live_repository.dart';
 import 'package:amoraliv/features/live/presentation/live_creator_profile_sheet.dart';
+import 'package:amoraliv/features/profile/presentation/profile_post_viewer_screen.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
+import 'package:amoraliv/features/social/presentation/profile_view_screen.dart';
 import 'package:amoraliv/features/social/presentation/social_providers.dart';
+import 'package:appwrite/models.dart' as models;
 
 class _MockSocialRepo extends Fake implements SocialRepository {
   final Map<String, bool> _follows = {};
@@ -18,6 +22,46 @@ class _MockSocialRepo extends Fake implements SocialRepository {
   Future<void> follow(String id) async => _follows[id] = true;
   @override
   Future<void> unfollow(String id) async => _follows[id] = false;
+  @override
+  Future<List<PostComment>> fetchComments(String postId, {int limit = 50}) async => [];
+  @override
+  Future<({PostComment comment, int likeCount, int commentCount})> addComment(
+      String postId, String text) async {
+    return (
+      comment: PostComment(
+        id: 'mock_comment',
+        postId: postId,
+        userId: 'u',
+        authorName: 'You',
+        text: text,
+        createdAt: DateTime.now().toIso8601String(),
+      ),
+      likeCount: 50,
+      commentCount: 3,
+    );
+  }
+  @override
+  Future<models.Document?> loadUserProfile(String authId) async => null;
+  @override
+  Future<List<FeedPost>> loadUserPosts(
+    String authId, {
+    int limit = 6,
+    String? cursor,
+    String? fallbackName,
+  }) async =>
+      [];
+  @override
+  Future<({int followers, int following, int posts})> loadUserStats(
+          String authId) async =>
+      (followers: 0, following: 0, posts: 0);
+  @override
+  Future<String> myRole() async => 'user';
+  @override
+  Future<String> myAuthId() async => 'my_id';
+  @override
+  Future<StoryRing?> fetchAuthorStories(String authId,
+          {String? authorName, String? authorAvatarFileId}) async =>
+      null;
 }
 
 void main() {
@@ -102,8 +146,8 @@ void main() {
     expect(find.text('Fans'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
 
-    // Top bar elements (Image 1 collapsed state)
-    expect(find.text('Tap to Join'), findsOneWidget);
+    // Top bar elements (collapsed state)
+    expect(find.text('Tap to Join'), findsNothing);
     expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 
@@ -134,9 +178,11 @@ void main() {
     await tester.pump();
     expect(roseTapped, isTrue);
 
+    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsNothing);
+
     // ─── Phase 2: Swipe Up to Expand (Second Pop: Uploaded Reference) ───────
-    // Tap the swipe up chevron to expand DraggableScrollableSheet
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_up_rounded).first);
+    // Swipe up on the posts/tabs section to expand
+    await tester.drag(find.text('All'), const Offset(0, -300));
     await tester.pumpAndSettle();
 
     // Check expanded items:
@@ -158,14 +204,17 @@ void main() {
     await tester.tap(find.text('Videos'));
     await tester.pumpAndSettle();
     expect(find.text('Videos'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
     await tester.tap(find.text('Exclusive'));
     await tester.pumpAndSettle();
     expect(find.text('Exclusive'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     expect(find.text('All'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
     // ─── Phase 3: Verify 3-Dots Menu (Reference Image) ──────────────────────
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
@@ -224,9 +273,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verify all 4 top header elements are visible and properly laid out
+      // Verify top header elements are visible and properly laid out
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-      expect(find.text('Tap to Join'), findsOneWidget);
+      expect(find.text('Tap to Join'), findsNothing);
       expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
       expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 
@@ -239,5 +288,161 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
     await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('Tapping creator post opens ProfilePostViewerScreen matching user profile UI', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+
+    addTearDown(() async {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    final room = LiveRoom(
+      id: 'room_123',
+      hostId: 'host_456',
+      hostName: 'REDGE',
+      hostAvatarFileId: '',
+      title: 'Acoustic Night',
+      mode: 'solo',
+      status: 'live',
+      zegoRoomId: 'zego_123',
+      viewerCount: 2851,
+      coHostIds: [],
+      startedAt: DateTime.now().toIso8601String(),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(_MockSocialRepo()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: LiveCreatorProfileSheet(
+              room: room,
+              isFollowing: false,
+              onToggleFollow: () {},
+              onOpenMessage: () {},
+              onSendRose: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Swipe up so media grid is visible
+    await tester.drag(find.text('🎀 REDGE 🎸'), const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    // Tap first media item
+    final gridFinder = find.byType(SliverGrid);
+    expect(gridFinder, findsOneWidget);
+
+    await tester.tap(
+      find.descendant(of: gridFinder, matching: find.byType(GestureDetector)).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Verify ProfilePostViewerScreen is open with same UI as user profile
+    expect(find.byType(ProfilePostViewerScreen), findsOneWidget);
+    expect(find.text('Follow'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
+
+    // Tap back button to return
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfilePostViewerScreen), findsNothing);
+    expect(find.byType(LiveCreatorProfileSheet), findsOneWidget);
+  });
+
+  testWidgets(
+      'ProfilePostViewerScreen like, share, comments, and gift icons are functional',
+      (tester) async {
+    final mockSocial = _MockSocialRepo();
+    bool shareCalled = false;
+    bool giftCalled = false;
+    final initialPost = FeedPost(
+      id: 'post_test_001',
+      authorId: 'creator_01',
+      authorName: 'Creator Test',
+      authorAvatarFileId: '',
+      imageFileId: 'assets/images/live/creator_media_01.jpg',
+      caption: 'Testing interactive post actions',
+      likeCount: 50,
+      commentCount: 2,
+      liked: false,
+      createdAt: DateTime.now().toIso8601String(),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(mockSocial),
+        ],
+        child: MaterialApp(
+          home: ProfilePostViewerScreen(
+            post: initialPost,
+            authorName: 'Creator Test',
+            authorAvatar: '',
+            onShare: () => shareCalled = true,
+            onSendGift: () => giftCalled = true,
+            onToggleLike: (before) async => before.copyWith(
+              liked: !before.liked,
+              likeCount:
+                  before.liked ? before.likeCount - 1 : before.likeCount + 1,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // 1. Verify like icon toggles correctly
+    expect(find.text('50'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.favorite_border_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('51'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+
+    // 2. Verify share icon works
+    await tester.tap(find.byIcon(LucideIcons.share2));
+    await tester.pumpAndSettle();
+    expect(shareCalled, isTrue);
+
+    // 3. Verify gift icon opens gift sheet and picking gift triggers callback and burst
+    await tester.tap(find.byIcon(LucideIcons.gift));
+    await tester.pumpAndSettle();
+    expect(find.text('Send a Gift'), findsOneWidget);
+    expect(find.text('Heart'), findsOneWidget);
+    await tester.tap(find.text('Heart'));
+    await tester.pump();
+    expect(giftCalled, isTrue);
+    expect(find.text('Sent Heart!'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2000));
+    await tester.pumpAndSettle();
+
+    // 4. Verify comments icon opens comment sheet and allows adding comment
+    await tester.tap(find.byIcon(LucideIcons.messageSquare));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Comments'), findsWidgets);
+    expect(find.text('Add a comment...'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Awesome post!');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Awesome post!'), findsOneWidget);
+
+    // 5. Verify clicking commenter profile navigates to ProfileViewScreen
+    expect(find.text('You'), findsWidgets);
+    await tester.tap(find.text('You').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileViewScreen), findsOneWidget);
   });
 }

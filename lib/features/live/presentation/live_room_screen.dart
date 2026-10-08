@@ -1325,6 +1325,95 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     });
   }
 
+  void _openCommenterProfile(_Comment c) {
+    if (c.isSafety) return;
+    _closeCommentInput();
+
+    if (c.from == _room.hostName ||
+        (c.userId != null && c.userId == _room.hostId)) {
+      _openHostProfile();
+      return;
+    }
+
+    final commenterId = (c.userId != null && c.userId!.isNotEmpty)
+        ? c.userId!
+        : (c.id.isNotEmpty ? 'commenter_${c.id}' : 'user_${c.from.toLowerCase()}');
+    final isFollowing =
+        ref.read(followingMapProvider)[commenterId] ?? false;
+    ref.read(followingMapProvider.notifier).seedStatus(commenterId, isFollowing);
+    final topInset = MediaQuery.of(context).padding.top;
+
+    setState(() {
+      _creatorProfileOpen = true;
+    });
+
+    final commenterAvatar = c.avatar?.trim() ?? '';
+    final commenterRoom = _room.copyWith(
+      hostId: commenterId,
+      hostName: c.from,
+      hostAvatarFileId:
+          commenterAvatar.startsWith('assets/') ? '' : commenterAvatar,
+      avatarAsset: commenterAvatar.isNotEmpty
+          ? commenterAvatar
+          : _room.avatarAsset,
+      assetFallback: commenterAvatar.isNotEmpty
+          ? commenterAvatar
+          : _room.assetFallback,
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.15),
+      builder: (ctx) => LiveCreatorProfileSheet(
+        room: commenterRoom,
+        topPadding: topInset,
+        isFollowing: isFollowing,
+        onToggleFollow: () {
+          ref.read(followingMapProvider.notifier).toggle(commenterId);
+        },
+        onShare: _shareLiveRoom,
+        onOpenBecomeAFan: () {
+          Future.delayed(const Duration(milliseconds: 100), () {
+            if (mounted) _openBecomeAFan();
+          });
+        },
+        onOpenMessage: () async {
+          Navigator.of(ctx).pop();
+          try {
+            await sl<ChatRepository>().openThreadWith(
+              commenterId,
+              displayName: c.from,
+            );
+            if (!mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ChatThreadScreen(
+                  otherDisplayName: c.from,
+                  otherAuthId: commenterId,
+                ),
+              ),
+            );
+          } catch (_) {
+            _openCommentInput();
+          }
+        },
+        onSendRose: () {
+          Navigator.of(ctx).pop();
+          _openGifts(racerId: commenterId);
+        },
+        onClose: () => Navigator.of(ctx).pop(),
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _creatorProfileOpen = false;
+        });
+      }
+    });
+  }
+
   void _openBecomeAFan() {
     _demoVideo?.pause();
     setState(() {
@@ -2336,66 +2425,70 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildCommentAvatar(c),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: "${c.from}  ",
-                                          style: const TextStyle(
-                                            color: AppColors.brandAccent,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 13,
-                                            shadows: [
-                                              Shadow(
-                                                color: Colors.black,
-                                                blurRadius: 4,
-                                                offset: Offset(0, 1),
-                                              ),
-                                            ],
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _openCommenterProfile(c),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildCommentAvatar(c),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: "${c.from}  ",
+                                            style: const TextStyle(
+                                              color: AppColors.brandAccent,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13,
+                                              shadows: [
+                                                Shadow(
+                                                  color: Colors.black,
+                                                  blurRadius: 4,
+                                                  offset: Offset(0, 1),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text: c.isSafety
-                                              ? c.text.replaceFirst(
-                                                  '[AmoraLiv Safety] ',
-                                                  '',
-                                                )
-                                              : c.text,
-                                          style: TextStyle(
-                                            color: c.isSafety
-                                                ? const Color(0xFFFBBF24)
-                                                : Colors.white,
-                                            fontSize: 13,
-                                            shadows: const [
-                                              Shadow(
-                                                color: Colors.black,
-                                                blurRadius: 4,
-                                                offset: Offset(0, 1),
-                                              ),
-                                            ],
+                                          TextSpan(
+                                            text: c.isSafety
+                                                ? c.text.replaceFirst(
+                                                    '[AmoraLiv Safety] ',
+                                                    '',
+                                                  )
+                                                : c.text,
+                                            style: TextStyle(
+                                              color: c.isSafety
+                                                  ? const Color(0xFFFBBF24)
+                                                  : Colors.white,
+                                              fontSize: 13,
+                                              shadows: const [
+                                                Shadow(
+                                                  color: Colors.black,
+                                                  blurRadius: 4,
+                                                  offset: Offset(0, 1),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  if (c.pending && !c.isSafety)
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 2),
-                                      child: AiFilteringLabel(onDark: true),
-                                    ),
-                                ],
+                                    if (c.pending && !c.isSafety)
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 2),
+                                        child: AiFilteringLabel(onDark: true),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -2662,7 +2755,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                                     alignment: Alignment.center,
                                                     child: Icon(
                                                       isFollowingHost
-                                                          ? Icons.star_rounded
+                                                          ? Icons.favorite_rounded
                                                           : Icons.add_rounded,
                                                       color: Colors.white,
                                                       size: 22,

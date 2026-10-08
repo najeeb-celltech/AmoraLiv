@@ -156,7 +156,7 @@ class _MyFansScreenState extends State<MyFansScreen> {
                   child: Column(
                     children: [
                       Icon(
-                        Icons.star_border_rounded,
+                        Icons.favorite_border_rounded,
                         size: 80,
                         color: Colors.grey,
                       ),
@@ -461,7 +461,7 @@ class _ChangePriceSheetState extends State<_ChangePriceSheet> {
                         ),
                         child: Center(
                           child: Icon(
-                            Icons.star_rounded,
+                            Icons.favorite_rounded,
                             color: Colors.white,
                             size: 16,
                           ),

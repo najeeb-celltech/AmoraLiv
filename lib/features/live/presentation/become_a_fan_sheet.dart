@@ -14,15 +14,15 @@ import '../data/live_repository.dart';
 class FanPlan {
   final String title;
   final int coins;
-  final List<({String text, bool isStar})> perks;
-  final Color headerColor;
+  final List<String> perks;
+  final Color? headerColor;
   final LinearGradient? headerGradient;
 
   const FanPlan({
     required this.title,
     required this.coins,
     required this.perks,
-    required this.headerColor,
+    this.headerColor,
     this.headerGradient,
   });
 }
@@ -131,49 +131,29 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
   static const List<FanPlan> plans = [
     FanPlan(
       title: 'Fan',
-      coins: 499,
-      headerColor: Color(0xFFFA22CC),
-      headerGradient: LinearGradient(
-        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ),
+      coins: 100,
       perks: [
-        (text: 'Support Creator', isStar: false),
-        (text: 'Get special status', isStar: false),
-        (text: 'Access 3 exclusive posts', isStar: true),
+        'Basic access',
+        'Monthly updates',
+        'Community chat',
       ],
     ),
     FanPlan(
       title: 'Superfan',
-      coins: 999,
-      headerColor: Color(0xFFFA22CC),
-      headerGradient: LinearGradient(
-        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ),
+      coins: 250,
       perks: [
-        (text: 'All Fan perks included', isStar: false),
-        (text: 'Superfan exclusive badge', isStar: false),
-        (text: 'Priority chat in live streams', isStar: true),
-        (text: 'Access 10 exclusive posts', isStar: true),
+        'All Fan perks',
+        'Weekly updates',
+        'Priority chat',
       ],
     ),
     FanPlan(
       title: 'Exclusive Fan',
-      coins: 1999,
-      headerColor: Color(0xFFFA22CC),
-      headerGradient: LinearGradient(
-        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ),
+      coins: 500,
       perks: [
-        (text: 'All Superfan perks included', isStar: false),
-        (text: 'Private 1-on-1 chat access', isStar: false),
-        (text: 'Exclusive VIP Fan Badge', isStar: true),
-        (text: 'Access all posts & moments', isStar: true),
+        'All Superfan perks',
+        'Daily updates',
+        'Private 1-on-1 chat',
       ],
     ),
   ];
@@ -181,7 +161,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.86);
+    _pageController = PageController();
   }
 
   @override
@@ -445,11 +425,10 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
 
                   // Carousel of Plans (Smooth swipe responsive)
                   SizedBox(
-                    height: 245,
+                    height: 280,
                     child: PageView.builder(
                       controller: _pageController,
                       itemCount: plans.length,
-                      padEnds: true,
                       onPageChanged: (i) => setState(() => _currentIndex = i),
                       itemBuilder: (ctx, index) {
                         final plan = plans[index];
@@ -458,23 +437,22 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
-                  // Dots Page Indicator
+                  // Carousel dots
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
                       plans.length,
-                      (i) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
+                      (i) => Container(
                         margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: _currentIndex == i ? 18 : 6,
-                        height: 6,
+                        width: 8,
+                        height: 8,
                         decoration: BoxDecoration(
                           color: _currentIndex == i
                               ? const Color(0xFFFA22CC)
-                              : Colors.white.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(3),
+                              : Colors.grey.shade600,
+                          shape: BoxShape.circle,
                         ),
                       ),
                     ),
@@ -510,7 +488,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(
-                            Icons.star_rounded,
+                            Icons.favorite_rounded,
                             color: Colors.white,
                             size: 24,
                           ),
@@ -608,128 +586,95 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
 
   Widget _buildPlanCard(FanPlan plan) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 4), // Small margin for page view
       decoration: BoxDecoration(
-        color: const Color(0xFF14131A),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        color: const Color(0xFF222222),
+        borderRadius: BorderRadius.circular(16),
       ),
+      padding: const EdgeInsets.all(24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Card Header Banner
-          Container(
-            height: 38,
-            decoration: BoxDecoration(
-              color: plan.headerColor,
-              gradient: plan.headerGradient,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              plan.title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Outfit',
-              ),
+          Text(
+            plan.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Outfit',
             ),
           ),
-
-          // Card Body
+          const SizedBox(height: 20),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ...plan.perks.map((perk) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            children: [
-                              Icon(
-                                perk.isStar
-                                    ? Icons.star_rounded
-                                    : Icons.check_rounded,
-                                color: const Color(0xFF936CE0),
-                                size: 16,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  perk.text,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.5,
-                                    fontFamily: 'Outfit',
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-
-                  // Coin Price Row (e.g. 🟡 499 / Month)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFFC700),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Text(
-                            '🪙',
-                            style: TextStyle(
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${plan.coins}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17.5,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Outfit',
-                        ),
-                      ),
-                      const Text(
-                        ' / Month',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          fontFamily: 'Outfit',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: plan.perks.map((perk) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildChecklistItem(perk),
+                );
+              }).toList(),
             ),
+          ),
+          
+          // Bottom row of card
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFC107),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Text(
+                    '₹',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '${plan.coins} coins/month',
+                style: const TextStyle(
+                  color: Color(0xFFFFD700),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildChecklistItem(String text) {
+    return Row(
+      children: [
+        const Icon(
+          Icons.check_circle,
+          color: Color(0xFFFA22CC),
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontFamily: 'Outfit',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
