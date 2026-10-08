@@ -84,15 +84,33 @@ class _Comment {
   final String from;
   final String text;
   final bool pending;
-  _Comment(this.from, this.text, {this.id = '', this.pending = false});
+  final String? avatar;
+  final String? userId;
+
+  _Comment(
+    this.from,
+    this.text, {
+    this.id = '',
+    this.pending = false,
+    this.avatar,
+    this.userId,
+  });
 
   bool get isSafety => isChatSafetyNotice(text);
 
-  _Comment copyWith({String? id, String? text, bool? pending}) => _Comment(
+  _Comment copyWith({
+    String? id,
+    String? text,
+    bool? pending,
+    String? avatar,
+    String? userId,
+  }) => _Comment(
     from,
     text ?? this.text,
     id: id ?? this.id,
     pending: pending ?? this.pending,
+    avatar: avatar ?? this.avatar,
+    userId: userId ?? this.userId,
   );
 }
 class _GiftBurst {
@@ -130,6 +148,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   CoinRace? _race;
   String? _giftRacerId;
   String _authId = '';
+  String? _myAvatar;
   final List<_StageAsk> _pendingAsks = [];
   String? _featuredSlot;
   String _displayName = 'AmoraLiv user';
@@ -322,6 +341,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         if (mounted) setState(() {});
       });
     unawaited(_keepScreenAwake(true));
+    final initialMe = sl.isRegistered<ProfileRepository>()
+        ? sl<ProfileRepository>().peekMine()
+        : null;
+    final initialAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim();
+    if (initialAvatar != null && initialAvatar.isNotEmpty) {
+      _myAvatar = initialAvatar;
+    } else {
+      _myAvatar = _realProfileImageFor(initialMe?.data['displayName'] as String? ?? 'me');
+    }
     _bootstrap();
   }
 
@@ -384,20 +412,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   void _seedDemoComments() {
     if (_comments.isEmpty) {
       _comments.addAll([
-        _Comment('Sophie', 'Amazing stream! ✨', id: 'c1'),
-        _Comment('Leo', 'Love the energy here 🔥', id: 'c2'),
-        _Comment('Mia', 'Hello everyone! 👋', id: 'c3'),
+        _Comment('Sophie', 'Amazing stream! ✨', id: 'c1', avatar: 'assets/images/live/live_host_01.jpg'),
+        _Comment('Leo', 'Love the energy here 🔥', id: 'c2', avatar: 'assets/images/live/live_host_02.jpg'),
+        _Comment('Mia', 'Hello everyone! 👋', id: 'c3', avatar: 'assets/images/live/live_host_03.jpg'),
       ]);
     }
     _simChatTimer?.cancel();
     _simChatTimer = Timer.periodic(Duration(seconds: 6), (_) {
       if (!mounted || _leaving) return;
       final candidates = [
-        ('Elena', 'So cool! 🌟'),
-        ('Lucas', 'Greetings from Italy 🇮🇹'),
-        ('Chloe', 'Sent roses! 🌹'),
-        ('Dev', 'Best stream tonight! 🔥'),
-        ('Aisha', 'Hi host! ❤️'),
+        ('Elena', 'So cool! 🌟', 'assets/images/live/live_host_04.jpg'),
+        ('Lucas', 'Greetings from Italy 🇮🇹', 'assets/images/live/live_host_05.jpg'),
+        ('Chloe', 'Sent roses! 🌹', 'assets/images/live/live_host_06.jpg'),
+        ('Dev', 'Best stream tonight! 🔥', 'assets/images/live/creator_media_01.jpg'),
+        ('Aisha', 'Hi host! ❤️', 'assets/images/live/creator_media_02.jpg'),
       ];
       final pick = candidates[DateTime.now().second % candidates.length];
       if (mounted) {
@@ -407,6 +435,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
               pick.$1,
               pick.$2,
               id: 'sim_${DateTime.now().millisecondsSinceEpoch}',
+              avatar: pick.$3,
             ),
           );
         });
@@ -432,6 +461,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             (payload['authorName'] as String?)?.trim().isNotEmpty == true
             ? (payload['authorName'] as String).trim()
             : 'AmoraLiv user';
+        final rawAvatar = (payload['authorAvatarFileId'] as String?) ??
+            (payload['avatarFileId'] as String?) ??
+            (payload['avatar'] as String?) ??
+            '';
+        final avatar = rawAvatar.isNotEmpty ? rawAvatar : _realProfileImageFor(from);
+        final userId = (payload['userId'] as String?) ?? '';
         if (text.isEmpty) return;
         final events = msg.events;
         setState(() {
@@ -440,9 +475,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             _comments[idx] = _comments[idx].copyWith(
               text: text,
               pending: false,
+              avatar: avatar.isNotEmpty ? avatar : _comments[idx].avatar,
+              userId: userId.isNotEmpty ? userId : _comments[idx].userId,
             );
           } else if (events.any((e) => e.contains('.create'))) {
-            _upsertComment(_Comment(from, text, id: id, pending: false));
+            _upsertComment(
+              _Comment(
+                from,
+                text,
+                id: id,
+                pending: false,
+                avatar: avatar.isNotEmpty ? avatar : null,
+                userId: userId.isNotEmpty ? userId : null,
+              ),
+            );
           }
         });
         if (isChatSafetyNotice(text) &&
@@ -718,6 +764,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           if (name != null && name.isNotEmpty) _displayName = name;
           final auth = (me?.data['authId'] as String?)?.trim();
           if (auth != null && auth.isNotEmpty) _authId = auth;
+          final avatar = (me?.data['avatarFileId'] as String?)?.trim();
+          if (avatar != null && avatar.isNotEmpty) _myAvatar = avatar;
         } catch (_) {}
       }
 
@@ -1029,6 +1077,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           id: next.id,
           text: next.text,
           pending: next.pending,
+          avatar: next.avatar ?? _comments[byId].avatar,
+          userId: next.userId ?? _comments[byId].userId,
         );
         return;
       }
@@ -1039,7 +1089,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             (c.text == next.text || isChatSafetyNotice(next.text)),
       );
       if (local >= 0) {
-        _comments[local] = next;
+        _comments[local] = next.copyWith(
+          avatar: next.avatar ?? _comments[local].avatar,
+          userId: next.userId ?? _comments[local].userId,
+        );
         return;
       }
     }
@@ -1066,9 +1119,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         );
         if (text.isEmpty) return;
         final id = (j['id'] as String?) ?? '';
+        final rawAvatar = (j['avatar'] as String?) ?? (j['avatarFileId'] as String?) ?? '';
+        final avatar = rawAvatar.isNotEmpty
+            ? rawAvatar
+            : _realProfileImageFor((j['from'] as String?) ?? fromName);
+        final userId = (j['userId'] as String?) ?? '';
         setState(() {
           _upsertComment(
-            _Comment((j['from'] as String?) ?? fromName, text, id: id),
+            _Comment(
+              (j['from'] as String?) ?? fromName,
+              text,
+              id: id,
+              avatar: avatar.isNotEmpty ? avatar : null,
+              userId: userId.isNotEmpty ? userId : null,
+            ),
           );
         });
       } else if (t == 'gift') {
@@ -1105,7 +1169,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     } catch (_) {
       if (raw.trim().isEmpty) return;
       setState(() {
-        _upsertComment(_Comment(fromName, filterLiveCommentText(raw)));
+        _upsertComment(
+          _Comment(
+            fromName,
+            filterLiveCommentText(raw),
+            avatar: _realProfileImageFor(fromName),
+          ),
+        );
       });
     }
   }
@@ -1321,11 +1391,27 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     final text = _commentCtrl.text.trim();
     if (text.isEmpty) return;
     _commentCtrl.clear();
+    final myCurrentAvatar = _myAvatar ??
+        (sl.isRegistered<ProfileRepository>()
+            ? (sl<ProfileRepository>().peekMine()?.data['avatarFileId'] as String?)?.trim()
+            : null);
+    if (myCurrentAvatar != null && myCurrentAvatar.isNotEmpty) {
+      _myAvatar = myCurrentAvatar;
+    } else {
+      _myAvatar ??= _realProfileImageFor(_displayName);
+    }
     final localId = 'local_${DateTime.now().millisecondsSinceEpoch}';
     final shown = filterLiveCommentText(text);
     setState(() {
       _upsertComment(
-        _Comment(_displayName, shown, id: localId, pending: false),
+        _Comment(
+          _displayName,
+          shown,
+          id: localId,
+          pending: false,
+          avatar: _myAvatar,
+          userId: _authId,
+        ),
       );
     });
 
@@ -1339,6 +1425,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             'id': localId,
             'from': _displayName,
             'text': shown,
+            'avatar': _myAvatar ?? '',
+            'userId': _authId,
           }),
         );
       }
@@ -2248,56 +2336,65 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Column(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text.rich(
-                              TextSpan(
+                            _buildCommentAvatar(c),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  TextSpan(
-                                    text: "${c.from}  ",
-                                    style: const TextStyle(
-                                      color: AppColors.brandAccent,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
-                                      shadows: [
-                                        Shadow(
-                                          color: Colors.black,
-                                          blurRadius: 4,
-                                          offset: Offset(0, 1),
+                                  Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: "${c.from}  ",
+                                          style: const TextStyle(
+                                            color: AppColors.brandAccent,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.black,
+                                                blurRadius: 4,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: c.isSafety
+                                              ? c.text.replaceFirst(
+                                                  '[AmoraLiv Safety] ',
+                                                  '',
+                                                )
+                                              : c.text,
+                                          style: TextStyle(
+                                            color: c.isSafety
+                                                ? const Color(0xFFFBBF24)
+                                                : Colors.white,
+                                            fontSize: 13,
+                                            shadows: const [
+                                              Shadow(
+                                                color: Colors.black,
+                                                blurRadius: 4,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  TextSpan(
-                                    text: c.isSafety
-                                        ? c.text.replaceFirst(
-                                            '[AmoraLiv Safety] ',
-                                            '',
-                                          )
-                                        : c.text,
-                                    style: TextStyle(
-                                      color: c.isSafety
-                                          ? const Color(0xFFFBBF24)
-                                          : Colors.white,
-                                      fontSize: 13,
-                                      shadows: const [
-                                        Shadow(
-                                          color: Colors.black,
-                                          blurRadius: 4,
-                                          offset: Offset(0, 1),
-                                        ),
-                                      ],
+                                  if (c.pending && !c.isSafety)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 2),
+                                      child: AiFilteringLabel(onDark: true),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),
-                            if (c.pending && !c.isSafety)
-                              const Padding(
-                                padding: EdgeInsets.only(top: 2),
-                                child: AiFilteringLabel(onDark: true),
-                              ),
                           ],
                         ),
                       );
@@ -2424,22 +2521,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                             children: [
                               TapBounce(
                                 onTap: _openCommentInput,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(25),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                                    child: Container(
-                                      width: 50,
-                                      height: 50,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.08),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.28),
-                                          width: 1.0,
-                                        ),
-                                      ),
-                                      child: const Icon(Iconsax.message, color: Colors.white, size: 24),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  color: Colors.transparent,
+                                  child: const Center(
+                                    child: Icon(
+                                      Iconsax.message,
+                                      color: Colors.white,
+                                      size: 26,
                                     ),
                                   ),
                                 ),
@@ -2644,19 +2734,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     TapBounce(
                       onTap: () => _openGifts(),
                       child: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 8,
-                            ),
-                          ],
+                        width: 44,
+                        height: 44,
+                        color: Colors.transparent,
+                        child: const Center(
+                          child: Icon(
+                            Icons.card_giftcard,
+                            color: Colors.white,
+                            size: 26,
+                          ),
                         ),
-                        child: const Icon(Icons.card_giftcard, color: Colors.black, size: 26),
                       ),
                     ),
                   ],
@@ -2668,47 +2755,161 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
 
   Widget _buildQuickGift(String name, String price, int coinCost, String emoji, Color? color) {
     return Padding(
-      padding: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 7),
       child: TapBounce(
         onTap: () {
           _showBurst(emoji, name, 'You');
         },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.network(
-                    emoji,
-                    width: 24,
-                    height: 24,
-                    fit: BoxFit.contain,
-                    errorBuilder: (c, e, s) => const Icon(Icons.card_giftcard, size: 18, color: Colors.amber),
-                  ),
-                  const SizedBox(width: 6),
-                  if (coinCost > 0) ...[
-                    const Icon(Icons.monetization_on, color: Colors.amber, size: 12),
-                    const SizedBox(width: 3),
-                  ],
-                  Text(
-                    price,
-                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.network(
+              emoji,
+              width: 36,
+              height: 36,
+              fit: BoxFit.contain,
+              errorBuilder: (c, e, s) => const Icon(
+                Icons.card_giftcard,
+                size: 28,
+                color: Colors.amber,
               ),
             ),
-          ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (coinCost > 0) ...[
+                  const Icon(
+                    Icons.monetization_on,
+                    color: Colors.amber,
+                    size: 11,
+                  ),
+                  const SizedBox(width: 2),
+                ],
+                Text(
+                  price,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  static const List<String> _realProfileImages = [
+    'assets/images/live/live_host_01.jpg',
+    'assets/images/live/live_host_02.jpg',
+    'assets/images/live/live_host_03.jpg',
+    'assets/images/live/live_host_04.jpg',
+    'assets/images/live/live_host_05.jpg',
+    'assets/images/live/live_host_06.jpg',
+    'assets/images/live/creator_media_01.jpg',
+    'assets/images/live/creator_media_02.jpg',
+    'assets/images/live/creator_media_03.jpg',
+    'assets/images/live/creator_media_04.jpg',
+    'assets/images/live/creator_media_05.jpg',
+    'assets/images/live/creator_media_06.jpg',
+  ];
+
+  static String _realProfileImageFor(String seed) {
+    if (seed.isEmpty) return _realProfileImages[0];
+    final idx = seed.codeUnits.fold(0, (a, b) => a + b).abs() % _realProfileImages.length;
+    return _realProfileImages[idx];
+  }
+
+  Widget _commentRealProfileAvatar(String seed, double size) {
+    final assetPath = _realProfileImageFor(seed);
+    return Image.asset(
+      assetPath,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        width: size,
+        height: size,
+        color: const Color(0xFF2A2836),
+        child: const Icon(Icons.person, color: Colors.white70, size: 16),
+      ),
+    );
+  }
+
+  Widget _buildCommentAvatar(_Comment c) {
+    const double size = 20;
+    if (c.isSafety) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Color(0x33FBBF24),
+        ),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.shield_rounded,
+          size: 12,
+          color: Color(0xFFFBBF24),
+        ),
+      );
+    }
+
+    final raw = c.avatar?.trim() ?? '';
+    Widget? imageWidget;
+
+    if (raw.isNotEmpty) {
+      if (raw.startsWith('assets/')) {
+        imageWidget = Image.asset(
+          raw,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _commentRealProfileAvatar(c.from, size),
+        );
+      } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        imageWidget = CachedNetworkImage(
+          imageUrl: raw,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorWidget: (_, _, _) => _commentRealProfileAvatar(c.from, size),
+        );
+      } else if (raw.startsWith('/') || raw.contains(r':\') || File(raw).existsSync()) {
+        final f = File(raw);
+        if (f.existsSync()) {
+          imageWidget = Image.file(
+            f,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _commentRealProfileAvatar(c.from, size),
+          );
+        }
+      } else {
+        final url = ref.read(liveRepositoryProvider).avatarUrl(raw);
+        if (url.isNotEmpty) {
+          imageWidget = CachedNetworkImage(
+            imageUrl: url,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorWidget: (_, _, _) => _commentRealProfileAvatar(c.from, size),
+          );
+        }
+      }
+    }
+
+    imageWidget ??= _commentRealProfileAvatar(c.from, size);
+
+    return Container(
+      width: size,
+      height: size,
+      margin: const EdgeInsets.only(top: 1),
+      child: ClipOval(child: imageWidget),
     );
   }
 
