@@ -1332,89 +1332,24 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     if (c.isSafety) return;
     _closeCommentInput();
 
-    if (c.from == _room.hostName ||
-        (c.userId != null && c.userId == _room.hostId)) {
-      _openHostProfile();
-      return;
-    }
-
     final commenterId = (c.userId != null && c.userId!.isNotEmpty)
         ? c.userId!
-        : (c.id.isNotEmpty ? 'commenter_${c.id}' : 'user_${c.from.toLowerCase()}');
+        : (c.from == _room.hostName && _room.hostId.isNotEmpty
+            ? _room.hostId
+            : (c.id.isNotEmpty ? 'commenter_${c.id}' : 'user_${c.from.toLowerCase()}'));
     final isFollowing =
         ref.read(followingMapProvider)[commenterId] ?? false;
     ref.read(followingMapProvider.notifier).seedStatus(commenterId, isFollowing);
-    final topInset = MediaQuery.of(context).padding.top;
 
-    setState(() {
-      _creatorProfileOpen = true;
-    });
-
-    final commenterAvatar = c.avatar?.trim() ?? '';
-    final commenterRoom = _room.copyWith(
-      hostId: commenterId,
-      hostName: c.from,
-      hostAvatarFileId:
-          commenterAvatar.startsWith('assets/') ? '' : commenterAvatar,
-      avatarAsset: commenterAvatar.isNotEmpty
-          ? commenterAvatar
-          : _room.avatarAsset,
-      assetFallback: commenterAvatar.isNotEmpty
-          ? commenterAvatar
-          : _room.assetFallback,
-    );
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.15),
-      builder: (ctx) => LiveCreatorProfileSheet(
-        room: commenterRoom,
-        topPadding: topInset,
-        isFollowing: isFollowing,
-        onToggleFollow: () {
-          ref.read(followingMapProvider.notifier).toggle(commenterId);
-        },
-        onShare: _shareLiveRoom,
-        onOpenBecomeAFan: () {
-          Future.delayed(const Duration(milliseconds: 100), () {
-            if (mounted) _openBecomeAFan();
-          });
-        },
-        onOpenMessage: () async {
-          Navigator.of(ctx).pop();
-          try {
-            await sl<ChatRepository>().openThreadWith(
-              commenterId,
-              displayName: c.from,
-            );
-            if (!mounted) return;
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChatThreadScreen(
-                  otherDisplayName: c.from,
-                  otherAuthId: commenterId,
-                ),
-              ),
-            );
-          } catch (_) {
-            _openCommentInput();
-          }
-        },
-        onSendRose: () {
-          Navigator.of(ctx).pop();
-          _openGifts(racerId: commenterId);
-        },
-        onClose: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileViewScreen(
+          authId: commenterId,
+          displayName: c.from,
+          initialFollowing: isFollowing,
+        ),
       ),
-    ).whenComplete(() {
-      if (mounted) {
-        setState(() {
-          _creatorProfileOpen = false;
-        });
-      }
-    });
+    );
   }
 
   void _openBecomeAFan() {

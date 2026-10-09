@@ -1,11 +1,10 @@
-import 'dart:io';
-import 'dart:ui' show ImageFilter, lerpDouble;
+import 'dart:ui' show ImageFilter;
 
-import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/amoraliv_widgets.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/managed_admins_provider.dart';
@@ -66,14 +65,49 @@ class LiveCreatorProfileSheet extends ConsumerStatefulWidget {
 }
 
 class _LiveCreatorProfileSheetState
-    extends ConsumerState<LiveCreatorProfileSheet>
-    with TickerProviderStateMixin {
-  late TabController _tabController;
-  late ScrollController _postsScrollController;
-  late AnimationController _slideController;
-  late Animation<double> _slideAnimation;
-  bool _isScrolledUp = false;
+    extends ConsumerState<LiveCreatorProfileSheet> {
+  late final DraggableScrollableController _sheetController;
   bool? _localFollowing;
+
+  void _toggleFollow(bool currentStatus) {
+    final next = !currentStatus;
+    setState(() {
+      _localFollowing = next;
+    });
+    widget.onToggleFollow();
+  }
+
+  Future<void> _handleShare() async {
+    if (widget.onShare != null) {
+      widget.onShare!();
+      return;
+    }
+    try {
+      final host = widget.room.hostName.trim().isNotEmpty
+          ? widget.room.hostName.trim()
+          : 'creator';
+      final title = widget.room.title.trim().isNotEmpty
+          ? ' "${widget.room.title.trim()}"'
+          : '';
+      final text =
+          'Watch $host live on AmoraLiv$title! Join the stream now: https://amoraliv.app/live/${widget.room.id}';
+      final box = context.findRenderObject() as RenderBox?;
+      final origin =
+          box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: 'Join $host on AmoraLiv Live',
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Share error: $e');
+    }
+  }
+
+  int _selectedTabIndex = 0; // 0: All, 1: Videos, 2: Exclusive
+  final Set<int> _unlockedPosts = {};
 
   final List<CreatorMediaItem> _mediaItems = const [
     CreatorMediaItem(
@@ -171,9 +205,9 @@ class _LiveCreatorProfileSheetState
   ];
 
   List<CreatorMediaItem> get _displayedItems {
-    if (_tabController.index == 1) {
+    if (_selectedTabIndex == 1) {
       return _mediaItems.where((m) => m.type == CreatorMediaType.video).toList();
-    } else if (_tabController.index == 2) {
+    } else if (_selectedTabIndex == 2) {
       return _mediaItems.where((m) => m.isExclusive).toList();
     } else {
       return _mediaItems;
@@ -183,1090 +217,134 @@ class _LiveCreatorProfileSheetState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
-    _postsScrollController = ScrollController();
-    _slideController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
-    _slideAnimation = _slideController;
+    _sheetController = DraggableScrollableController();
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
-    _postsScrollController.dispose();
-    _slideController.dispose();
+    _sheetController.dispose();
     super.dispose();
   }
 
-  void _slideUp() {
-    if (mounted) {
-      if (!_isScrolledUp) {
-        setState(() => _isScrolledUp = true);
-      }
-      _slideController.animateTo(
+  void _expandSheet() {
+    if (_sheetController.isAttached) {
+      _sheetController.animateTo(
         1.0,
-        duration: const Duration(milliseconds: 380),
-        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
       );
     }
   }
 
-  void _slideDown() {
-    if (mounted) {
-      if (_postsScrollController.hasClients &&
-          _postsScrollController.offset > 0) {
-        _postsScrollController.jumpTo(0);
-      }
-      _slideController.animateTo(
-        0.0,
-        duration: const Duration(milliseconds: 340),
-        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-      ).then((_) {
-        if (mounted && _isScrolledUp) {
-          setState(() => _isScrolledUp = false);
-        }
-      });
-    }
-  }
-
-  void _toggleFollow(bool currentStatus) {
-    final next = !currentStatus;
-    setState(() {
-      _localFollowing = next;
-    });
-    widget.onToggleFollow();
-  }
-
-  Future<void> _handleShare() async {
-    if (widget.onShare != null) {
-      widget.onShare!();
-      return;
-    }
-    try {
-      final host = widget.room.hostName.trim().isNotEmpty
-          ? widget.room.hostName.trim()
-          : 'creator';
-      final title = widget.room.title.trim().isNotEmpty
-          ? ' "${widget.room.title.trim()}"'
-          : '';
-      final text =
-          'Watch $host live on AmoraLiv$title! Join the stream now: https://amoraliv.app/live/${widget.room.id}';
-      final box = context.findRenderObject() as RenderBox?;
-      final origin =
-          box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
-      await SharePlus.instance.share(
-        ShareParams(
-          text: text,
-          subject: 'Join $host on AmoraLiv Live',
-          sharePositionOrigin: origin,
-        ),
+  void _collapseSheet() {
+    if (_sheetController.isAttached) {
+      _sheetController.animateTo(
+        0.46,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
       );
-    } catch (e) {
-      debugPrint('Share error: $e');
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final hostKey = widget.room.hostId.isNotEmpty
-        ? widget.room.hostId
-        : (widget.room.id.isNotEmpty ? widget.room.id : 'host');
-    final followingMap = ref.watch(followingMapProvider);
-    final isFollowing =
-        followingMap[hostKey] ?? _localFollowing ?? widget.isFollowing;
-
-    final displayName = widget.room.hostName.trim().isNotEmpty
-        ? widget.room.hostName.trim()
-        : 'Jenni';
-    final handle = widget.room.hostName.trim().isNotEmpty
-        ? (widget.room.hostName.toLowerCase().contains('jenni')
-            ? '@Jenni-26'
-            : '@${displayName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}')
-        : '@Jenni-26';
-
-    final mediaQuery = MediaQuery.of(context);
-    final statusBarHeight = widget.topPadding ??
-        (mediaQuery.viewPadding.top > 0
-            ? mediaQuery.viewPadding.top
-            : mediaQuery.padding.top);
-    final safeTop = statusBarHeight > 0 ? statusBarHeight : 24.0;
-
-    return PopScope(
-      canPop: !_isScrolledUp,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _isScrolledUp) {
-          _slideDown();
-        }
-      },
-      child: SizedBox(
-        height: mediaQuery.size.height,
-        child: ClipRect(
-          child: AnimatedBuilder(
-            animation: _slideAnimation,
-            builder: (context, _) {
-              return CustomMultiChildLayout(
-                delegate: _ProfileLayoutDelegate(
-                  progress: _slideAnimation.value,
-                ),
-                children: [
-                  // SECTION 1: Profile Overview (Stationary)
-                  LayoutId(
-                    id: _ProfileSlot.overview,
-                    child: IgnorePointer(
-                      ignoring: _isScrolledUp && _slideAnimation.value > 0.8,
-                      child: _buildSection1Overview(
-                        context: context,
-                        displayName: displayName,
-                        handle: handle,
-                        isFollowing: isFollowing,
-                        safeTop: safeTop,
-                      ),
-                    ),
-                  ),
-
-                  // SECTION 2: Posts & Exclusive Section (Slides up smoothly)
-                  LayoutId(
-                    id: _ProfileSlot.posts,
-                    child: _buildSection2PostsAndMoments(
-                      context: context,
-                      displayName: displayName,
-                      handle: handle,
-                      safeTop: safeTop,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ─── Section 1: Profile Overview ──────────────────────────────────────────
-
-  Widget _buildSection1Overview({
-    required BuildContext context,
-    required String displayName,
-    required String handle,
-    required bool isFollowing,
-    required double safeTop,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (details) {
-        if (!_isScrolledUp) {
-          final screenHeight = MediaQuery.sizeOf(context).height;
-          final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-          final delta = -details.primaryDelta! / dragDistance;
-          _slideController.value =
-              (_slideController.value + delta).clamp(0.0, 1.0);
-        }
-      },
-      onVerticalDragEnd: (details) {
-        if (!_isScrolledUp) {
-          final velocity = details.primaryVelocity ?? 0.0;
-          if (velocity < -200 || _slideController.value > 0.28) {
-            _slideUp();
-          } else {
-            _slideDown();
-          }
-        }
-      },
-      child: Stack(
-        children: [
-          // Ambient Cover Image / Hero Background filling full height
-          Positioned.fill(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _buildCoverImage(
-                  widget.room.avatarAsset,
-                  widget.room.assetFallback,
-                ),
-                // Smooth gradient blending down into scaffold background #101014
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.60),
-                          Colors.black.withValues(alpha: 0.10),
-                          const Color(0xFF101014).withValues(alpha: 0.88),
-                          const Color(0xFF101014),
-                        ],
-                        stops: const [0.0, 0.26, 0.56, 0.82],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Foreground content inside SafeArea
-          SafeArea(
-            bottom: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Header Bar (← [Spacer] ➦ ⋮) - Clean, aligned, no Tap to Join
-                _buildSection1TopBar(safeTop, displayName, handle),
-
-                // Responsive spacing pushing profile content down further
-                SizedBox(
-                  height: (MediaQuery.sizeOf(context).height * 0.28)
-                      .clamp(185.0, 260.0),
-                ),
-
-                // Creator Profile Details - Perfectly aligned matching MyProfileScreen
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Handle with dropdown chevron
-                      if (_slideController.value < 0.5)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              handle,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Roboto',
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: Colors.white.withValues(alpha: 0.85),
-                              size: 18,
-                            ),
-                          ],
-                        ),
-
-                      const SizedBox(height: 4),
-
-                      // Display Name + Pink verified burst checkmark
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '🎀 $displayName 🎸',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w900,
-                                fontFamily: 'Roboto',
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFA22CC),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 11,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      // Blue pill badge: ★ Tango Artist
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1E88E5),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(
-                              Icons.star_rounded,
-                              color: Colors.white,
-                              size: 13,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Tango Artist',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Roboto',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      // Location: Philippines
-                      Text(
-                        'Philippines',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Roboto',
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      // Bio Description
-                      Text(
-                        '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.90),
-                          fontSize: 13.5,
-                          height: 1.4,
-                          fontWeight: FontWeight.w400,
-                          fontFamily: 'Roboto',
-                        ),
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // Stats Row: Earned, Lives, Followers, Fans
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildStatCol('Earned', '💎 4.92M'),
-                          ),
-                          Expanded(
-                            child: _buildStatCol('Lives', '1,905'),
-                          ),
-                          Expanded(
-                            child: _buildStatCol(
-                              'Followers',
-                              isFollowing ? '14.52K' : '14.51K',
-                            ),
-                          ),
-                          Expanded(
-                            child: _buildStatCol('Fans', '2'),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // Action Buttons Row: Follow, Message Me, Rose
-                      _buildActionsRow(isFollowing),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSection1TopBar(
-    double safeTop,
-    String displayName,
-    String handle,
-  ) {
-    return Padding(
-      padding: EdgeInsets.only(
-        top: safeTop,
-        left: 8,
-        right: 8,
-        bottom: 2,
-      ),
-      child: SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            // Left: Back button to close popup
-            TapBounce(
-              onTap: () {
-                if (widget.onClose != null) {
-                  widget.onClose!();
-                } else {
-                  Navigator.of(context).pop();
-                }
-              },
-              child: Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: Colors.white,
-                  size: 26,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black54,
-                      blurRadius: 10,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const Spacer(),
-
-            // Right: Share (➦) and More (⋮)
-            TapBounce(
-              onTap: _handleShare,
-              child: Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                child: Transform.flip(
-                  flipX: true,
-                  child: const Icon(
-                    Icons.reply_rounded,
-                    color: Colors.white,
-                    size: 26,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black54,
-                        blurRadius: 10,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            TapBounce(
-              onTap: () =>
-                  _showCreatorMoreMenu(context, displayName, handle),
-              child: Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.more_vert_rounded,
-                  color: Colors.white,
-                  size: 26,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black54,
-                      blurRadius: 10,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
+  void _handleUnlockMedia(CreatorMediaItem item) {
+    final key = item.id.hashCode;
+    if (_unlockedPosts.contains(key)) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1A2E),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: const [
+            Text('🪙', style: TextStyle(fontSize: 22)),
+            SizedBox(width: 8),
+            Text(
+              'Unlock Exclusive Post',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Roboto',
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStatCol(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        content: Text(
+          'Unlock "${item.title}" for ${item.price} coins and enjoy full resolution media.',
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.70),
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
+            color: Colors.white.withValues(alpha: 0.8),
+            fontSize: 14,
             fontFamily: 'Roboto',
           ),
         ),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'Roboto',
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionsRow(bool isFollowing) {
-    return Row(
-      children: [
-        // Follow / Star Button
-        Expanded(
-          flex: isFollowing ? 2 : 3,
-          child: TapBounce(
-            onTap: () {
-              if (isFollowing) {
-                Navigator.of(context).pop();
-                widget.onOpenBecomeAFan?.call();
-              } else {
-                _toggleFollow(isFollowing);
-              }
-            },
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFFA22CC),
-                    Color(0xFF936CE0),
-                    Color(0xFF34ACEA),
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFA22CC).withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: isFollowing
-                    ? const Icon(
-                        Icons.favorite_rounded,
-                        key: ValueKey('star'),
-                        color: Colors.white,
-                        size: 24,
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(
-                            Icons.add_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'Follow',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14.5,
-                              fontFamily: 'Roboto',
-                            ),
-                          ),
-                        ],
-                      ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.6),
+                fontFamily: 'Roboto',
               ),
             ),
           ),
-        ),
-
-        const SizedBox(width: 10),
-
-        // Message Me Button (Glassy transparent box, no border)
-        Expanded(
-          flex: 3,
-          child: TapBounce(
-            onTap: widget.onOpenMessage,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    color: Colors.white.withValues(alpha: 0.15),
+          Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                setState(() {
+                  _unlockedPosts.add(key);
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Unlocked for ${item.price} coins! Enjoy.'),
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: const Color(0xFFFA22CC),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      LiveCommentIcon(
-                        color: Colors.white,
-                        size: 17,
-                      ),
-                      SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Message Me',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Roboto',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
+              child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
-        ),
-
-        const SizedBox(width: 10),
-
-        // Rose Button (Clean icon with no round background)
-        TapBounce(
-          onTap: widget.onSendRose,
-          child: const SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: Text(
-                '🌹',
-                style: TextStyle(fontSize: 26),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Section 2: Posts & Exclusive View ───────────────────────────────────
-
-  Widget _buildSection2PostsAndMoments({
-    required BuildContext context,
-    required String displayName,
-    required String handle,
-    required double safeTop,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (details) {
-        final screenHeight = MediaQuery.sizeOf(context).height;
-        final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-        final delta = -details.primaryDelta! / dragDistance;
-
-        if (!_isScrolledUp) {
-          _slideController.value =
-              (_slideController.value + delta).clamp(0.0, 1.0);
-        } else {
-          // When swiped up and user drags down from header bar, tab bar, or top of section 2
-          final canDragDown = !_postsScrollController.hasClients ||
-              _postsScrollController.offset <= 0;
-          if (canDragDown && details.primaryDelta! > 0) {
-            _slideController.value =
-                (_slideController.value + delta).clamp(0.0, 1.0);
-          } else if (_slideController.value < 1.0) {
-            _slideController.value =
-                (_slideController.value + delta).clamp(0.0, 1.0);
-          }
-        }
-      },
-      onVerticalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0.0;
-        if (!_isScrolledUp) {
-          if (velocity < -200 || _slideController.value > 0.28) {
-            _slideUp();
-          } else {
-            _slideDown();
-          }
-        } else {
-          if (_slideController.value < 0.99) {
-            if (velocity > 200 || _slideController.value < 0.72) {
-              _slideDown();
-            } else {
-              _slideUp();
-            }
-          }
-        }
-      },
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF101014),
-        ),
-        child: Column(
-          children: [
-            // Expanded Header (@redge ··· ✕) - smoothly unfurls as sheet expands
-            ClipRect(
-              child: Align(
-                alignment: Alignment.topCenter,
-                heightFactor: const Cubic(0.16, 1.0, 0.3, 1.0).transform(
-                  ((_slideController.value - 0.15) / 0.85).clamp(0.0, 1.0),
-                ),
-                child: Opacity(
-                  opacity: ((_slideController.value - 0.25) / 0.75).clamp(0.0, 1.0),
-                  child: _buildReferenceTopBar(
-                    safeTop: safeTop,
-                    displayName: displayName,
-                    handle: handle,
-                  ),
-                ),
-              ),
-            ),
-
-            // Tab bar (All | Videos | Exclusive)
-            Container(
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: Color(0xFF26262B),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                onTap: (index) {
-                  if (!_isScrolledUp) _slideUp();
-                },
-                dividerColor: Colors.transparent,
-                indicatorColor: const Color(0xFFFA22CC),
-                indicatorWeight: 3,
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white.withValues(alpha: 0.5),
-                labelStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Roboto',
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Roboto',
-                ),
-                tabs: const [
-                  Tab(text: 'All'),
-                  Tab(text: 'Videos'),
-                  Tab(text: 'Exclusive'),
-                ],
-              ),
-            ),
-
-            // 3-Column GridView with SliverGrid
-            Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (notification) {
-                  if (!_isScrolledUp) return false;
-
-                  if (notification is OverscrollNotification &&
-                      notification.overscroll < 0) {
-                    final screenHeight = MediaQuery.sizeOf(context).height;
-                    final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-                    final delta = notification.overscroll / dragDistance;
-                    _slideController.value =
-                        (_slideController.value + delta).clamp(0.0, 1.0);
-                    if (notification.overscroll < -12) {
-                      _slideDown();
-                    }
-                    return true;
-                  }
-
-                  if (notification is ScrollUpdateNotification &&
-                      notification.metrics.pixels <= 0 &&
-                      (notification.scrollDelta ?? 0) < 0) {
-                    final screenHeight = MediaQuery.sizeOf(context).height;
-                    final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-                    final delta = (notification.scrollDelta ?? 0) / dragDistance;
-                    _slideController.value =
-                        (_slideController.value + delta).clamp(0.0, 1.0);
-                    if ((notification.scrollDelta ?? 0) < -12) {
-                      _slideDown();
-                    }
-                    return true;
-                  }
-
-                  if (notification is ScrollEndNotification) {
-                    if (_slideController.value < 0.99) {
-                      final velocity =
-                          notification.dragDetails?.primaryVelocity ?? 0.0;
-                      if (velocity > 200 || _slideController.value < 0.72) {
-                        _slideDown();
-                      } else {
-                        _slideUp();
-                      }
-                      return true;
-                    }
-                  }
-                  return false;
-                },
-                child: CustomScrollView(
-                  controller: _postsScrollController,
-                  physics: _isScrolledUp
-                      ? const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics())
-                      : const NeverScrollableScrollPhysics(),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.only(
-                        top: 4,
-                        bottom: MediaQuery.paddingOf(context).bottom + 24,
-                      ),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 2,
-                          crossAxisSpacing: 2,
-                          childAspectRatio: 0.605,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final items = _displayedItems;
-                            if (index >= items.length) return null;
-                            return _buildMediaGridTile(items[index], handle);
-                          },
-                          childCount: _displayedItems.length,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReferenceTopBar({
-    required double safeTop,
-    required String displayName,
-    required String handle,
-  }) {
-    return Padding(
-      padding: EdgeInsets.only(
-        top: safeTop,
-        left: 16,
-        right: 12,
-        bottom: 4,
-      ),
-      child: SizedBox(
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Center: Creator Handle (@redge)
-            Center(
-              child: Text(
-                handle,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18.5,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Roboto',
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ),
-
-            // Right: 3 Dots Menu (···) and Close Button (✕)
-            Positioned(
-              right: 0,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TapBounce(
-                    onTap: () =>
-                        _showCreatorMoreMenu(context, displayName, handle),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.more_horiz_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TapBounce(
-                    onTap: _slideDown,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.close_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── 3-Column Media Grid Tile ─────────────────────────────────────────────
-
-  Widget _buildMediaGridTile(CreatorMediaItem item, String handle) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _openPostViewer(context, item),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Base image asset
-          Image.asset(
-            item.asset,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(
-              color: const Color(0xFF1B1A28),
-              child: const Center(
-                child: Icon(Icons.broken_image_rounded, color: Colors.white38),
-              ),
-            ),
-          ),
-
-          // Video indicator badge
-          if (item.type == CreatorMediaType.video) ...[
-            Positioned(
-              top: 8,
-              left: 8,
-              child: Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    width: 1.3,
-                  ),
-                  color: Colors.black.withValues(alpha: 0.35),
-                ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
-                  color: Colors.white,
-                  size: 15,
-                ),
-              ),
-            ),
-            if (item.duration != null)
-              Positioned(
-                bottom: 6,
-                right: 6,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.70),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      width: 0.6,
-                    ),
-                  ),
-                  child: Text(
-                    item.duration!,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Roboto',
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-              ),
-          ],
         ],
       ),
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
-
-  Widget _buildCoverImage(String? avatarAsset, String? assetFallback) {
-    final asset = (avatarAsset != null && avatarAsset.isNotEmpty)
-        ? avatarAsset
-        : ((assetFallback != null && assetFallback.isNotEmpty)
-            ? assetFallback
-            : 'assets/images/live/live_host_01.jpg');
-
-    if (asset.startsWith('assets/')) {
-      return Image.asset(
-        asset,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/koala_profile_cover.jpg',
-          fit: BoxFit.cover,
-        ),
-      );
+  void _openMediaItem(
+    BuildContext context,
+    CreatorMediaItem item,
+    String displayName,
+    bool isFollowing,
+  ) {
+    if (item.isExclusive && !_unlockedPosts.contains(item.id.hashCode)) {
+      _handleUnlockMedia(item);
+      return;
     }
-    if (asset.startsWith('/') || asset.contains(r':\')) {
-      return Image.file(
-        File(asset),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/koala_profile_cover.jpg',
-          fit: BoxFit.cover,
-        ),
-      );
-    }
-    return Image.asset(
-      'assets/images/koala_profile_cover.jpg',
-      fit: BoxFit.cover,
-    );
-  }
 
-
-  void _openPostViewer(BuildContext context, CreatorMediaItem item) {
-    final hostKey = widget.room.hostId.isNotEmpty
-        ? widget.room.hostId
-        : (widget.room.id.isNotEmpty ? widget.room.id : 'host');
-    final followingMap = ref.read(followingMapProvider);
-    final isFollowing =
-        followingMap[hostKey] ?? _localFollowing ?? widget.isFollowing;
-
-    final displayName = widget.room.hostName.trim().isNotEmpty
-        ? widget.room.hostName.trim()
-        : 'REDGE';
-    final avatar = widget.room.hostAvatarFileId.isNotEmpty
-        ? widget.room.hostAvatarFileId
-        : (widget.room.avatarAsset ??
-            widget.room.assetFallback ??
-            'assets/images/live/live_host_01.jpg');
+    final rawAvatar = widget.room.avatarAsset;
+    final rawFallback = widget.room.assetFallback;
+    final String avatar = (rawAvatar != null && rawAvatar.isNotEmpty)
+        ? rawAvatar
+        : ((rawFallback != null && rawFallback.isNotEmpty)
+            ? rawFallback
+            : 'assets/images/admin_1.png');
 
     final feedPost = FeedPost(
       id: item.id,
@@ -1318,10 +396,941 @@ class _LiveCreatorProfileSheetState
     );
   }
 
-  // ─── 3 Dots Menu: Creator Options ────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    final hostKey = widget.room.hostId.isNotEmpty
+        ? widget.room.hostId
+        : (widget.room.id.isNotEmpty ? widget.room.id : 'host');
+    final followingMap = ref.watch(followingMapProvider);
+    final isFollowing =
+        followingMap[hostKey] ?? _localFollowing ?? widget.isFollowing;
 
-  void _showCreatorMoreMenu(
-      BuildContext context, String displayName, String handle) {
+    final displayName = widget.room.hostName.trim().isNotEmpty
+        ? widget.room.hostName.trim()
+        : 'Jenni';
+    final handle = widget.room.hostName.trim().isNotEmpty
+        ? (widget.room.hostName.toLowerCase().contains('jenni')
+            ? '@Jenni-26'
+            : '@${displayName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}')
+        : '@Jenni-26';
+
+    return SizedBox(
+      height: MediaQuery.of(context).size.height,
+      child: Stack(
+        children: [
+          // Top bar in collapsed state (Reference Image 1: ← Tap to Join ➦ ⋮)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedBuilder(
+              animation: _sheetController,
+              builder: (context, _) {
+                final currentSize =
+                    _sheetController.isAttached ? _sheetController.size : 0.46;
+                final expandProgress =
+                    ((currentSize - 0.46) / (1.0 - 0.46)).clamp(0.0, 1.0);
+                final collapsedOpacity =
+                    (1.0 - (expandProgress * 2.5)).clamp(0.0, 1.0);
+
+                if (collapsedOpacity <= 0) return const SizedBox.shrink();
+
+                final mediaQuery = MediaQuery.of(context);
+                final statusBarHeight = widget.topPadding ??
+                    (mediaQuery.viewPadding.top > 0
+                        ? mediaQuery.viewPadding.top
+                        : mediaQuery.padding.top);
+                final safeTop = (statusBarHeight > 0 ? statusBarHeight : 24.0) + 8.0;
+
+                return Opacity(
+                  opacity: collapsedOpacity,
+                  child: Container(
+                    padding: EdgeInsets.only(
+                      top: safeTop,
+                      left: 8,
+                      right: 8,
+                      bottom: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.65),
+                          Colors.black.withValues(alpha: 0.25),
+                          Colors.transparent,
+                        ],
+                        stops: const [0.0, 0.70, 1.0],
+                      ),
+                    ),
+                    child: SizedBox(
+                      height: 48,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Left: Back button to close popup
+                          Positioned(
+                            left: 4,
+                            child: TapBounce(
+                              onTap: () {
+                                if (widget.onClose != null) {
+                                  widget.onClose!();
+                                } else {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                  size: 26,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black,
+                                      blurRadius: 10,
+                                      offset: Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Center: Tap to Join
+                          Center(
+                            child: TapBounce(
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Requesting to join live...'),
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
+                                child: const Text(
+                                  'Tap to Join',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'Roboto',
+                                    letterSpacing: 0.3,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black,
+                                        blurRadius: 10,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Right: Share (➦) and More (⋮)
+                          Positioned(
+                            right: 4,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TapBounce(
+                                  onTap: _handleShare,
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    child: Transform.flip(
+                                      flipX: true,
+                                      child: const Icon(
+                                        Icons.reply_rounded,
+                                        color: Colors.white,
+                                        size: 26,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black,
+                                            blurRadius: 10,
+                                            offset: Offset(0, 1),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                TapBounce(
+                                  onTap: () => _showCreatorMoreMenu(
+                                      context, displayName, handle),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.more_vert_rounded,
+                                      color: Colors.white,
+                                      size: 26,
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.black,
+                                          blurRadius: 10,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // Draggable Bottom Sheet containing profile and expanded posts
+          Positioned.fill(
+            child: DraggableScrollableSheet(
+              controller: _sheetController,
+              initialChildSize: 0.46,
+              minChildSize: 0.32,
+              maxChildSize: 1.0,
+              snap: true,
+              snapSizes: const [0.46, 1.0],
+              builder: (context, scrollController) {
+                return AnimatedBuilder(
+                  animation: _sheetController,
+                  builder: (context, child) {
+                    final currentSize =
+                        _sheetController.isAttached ? _sheetController.size : 0.46;
+                    // 0.0 at collapsed (0.46), 1.0 at expanded (1.0)
+                    final expandProgress =
+                        ((currentSize - 0.46) / (1.0 - 0.46)).clamp(0.0, 1.0);
+
+                    return ClipRRect(
+                      borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28 * (1.0 - expandProgress))),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Color.lerp(
+                            Colors.transparent,
+                            Colors.black,
+                            expandProgress,
+                          ),
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(28 * (1.0 - expandProgress))),
+                        ),
+                        child: Stack(
+                          children: [
+                            // Scrollable content area
+                            CustomScrollView(
+                              controller: scrollController,
+                              physics: const ClampingScrollPhysics(),
+                              slivers: [
+                                SliverToBoxAdapter(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Top chevron / drag indicator (only in collapsed state)
+                                      if (expandProgress < 0.4)
+                                        GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: _expandSheet,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                                top: 10, bottom: 4),
+                                            child: Center(
+                                              child: _buildSwipeUpChevrons(),
+                                            ),
+                                          ),
+                                        ),
+
+                                      // Expanded Header (@Jenni-26 ··· ✕)
+                                      if (expandProgress > 0.2)
+                                        Opacity(
+                                          opacity: ((expandProgress - 0.2) / 0.8)
+                                              .clamp(0.0, 1.0),
+                                          child: _buildReferenceTopBar(
+                                            displayName: displayName,
+                                            handle: handle,
+                                          ),
+                                        ),
+
+                                      // Collapsed Profile Content - only in collapsed state
+                                      if (expandProgress < 0.7)
+                                        Opacity(
+                                          opacity: (1.0 - (expandProgress / 0.7))
+                                              .clamp(0.0, 1.0),
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.translucent,
+                                            onVerticalDragEnd: (details) {
+                                              if (details.primaryVelocity !=
+                                                      null &&
+                                                  details.primaryVelocity! <
+                                                      -100) {
+                                                _expandSheet();
+                                              }
+                                            },
+                                            child: _buildCollapsedContent(
+                                              displayName: displayName,
+                                              handle: handle,
+                                              isFollowing: isFollowing,
+                                            ),
+                                          ),
+                                        ),
+
+                                      // Tabs (All | Videos | Exclusive)
+                                      if (expandProgress > 0.2)
+                                        Opacity(
+                                          opacity: ((expandProgress - 0.2) / 0.8)
+                                              .clamp(0.0, 1.0),
+                                          child: _buildReferenceTabsRow(),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+
+                                // 3-Column Grid of Media
+                                if (expandProgress > 0.2)
+                                  SliverPadding(
+                                    padding: EdgeInsets.only(
+                                      top: 4,
+                                      bottom: MediaQuery.of(context).padding.bottom + 24,
+                                    ),
+                                    sliver: SliverGrid(
+                                      gridDelegate:
+                                          const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 3,
+                                        mainAxisSpacing: 2,
+                                        crossAxisSpacing: 2,
+                                        childAspectRatio: 0.605,
+                                      ),
+                                      delegate: SliverChildBuilderDelegate(
+                                        (context, index) {
+                                          final items = _displayedItems;
+                                          if (index >= items.length) return null;
+                                          return _buildMediaGridTile(
+                                            items[index],
+                                            handle,
+                                            displayName,
+                                            isFollowing,
+                                          );
+                                        },
+                                        childCount: _displayedItems.length,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+
+                            // Fixed Bottom Action Bar (Message Me + Rose button - visible only in collapsed state)
+                            if (expandProgress < 0.25)
+                              Positioned(
+                                left: 16,
+                                right: 16,
+                                bottom:
+                                    MediaQuery.of(context).padding.bottom + 12,
+                                child: Opacity(
+                                  opacity: (1.0 - (expandProgress * 4)).clamp(0.0, 1.0),
+                                  child: _buildBottomActionBar(),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Swipe Up Chevron Indicator ──────────────────────────────────────────
+
+  Widget _buildSwipeUpChevrons() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.keyboard_arrow_up_rounded,
+          color: Colors.white.withValues(alpha: 0.95),
+          size: 26,
+        ),
+        Transform.translate(
+          offset: const Offset(0, -12),
+          child: Icon(
+            Icons.keyboard_arrow_up_rounded,
+            color: Colors.white.withValues(alpha: 0.65),
+            size: 26,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ─── Collapsed Profile Content (Reference Image 1) ───────────────────────
+
+  Widget _buildCollapsedContent({
+    required String displayName,
+    required String handle,
+    required bool isFollowing,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Row with handle, display name, verified badge, and + Follow button
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Handle
+                    Text(
+                      handle,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Roboto',
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+
+                    // Display name + Pink verified burst checkmark
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '🎀 $displayName 🎸',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Roboto',
+                              letterSpacing: 0.3,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFA22CC),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+
+                    // Blue pill badge: ★ Tango Artist
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E88E5),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.star_rounded, color: Colors.white, size: 13),
+                          SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'Tango Artist',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Roboto',
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Follow / Star Button
+              TapBounce(
+                onTap: () {
+                  if (isFollowing) {
+                    Navigator.of(context).pop();
+                    widget.onOpenBecomeAFan?.call();
+                  } else {
+                    _toggleFollow(isFollowing);
+                  }
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: 38,
+                  width: isFollowing ? 38 : 110,
+                  alignment: Alignment.center,
+                  padding: isFollowing
+                      ? EdgeInsets.zero
+                      : const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(19),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFA22CC).withValues(alpha: 0.45),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: isFollowing
+                        ? const Icon(
+                            Icons.star_rounded,
+                            key: ValueKey('star'),
+                            color: Colors.white,
+                            size: 24,
+                          )
+                        : const SingleChildScrollView(
+                            key: ValueKey('follow'),
+                            scrollDirection: Axis.horizontal,
+                            physics: NeverScrollableScrollPhysics(),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Follow',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14.5,
+                                    fontFamily: 'Roboto',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Location
+          Text(
+            'Philippines',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Bio / Description
+          Text(
+            '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.95),
+              fontSize: 13.5,
+              height: 1.45,
+              fontWeight: FontWeight.w400,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 4 Stats row: Earned, Lives, Followers, Fans
+          Row(
+            children: [
+              Expanded(child: _buildStatColumn('Earned', '💎 4.92M')),
+              Expanded(child: _buildStatColumn('Lives', '1,905')),
+              Expanded(child: _buildStatColumn('Followers', isFollowing ? '14.52K' : '14.51K')),
+              Expanded(child: _buildStatColumn('Fans', '2')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatColumn(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.62),
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Roboto',
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'Roboto',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ─── Uploaded Reference Expanded Top Bar (@Jenni-26 ··· ✕) ─────────────────
+
+  Widget _buildReferenceTopBar({
+    required String displayName,
+    required String handle,
+  }) {
+    final mediaQuery = MediaQuery.of(context);
+    final statusBarHeight = widget.topPadding ??
+        (mediaQuery.viewPadding.top > 0
+            ? mediaQuery.viewPadding.top
+            : mediaQuery.padding.top);
+    final safeTop = statusBarHeight > 0 ? statusBarHeight : 24.0;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        top: safeTop,
+        left: 16,
+        right: 12,
+        bottom: 4,
+      ),
+      child: SizedBox(
+        height: 48,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Center: Creator Handle (@Jenni-26)
+            Center(
+              child: Text(
+                handle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Roboto',
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+
+            // Right: 3 Dots Menu (···) and Close Button (✕)
+            Positioned(
+              right: 0,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TapBounce(
+                    onTap: () => _showCreatorMoreMenu(context, displayName, handle),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.more_horiz_rounded,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TapBounce(
+                    onTap: () {
+                      if (_sheetController.isAttached &&
+                          _sheetController.size > 0.5) {
+                        _collapseSheet();
+                      } else if (widget.onClose != null) {
+                        widget.onClose!();
+                      } else {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Uploaded Reference Tabs Row (All | Videos | Exclusive) ───────────────
+
+  Widget _buildReferenceTabsRow() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildReferenceTab(
+              index: 0,
+              icon: Icons.grid_view_rounded,
+              label: 'All',
+            ),
+          ),
+          Expanded(
+            child: _buildReferenceTab(
+              index: 1,
+              icon: Icons.play_circle_outline_rounded,
+              label: 'Videos',
+            ),
+          ),
+          Expanded(
+            child: _buildReferenceTab(
+              index: 2,
+              icon: Icons.lock_outline_rounded,
+              label: 'Exclusive',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReferenceTab({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    final isSelected = _selectedTabIndex == index;
+    const activeColor = Color(0xFFFA22CC);
+    final inactiveColor = Colors.white.withValues(alpha: 0.85);
+    final color = isSelected ? activeColor : inactiveColor;
+
+    return TapBounce(
+      onTap: () {
+        setState(() {
+          _selectedTabIndex = index;
+        });
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: 22,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontFamily: 'Roboto',
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Uploaded Reference 3-Column Media Grid Tile ──────────────────────────
+
+  Widget _buildMediaGridTile(
+    CreatorMediaItem item,
+    String handle,
+    String displayName,
+    bool isFollowing,
+  ) {
+    final isUnlocked = !item.isExclusive || _unlockedPosts.contains(item.id.hashCode);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (item.isExclusive && !isUnlocked) {
+          _handleUnlockMedia(item);
+        } else {
+          _openMediaItem(context, item, displayName, isFollowing);
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Base image asset
+          Image.asset(
+            item.asset,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(
+              color: const Color(0xFF1B1A28),
+              child: const Center(
+                child: Icon(Icons.broken_image_rounded, color: Colors.white38),
+              ),
+            ),
+          ),
+
+          // For video items
+          if (item.type == CreatorMediaType.video) ...[
+            Positioned(
+              top: 8,
+              left: 8,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.4),
+                  color: Colors.black.withValues(alpha: 0.25),
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 15,
+                ),
+              ),
+            ),
+            if (item.duration != null)
+              Positioned(
+                bottom: 6,
+                right: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    item.duration!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+          ],
+
+          // Exclusive Locked Overlay
+          if (item.isExclusive && !isUnlocked)
+            ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.lock_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFA22CC),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('🪙', style: TextStyle(fontSize: 10)),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${item.price}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ─── 3 Dots Menu: Creator Options ─────────────────────────────────────────
+
+  void _showCreatorMoreMenu(BuildContext context, String displayName, String handle) {
     const dangerColor = Color(0xFFFF4D4F);
 
     showModalBottomSheet(
@@ -1355,6 +1364,7 @@ class _LiveCreatorProfileSheetState
 
               const SizedBox(height: 16),
 
+              // Thin divider separating header from menus
               Divider(
                 color: Colors.white.withValues(alpha: 0.12),
                 height: 1,
@@ -1374,8 +1384,7 @@ class _LiveCreatorProfileSheetState
                 textColor: Colors.white,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _showMakeAdminConfirmationSheet(
-                      context, displayName, handle);
+                  _showMakeAdminConfirmationSheet(context, displayName, handle);
                 },
               ),
 
@@ -1407,8 +1416,7 @@ class _LiveCreatorProfileSheetState
                   Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content:
-                          Text('$displayName has been muted in this room.'),
+                      content: Text('$displayName has been muted in this room.'),
                       behavior: SnackBarBehavior.floating,
                       backgroundColor: const Color(0xFF161524),
                     ),
@@ -1429,8 +1437,7 @@ class _LiveCreatorProfileSheetState
                   Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                          '$displayName was kicked out of this live stream.'),
+                      content: Text('$displayName was kicked out of this live stream.'),
                       behavior: SnackBarBehavior.floating,
                       backgroundColor: dangerColor,
                     ),
@@ -1496,6 +1503,8 @@ class _LiveCreatorProfileSheetState
       ),
     );
   }
+
+  // ─── Make Admin Confirmation Bottom Sheet ─────────────────────────────────
 
   void _showMakeAdminConfirmationSheet(
     BuildContext context,
@@ -1666,6 +1675,8 @@ class _LiveCreatorProfileSheetState
     );
   }
 
+  // ─── Block Confirmation Bottom Sheet ──────────────────────────────────────
+
   void _showBlockConfirmationSheet(
     BuildContext context,
     String displayName,
@@ -1688,6 +1699,7 @@ class _LiveCreatorProfileSheetState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Top drag handle
               Center(
                 child: Container(
                   width: 38,
@@ -1699,6 +1711,8 @@ class _LiveCreatorProfileSheetState
                 ),
               ),
               const SizedBox(height: 18),
+
+              // Title: Block <displayName>
               Text(
                 'Block $displayName',
                 style: const TextStyle(
@@ -1712,6 +1726,8 @@ class _LiveCreatorProfileSheetState
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 10),
+
+              // Subtitle
               Text(
                 "Blocked user won't be able to message you, find your profile or see your content.",
                 style: TextStyle(
@@ -1723,21 +1739,29 @@ class _LiveCreatorProfileSheetState
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 26),
+
+              // Bullet 1
               _buildBlockBullet(
                 icon: Icons.block_rounded,
                 text: "You can no longer access blocked user's content.",
               ),
               const SizedBox(height: 16),
+
+              // Bullet 2
               _buildBlockBullet(
                 icon: Icons.settings_outlined,
                 text: 'You can unblock user at any time.',
               ),
               const SizedBox(height: 16),
+
+              // Bullet 3
               _buildBlockBullet(
                 icon: Icons.person_add_disabled_outlined,
                 text: 'All new or future accounts by user will be blocked.',
               ),
               const SizedBox(height: 32),
+
+              // Pink gradient Block button
               TapBounce(
                 onTap: () {
                   ref.read(blockedUsersProvider.notifier).blockUser(
@@ -1790,6 +1814,8 @@ class _LiveCreatorProfileSheetState
                 ),
               ),
               const SizedBox(height: 12),
+
+              // Dark Cancel button
               TapBounce(
                 onTap: () => Navigator.of(ctx).pop(),
                 child: Container(
@@ -1843,6 +1869,8 @@ class _LiveCreatorProfileSheetState
     );
   }
 
+  // ─── Report Bottom Sheet ──────────────────────────────────────────────────
+
   void _showReportSheet(BuildContext context, String targetName) {
     showModalBottomSheet(
       context: context,
@@ -1858,6 +1886,7 @@ class _LiveCreatorProfileSheetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Top drag handle
               Center(
                 child: Container(
                   width: 38,
@@ -1869,6 +1898,8 @@ class _LiveCreatorProfileSheetState
                 ),
               ),
               const SizedBox(height: 20),
+
+              // Title: What would you like to report?
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
@@ -1882,6 +1913,7 @@ class _LiveCreatorProfileSheetState
                 ),
               ),
               const SizedBox(height: 14),
+
               _buildReportOption(ctx, 'Avatar'),
               _buildReportOption(ctx, 'Username'),
               _buildReportOption(ctx, 'Profile description'),
@@ -1923,46 +1955,105 @@ class _LiveCreatorProfileSheetState
       ),
     );
   }
-}
 
-// ─── Profile Layout Delegate ────────────────────────────────────────────────
+  // ─── Pinned Bottom Action Bar (Message Me + Rose) ─────────────────────────
 
-enum _ProfileSlot { overview, posts }
+  Widget _buildBottomActionBar() {
+    return Row(
+      children: [
+        // Left: Message Me Pill Button (borderless and glassy touch)
+        Expanded(
+          child: TapBounce(
+            onTap: widget.onOpenMessage,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.22),
+                        Colors.white.withValues(alpha: 0.10),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.22),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: const [
+                      LiveCommentIcon(
+                        size: 20,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Message Me',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
 
-class _ProfileLayoutDelegate extends MultiChildLayoutDelegate {
-  final double progress;
-
-  _ProfileLayoutDelegate({required this.progress});
-
-  @override
-  void performLayout(Size size) {
-    if (!hasChild(_ProfileSlot.overview) || !hasChild(_ProfileSlot.posts)) return;
-
-    // 1. Layout Section 1 Overview
-    final Size overviewSize = layoutChild(
-      _ProfileSlot.overview,
-      BoxConstraints.loose(size),
+        // Right: Rose Circular Button (borderless and glassy touch)
+        TapBounce(
+          onTap: widget.onSendRose,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.22),
+                      Colors.white.withValues(alpha: 0.10),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.22),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Text(
+                    '🌹',
+                    style: TextStyle(fontSize: 24),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
-    positionChild(_ProfileSlot.overview, Offset.zero);
-
-    final restingTop = overviewSize.height;
-
-    // 2. Interpolate current top position of Section 2
-    final currentTop = lerpDouble(restingTop, 0.0, progress)!;
-
-    // 3. Layout Section 2 Posts & Moments with fixed size so children don't relayout on each frame
-    layoutChild(
-      _ProfileSlot.posts,
-      BoxConstraints.tightFor(
-        width: size.width,
-        height: size.height,
-      ),
-    );
-    positionChild(_ProfileSlot.posts, Offset(0, currentTop));
-  }
-
-  @override
-  bool shouldRelayout(covariant _ProfileLayoutDelegate oldDelegate) {
-    return oldDelegate.progress != progress;
   }
 }

@@ -147,7 +147,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
 
     // Top bar elements (collapsed state)
-    expect(find.text('Tap to Join'), findsNothing);
+    expect(find.text('Tap to Join'), findsOneWidget);
     expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 
@@ -178,11 +178,11 @@ void main() {
     await tester.pump();
     expect(roseTapped, isTrue);
 
-    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsNothing);
+    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsWidgets);
 
     // ─── Phase 2: Swipe Up to Expand (Second Pop: Uploaded Reference) ───────
-    // Swipe up on the posts/tabs section to expand
-    await tester.drag(find.text('All'), const Offset(0, -300));
+    // Tap swipe up chevron to expand DraggableScrollableSheet
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_up_rounded).first);
     await tester.pumpAndSettle();
 
     // Check expanded items:
@@ -204,17 +204,14 @@ void main() {
     await tester.tap(find.text('Videos'));
     await tester.pumpAndSettle();
     expect(find.text('Videos'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
     await tester.tap(find.text('Exclusive'));
     await tester.pumpAndSettle();
     expect(find.text('Exclusive'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     expect(find.text('All'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
     // ─── Phase 3: Verify 3-Dots Menu (Reference Image) ──────────────────────
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
@@ -275,7 +272,7 @@ void main() {
 
       // Verify top header elements are visible and properly laid out
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-      expect(find.text('Tap to Join'), findsNothing);
+      expect(find.text('Tap to Join'), findsOneWidget);
       expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
       expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 
@@ -336,8 +333,8 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Swipe up so media grid is visible
-    await tester.drag(find.text('🎀 REDGE 🎸'), const Offset(0, -400));
+    // Expand sheet so media grid is visible
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_up_rounded).first);
     await tester.pumpAndSettle();
 
     // Tap first media item
