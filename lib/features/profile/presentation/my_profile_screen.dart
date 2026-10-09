@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -443,7 +444,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                     ),
                     child: Row(
                       children: [
-                        Icon(LucideIcons.gift, color: vox.ink, size: 24),
+                        Icon(CupertinoIcons.gift_fill, color: vox.ink, size: 24),
                         const SizedBox(width: 16),
                         Text(
                           'Gifts Collection',

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -88,7 +89,7 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
                   ),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(LucideIcons.gift, color: Colors.white, size: 28),
+                child: const Icon(CupertinoIcons.gift_fill, color: Colors.white, size: 28),
               ),
               const SizedBox(height: 14),
               Text(
@@ -272,7 +273,7 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
                       ),
                     ),
                     _actionRow(
-                      icon: LucideIcons.gift,
+                      icon: CupertinoIcons.gift_fill,
                       title: 'Premium Message',
                       onTap: _showPremiumMessageInfo,
                     ),

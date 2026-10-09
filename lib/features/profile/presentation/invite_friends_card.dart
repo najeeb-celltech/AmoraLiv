@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -52,7 +53,7 @@ class InviteFriendsCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.gift, size: 18, color: AppColors.brandIndigo),
+              Icon(CupertinoIcons.gift_fill, size: 18, color: AppColors.brandIndigo),
               SizedBox(width: 10),
               Expanded(
                 child: Column(

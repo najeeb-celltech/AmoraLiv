@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:appwrite/appwrite.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/appwrite/appwrite_service.dart';
@@ -983,13 +983,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                           emoji,
                           fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => const Icon(
-                            Iconsax.gift,
+                            CupertinoIcons.gift_fill,
                             color: Colors.amber,
                             size: 32,
                           ),
                         )
                       : const Icon(
-                          Iconsax.gift,
+                          CupertinoIcons.gift_fill,
                           color: Colors.amber,
                           size: 32,
                         ),
@@ -1408,7 +1408,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                   if (!_isRecording)
                     IconButton(
                       icon: Icon(
-                        LucideIcons.gift,
+                        CupertinoIcons.gift_fill,
                         color: isDark ? vox.ink : const Color(0xFF1E1E1E),
                         size: 22,
                       ),
@@ -2014,13 +2014,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                         height: 100,
                         fit: BoxFit.contain,
                         errorBuilder: (c, e, s) => const Icon(
-                          Iconsax.gift,
+                          CupertinoIcons.gift_fill,
                           color: Colors.amber,
                           size: 70,
                         ),
                       )
                     else
-                      const Icon(Iconsax.gift, color: Colors.amber, size: 70),
+                      const Icon(CupertinoIcons.gift_fill, color: Colors.amber, size: 70),
                     const SizedBox(height: 10),
                     Text(
                       '${burst.from} sent ${burst.name}',

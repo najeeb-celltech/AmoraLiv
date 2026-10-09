@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -359,7 +360,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         return LucideIcons.shieldCheck;
       case 'referral_bonus':
       case 'referral_joined':
-        return LucideIcons.gift;
+        return CupertinoIcons.gift_fill;
       case 'referral_welcome':
         return LucideIcons.wallet;
       case 'live_invite':

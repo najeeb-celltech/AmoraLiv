@@ -1,5 +1,6 @@
 import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
@@ -313,7 +314,7 @@ class AccountSettingsScreen extends ConsumerWidget {
           ),
           _buildNewItem(
             context: context,
-            icon: Icons.card_giftcard,
+            icon: CupertinoIcons.gift_fill,
             title: 'Top Gifters',
             onTap: () {
               Navigator.of(context).push(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:amoraliv/core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
@@ -617,7 +618,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   prefixIcon: Padding(
                                     padding: EdgeInsets.only(right: 12),
                                     child: Icon(
-                                      Icons.card_giftcard_rounded,
+                                      CupertinoIcons.gift_fill,
                                       color: Color(0xFFA0A0A0),
                                       size: 20,
                                     ),

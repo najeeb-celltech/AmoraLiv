@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
@@ -68,7 +69,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
                 children: [
                   // Gift Icon
                   Icon(
-                    Icons.card_giftcard_rounded,
+                    CupertinoIcons.gift_fill,
                     size: 100,
                     color: Color(0xFFD1D5DB),
                   ),

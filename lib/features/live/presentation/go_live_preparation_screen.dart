@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -807,7 +808,7 @@ class _SettingsModalState extends State<_SettingsModal> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildBottomButton(Icons.mic_none),
-                  _buildBottomButton(Icons.card_giftcard),
+                  _buildBottomButton(CupertinoIcons.gift_fill),
                   _buildBottomButton(Icons.videocam_outlined),
                   _buildBottomButton(Icons.flip),
                   _buildBottomButton(Icons.cameraswitch_outlined),
@@ -1318,7 +1319,7 @@ class _SelectEntryGiftModal extends StatelessWidget {
                                 ),
                               ),
                               errorWidget: (ctx, url, err) => const Icon(
-                                Icons.card_giftcard,
+                                CupertinoIcons.gift_fill,
                                 color: Color(0xFFFA22CC),
                                 size: 36,
                               ),

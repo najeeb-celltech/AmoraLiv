@@ -466,3 +466,31 @@ class AmoraLivLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AmoraLivPageShimmer();
 }
+
+/// Standard application-wide Comment & Live Chat icon matching design specs.
+class LiveCommentIcon extends StatelessWidget {
+  final double size;
+  final Color? color;
+  final List<Shadow>? shadows;
+
+  const LiveCommentIcon({
+    super.key,
+    this.size = 24,
+    this.color,
+    this.shadows,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.flip(
+      flipX: true,
+      child: Icon(
+        LucideIcons.messageCircleMore,
+        size: size,
+        color: color,
+        shadows: shadows,
+      ),
+    );
+  }
+}
+

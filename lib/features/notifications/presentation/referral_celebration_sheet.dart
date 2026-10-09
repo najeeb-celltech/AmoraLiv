@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -149,7 +150,7 @@ class _ReferralCelebrationSheet extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: Icon(
-                        _isReferrer ? LucideIcons.gift : LucideIcons.wallet,
+                        _isReferrer ? CupertinoIcons.gift_fill : LucideIcons.wallet,
                         color: Colors.white,
                         size: 30,
                       ),

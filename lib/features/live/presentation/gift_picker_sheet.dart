@@ -1,5 +1,5 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tap_bounce.dart';
@@ -83,7 +83,7 @@ class GiftPickerPanel extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Icon(Iconsax.gift, color: AppColors.brandPrimary),
+                      Icon(CupertinoIcons.gift_fill, color: AppColors.brandPrimary),
                       const SizedBox(width: 8),
                       Text(
                         'Send a gift',
@@ -198,10 +198,10 @@ class GiftPickerPanel extends StatelessWidget {
                                       height: 38,
                                       fit: BoxFit.contain,
                                       errorBuilder: (c, e, s) =>
-                                          Icon(Iconsax.gift, size: 28, color: color),
+                                          Icon(CupertinoIcons.gift_fill, size: 28, color: color),
                                     )
                                   else
-                                    Icon(Iconsax.gift, size: 28, color: color),
+                                    Icon(CupertinoIcons.gift_fill, size: 28, color: color),
                                   const SizedBox(height: 4),
                                   Text(
                                     g.name,

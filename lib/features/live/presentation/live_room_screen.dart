@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:appwrite/appwrite.dart' hide Permission;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -2818,7 +2819,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                         color: Colors.transparent,
                         child: const Center(
                           child: Icon(
-                            Icons.card_giftcard,
+                            CupertinoIcons.gift_fill,
                             color: Colors.white,
                             size: 26,
                           ),
@@ -2848,7 +2849,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
               height: 36,
               fit: BoxFit.contain,
               errorBuilder: (c, e, s) => const Icon(
-                Icons.card_giftcard,
+                CupertinoIcons.gift_fill,
                 size: 28,
                 color: Colors.amber,
               ),
@@ -3027,10 +3028,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       width: 100,
                       height: 100,
                       fit: BoxFit.contain,
-                      errorBuilder: (c, e, s) => const Icon(Iconsax.gift, color: Colors.amber, size: 70),
+                      errorBuilder: (c, e, s) => const Icon(CupertinoIcons.gift_fill, color: Colors.amber, size: 70),
                     )
                   else
-                    const Icon(Iconsax.gift, color: Colors.amber, size: 70),
+                    const Icon(CupertinoIcons.gift_fill, color: Colors.amber, size: 70),
                   const SizedBox(height: 10),
                   Text(
                     '${burst.from} sent ${burst.name}',
