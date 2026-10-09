@@ -147,7 +147,6 @@ void main() {
     expect(find.text('2'), findsOneWidget);
 
     // Top bar elements (collapsed state)
-    expect(find.text('Tap to Join'), findsOneWidget);
     expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 
@@ -272,7 +271,6 @@ void main() {
 
       // Verify top header elements are visible and properly laid out
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-      expect(find.text('Tap to Join'), findsOneWidget);
       expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
       expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 

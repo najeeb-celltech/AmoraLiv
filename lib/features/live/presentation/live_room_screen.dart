@@ -1254,16 +1254,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _following = next;
     });
 
-    if (next) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Following ${_room.hostName}!'),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-
     await ref.read(followingMapProvider.notifier).toggle(hostKey);
   }
 
@@ -1347,6 +1337,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           authId: commenterId,
           displayName: c.from,
           initialFollowing: isFollowing,
+          avatarUrl: (c.avatar != null && c.avatar!.isNotEmpty) ? c.avatar : null,
         ),
       ),
     );

@@ -107,7 +107,6 @@ class _LiveCreatorProfileSheetState
   }
 
   int _selectedTabIndex = 0; // 0: All, 1: Videos, 2: Exclusive
-  final Set<int> _unlockedPosts = {};
 
   final List<CreatorMediaItem> _mediaItems = const [
     CreatorMediaItem(
@@ -246,97 +245,12 @@ class _LiveCreatorProfileSheetState
     }
   }
 
-  void _handleUnlockMedia(CreatorMediaItem item) {
-    final key = item.id.hashCode;
-    if (_unlockedPosts.contains(key)) return;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1A2E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: const [
-            Text('🪙', style: TextStyle(fontSize: 22)),
-            SizedBox(width: 8),
-            Text(
-              'Unlock Exclusive Post',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Roboto',
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Unlock "${item.title}" for ${item.price} coins and enjoy full resolution media.',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.8),
-            fontSize: 14,
-            fontFamily: 'Roboto',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontFamily: 'Roboto',
-              ),
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                setState(() {
-                  _unlockedPosts.add(key);
-                });
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Unlocked for ${item.price} coins! Enjoy.'),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: const Color(0xFFFA22CC),
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _openMediaItem(
     BuildContext context,
     CreatorMediaItem item,
     String displayName,
     bool isFollowing,
   ) {
-    if (item.isExclusive && !_unlockedPosts.contains(item.id.hashCode)) {
-      _handleUnlockMedia(item);
-      return;
-    }
 
     final rawAvatar = widget.room.avatarAsset;
     final rawFallback = widget.room.assetFallback;
@@ -499,41 +413,6 @@ class _LiveCreatorProfileSheetState
                             ),
                           ),
 
-                          // Center: Tap to Join
-                          Center(
-                            child: TapBounce(
-                              onTap: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Requesting to join live...'),
-                                    behavior: SnackBarBehavior.floating,
-                                    duration: Duration(seconds: 1),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 8),
-                                child: const Text(
-                                  'Tap to Join',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16.5,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'Roboto',
-                                    letterSpacing: 0.3,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black,
-                                        blurRadius: 10,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
 
                           // Right: Share (➦) and More (⋮)
                           Positioned(
@@ -1143,7 +1022,7 @@ class _LiveCreatorProfileSheetState
           Expanded(
             child: _buildReferenceTab(
               index: 2,
-              icon: Icons.lock_outline_rounded,
+              icon: Icons.star_outline_rounded,
               label: 'Exclusive',
             ),
           ),
@@ -1201,16 +1080,10 @@ class _LiveCreatorProfileSheetState
     String displayName,
     bool isFollowing,
   ) {
-    final isUnlocked = !item.isExclusive || _unlockedPosts.contains(item.id.hashCode);
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        if (item.isExclusive && !isUnlocked) {
-          _handleUnlockMedia(item);
-        } else {
-          _openMediaItem(context, item, displayName, isFollowing);
-        }
+        _openMediaItem(context, item, displayName, isFollowing);
       },
       child: Stack(
         fit: StackFit.expand,
@@ -1269,60 +1142,6 @@ class _LiveCreatorProfileSheetState
                 ),
               ),
           ],
-
-          // Exclusive Locked Overlay
-          if (item.isExclusive && !isUnlocked)
-            ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.lock_rounded,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFA22CC),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text('🪙', style: TextStyle(fontSize: 10)),
-                              const SizedBox(width: 3),
-                              Text(
-                                '${item.price}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  fontFamily: 'Roboto',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -2015,40 +1834,16 @@ class _LiveCreatorProfileSheetState
         ),
         const SizedBox(width: 12),
 
-        // Right: Rose Circular Button (borderless and glassy touch)
+        // Right: Rose Button (placed freely without background)
         TapBounce(
           onTap: widget.onSendRose,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.22),
-                      Colors.white.withValues(alpha: 0.10),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Text(
-                    '🌹',
-                    style: TextStyle(fontSize: 24),
-                  ),
-                ),
+          child: const SizedBox(
+            width: 52,
+            height: 52,
+            child: Center(
+              child: Text(
+                '🌹',
+                style: TextStyle(fontSize: 28),
               ),
             ),
           ),

@@ -38,7 +38,7 @@ class PostGiftItem {
   });
 }
 
-const List<PostGiftItem> _kPostGifts = [
+const List<PostGiftItem> kPostGifts = [
   PostGiftItem(
     id: 'g_star',
     name: 'Star',
@@ -136,6 +136,8 @@ const List<PostGiftItem> _kPostGifts = [
     color: Color(0xFFFFD700),
   ),
 ];
+
+const List<PostGiftItem> _kPostGifts = kPostGifts;
 
 class _GiftBurstData {
   final String emoji;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:amoraliv/core/di/injector.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
 import 'package:amoraliv/features/social/presentation/profile_view_screen.dart';
@@ -76,6 +77,10 @@ void main() {
     sl.registerSingleton<SocialRepository>(_MockSocialRepository());
   });
 
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('Following in live room reflects as Following in creator profile', (tester) async {
     final mockRepo = _MockSocialRepository();
     final container = ProviderContainer(
@@ -106,12 +111,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify creator's profile displays "Following" button
-    expect(find.widgetWithText(InkWell, 'Following'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.check), findsOneWidget);
+    // Verify creator's profile displays "Unfollow" button
+    expect(find.widgetWithText(InkWell, 'Unfollow'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.userMinus), findsOneWidget);
 
-    // Now, if user clicks "Following" on the profile page to unfollow
-    await tester.tap(find.widgetWithText(InkWell, 'Following'));
+    // Now, if user clicks "Unfollow" on the profile page to unfollow
+    await tester.tap(find.widgetWithText(InkWell, 'Unfollow'));
     await tester.pumpAndSettle();
 
     // Verify it changed to "Follow"
@@ -122,8 +127,8 @@ void main() {
     await tester.tap(find.widgetWithText(InkWell, 'Follow'));
     await tester.pumpAndSettle();
 
-    // Verify it changed back to "Following"
-    expect(find.widgetWithText(InkWell, 'Following'), findsOneWidget);
+    // Verify it changed back to "Unfollow"
+    expect(find.widgetWithText(InkWell, 'Unfollow'), findsOneWidget);
     expect(container.read(followingMapProvider)[hostId], isTrue);
   });
 
@@ -159,12 +164,12 @@ void main() {
     await tester.tap(find.widgetWithText(InkWell, 'Follow'));
     await tester.pumpAndSettle();
 
-    // State is synchronized to "Following"
-    expect(find.widgetWithText(InkWell, 'Following'), findsOneWidget);
+    // State is synchronized to "Unfollow"
+    expect(find.widgetWithText(InkWell, 'Unfollow'), findsOneWidget);
     expect(container.read(followingMapProvider)[hostId], isTrue);
   });
 
-  test('FollowingMapNotifier toggle and check correctly sync state with repo', () async {
+  testWidgets('FollowingMapNotifier toggle and check correctly sync state with repo', (tester) async {
     final mockRepo = _MockSocialRepository();
     final container = ProviderContainer(
       overrides: [
