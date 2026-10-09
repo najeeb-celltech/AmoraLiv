@@ -86,17 +86,21 @@ void main() {
     expect(find.text('Posts'), findsOneWidget);
     expect(find.text('Fans'), findsOneWidget);
 
-    // Verify Follow Button, Message Button, Gift Button, and Become a Fan Button
+    // Verify Follow Button, Message Button, Gift Button
     expect(find.text('Follow'), findsOneWidget);
     expect(find.byIcon(LucideIcons.messageCircle), findsOneWidget);
     expect(find.byIcon(CupertinoIcons.gift_fill), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    // When unfollowed, the fan icon button is hidden
+    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
 
     // Tap Follow button and verify it changes to Unfollow button
     await tester.tap(find.text('Follow'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Unfollow'), findsOneWidget);
+    // When followed, the fan icon button smoothly appears
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
     // Verify unfollow button Container has no border
     final unfollowFinder = find.ancestor(
@@ -123,8 +127,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('🎉 Sent Star to Sophie!'), findsOneWidget);
 
-    // Test Become a Fan sheet opens on star icon tap
-    await tester.tap(find.byIcon(Icons.star_rounded));
+    // Test Become a Fan sheet opens on fan favorite icon tap
+    await tester.tap(find.byIcon(Icons.favorite_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(BecomeAFanSheet), findsOneWidget);
@@ -137,8 +141,11 @@ void main() {
     // Tap Unfollow button and verify it changes back to Follow
     await tester.tap(find.text('Unfollow'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Follow'), findsOneWidget);
+    // When unfollowed, the fan button is hidden again
+    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
 
     // Open top three dot menu
     await tester.tap(find.byIcon(Icons.more_vert));
@@ -157,8 +164,28 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Verify Section 2 TabBar
+    // Verify Section 2 Tabs: All, Videos, Exclusive exactly like creators profile sheet
     expect(find.text('All'), findsOneWidget);
+    expect(find.text('Videos'), findsOneWidget);
     expect(find.text('Exclusive'), findsOneWidget);
+
+    expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
+
+    // Tap Videos tab
+    await tester.tap(find.text('Videos'), warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Tap Exclusive tab
+    await tester.tap(find.text('Exclusive'), warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Tap All tab
+    await tester.tap(find.text('All'), warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
   });
 }

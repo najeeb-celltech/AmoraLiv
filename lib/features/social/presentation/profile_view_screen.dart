@@ -17,6 +17,7 @@ import '../../chat/data/chat_repository.dart';
 import '../../chat/presentation/chat_thread_screen.dart';
 import '../../live/data/live_repository.dart';
 import '../../live/presentation/become_a_fan_sheet.dart';
+import '../../live/presentation/live_creator_profile_sheet.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/managed_admins_provider.dart';
 import '../../profile/presentation/edit_profile_screen.dart';
@@ -44,14 +45,120 @@ class ProfileViewScreen extends ConsumerStatefulWidget {
 
 class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
     with TickerProviderStateMixin {
-  late TabController _tabController;
+  int _selectedTabIndex = 0; // 0: All, 1: Videos, 2: Exclusive
+
+  static const List<CreatorMediaItem> _creatorMediaItems = [
+    CreatorMediaItem(
+      id: 'm1',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_media_01.jpg',
+      title: 'Beach day sunshine 🌊',
+    ),
+    CreatorMediaItem(
+      id: 'm2',
+      type: CreatorMediaType.video,
+      asset: 'assets/images/live/creator_media_02.jpg',
+      duration: '2:15',
+      title: 'City skyline sunset 🌆',
+    ),
+    CreatorMediaItem(
+      id: 'm3',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_media_03.jpg',
+      title: 'Summer berries 🍓',
+    ),
+    CreatorMediaItem(
+      id: 'm4',
+      type: CreatorMediaType.video,
+      asset: 'assets/images/live/creator_media_04.jpg',
+      duration: '0:45',
+      title: 'Night breeze on the bay 🌙',
+    ),
+    CreatorMediaItem(
+      id: 'm5',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_media_05.jpg',
+      title: 'Dramatic cloudscapes ☁️',
+    ),
+    CreatorMediaItem(
+      id: 'm6',
+      type: CreatorMediaType.video,
+      asset: 'assets/images/live/creator_media_06.jpg',
+      duration: '3:30',
+      title: 'Misty peak mountain hike 🏔️',
+    ),
+    CreatorMediaItem(
+      id: 'm7',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_media_07.jpg',
+      title: 'Architecture & sunny palms 🌴',
+    ),
+    CreatorMediaItem(
+      id: 'm8',
+      type: CreatorMediaType.video,
+      asset: 'assets/images/live/creator_media_08.jpg',
+      duration: '1:20',
+      title: 'Golden hour field walk 🌾',
+    ),
+    CreatorMediaItem(
+      id: 'm9',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_media_09.jpg',
+      title: 'Nordic mountain volcanic slope ⛰️',
+    ),
+    CreatorMediaItem(
+      id: 'm10',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_exclusive_01.jpg',
+      title: 'Exclusive VIP Beach Shoot 💎',
+      isExclusive: true,
+      price: 899,
+    ),
+    CreatorMediaItem(
+      id: 'm11',
+      type: CreatorMediaType.video,
+      asset: 'assets/images/live/creator_exclusive_02.jpg',
+      duration: '1:45',
+      title: 'Acoustic Backstage Rehearsal 🎸',
+      isExclusive: true,
+      price: 399,
+    ),
+    CreatorMediaItem(
+      id: 'm12',
+      type: CreatorMediaType.photo,
+      asset: 'assets/images/live/creator_exclusive_03.jpg',
+      title: 'Exclusive Fan Appreciation Pic 💝',
+      isExclusive: true,
+      price: 199,
+    ),
+    CreatorMediaItem(
+      id: 'm13',
+      type: CreatorMediaType.video,
+      asset: 'assets/images/live/creator_exclusive_04.jpg',
+      duration: '2:00',
+      title: 'Late Night Live Stories 🌙',
+      isExclusive: true,
+      price: 799,
+    ),
+  ];
+
+  List<CreatorMediaItem> get _displayedItems {
+    if (_selectedTabIndex == 1) {
+      return _creatorMediaItems
+          .where((m) => m.type == CreatorMediaType.video)
+          .toList();
+    } else if (_selectedTabIndex == 2) {
+      return _creatorMediaItems.where((m) => m.isExclusive).toList();
+    } else {
+      return _creatorMediaItems;
+    }
+  }
   late ScrollController _postsScrollController;
   late AnimationController _slideController;
   late Animation<double> _slideAnimation;
   bool _isScrolledUp = false;
 
   models.Document? _user;
-  List<FeedPost> _posts = [];
   bool _following = false;
   String _myRole = '';
   String? _myAuthId;
@@ -62,137 +169,9 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
   bool get _isSelf =>
       _myAuthId != null && _myAuthId!.isNotEmpty && _myAuthId == widget.authId;
 
-  static final List<FeedPost> _demoPosts = [
-    FeedPost(
-      id: 'demo_post_1',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/couples/couple_01.jpg',
-      caption: 'Golden sunset by the shore 🌅✨',
-      likeCount: 1420,
-      commentCount: 42,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
-      kind: 'post',
-    ),
-    FeedPost(
-      id: 'demo_post_2',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/live/live_host_02.jpg',
-      caption: 'Live in concert! What an electric night 🎤⚡',
-      likeCount: 3890,
-      commentCount: 112,
-      liked: true,
-      createdAt: DateTime.now().subtract(const Duration(hours: 5)).toIso8601String(),
-      kind: 'video',
-    ),
-    FeedPost(
-      id: 'demo_post_3',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/couples/couple_02.jpg',
-      caption: 'Summer days with the best crew 💖🥂',
-      likeCount: 980,
-      commentCount: 35,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
-      kind: 'post',
-    ),
-    FeedPost(
-      id: 'demo_post_4',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/live/live_host_03.jpg',
-      caption: 'Late night DJ session & fresh beats 🎧🔥',
-      likeCount: 2540,
-      commentCount: 89,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
-      kind: 'video',
-    ),
-    FeedPost(
-      id: 'demo_post_5',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/couples/couple_03.jpg',
-      caption: 'Golden hour aesthetic & peaceful vibes ✨',
-      likeCount: 2140,
-      commentCount: 58,
-      liked: true,
-      createdAt: DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
-      kind: 'post',
-    ),
-    FeedPost(
-      id: 'demo_post_6',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/live/explore_lake.jpg',
-      caption: 'Exploring alpine heights and hidden lakes 🏔️',
-      likeCount: 1750,
-      commentCount: 54,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(days: 4)).toIso8601String(),
-      kind: 'video',
-    ),
-    FeedPost(
-      id: 'demo_post_7',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/couples/couple_04.jpg',
-      caption: 'Angles and aesthetics 🤍✨',
-      likeCount: 890,
-      commentCount: 28,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(days: 5)).toIso8601String(),
-      kind: 'post',
-    ),
-    FeedPost(
-      id: 'demo_post_8',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/live/explore_railway.jpg',
-      caption: 'Journey through the green valleys 🚂🌿',
-      likeCount: 3120,
-      commentCount: 96,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(days: 6)).toIso8601String(),
-      kind: 'video',
-    ),
-    FeedPost(
-      id: 'demo_post_9',
-      authorId: 'other',
-      authorName: '',
-      authorAvatarFileId: '',
-      imageFileId: 'assets/images/couples/couple_05.jpg',
-      caption: 'Moments to remember forever 🌸🤍',
-      likeCount: 1240,
-      commentCount: 47,
-      liked: false,
-      createdAt: DateTime.now().subtract(const Duration(days: 7)).toIso8601String(),
-      kind: 'post',
-    ),
-  ];
-
-  static const Map<String, String> _videoDurations = {
-    'demo_post_2': '2:15',
-    'demo_post_4': '0:45',
-    'demo_post_6': '3:30',
-    'demo_post_8': '1:20',
-  };
-
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _postsScrollController = ScrollController();
     _slideController = AnimationController(
       vsync: this,
@@ -202,9 +181,11 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
 
     final cached = ref.read(followingMapProvider)[widget.authId];
     _following = widget.initialFollowing ?? cached ?? false;
-    if (_following) {
-      _stats = (followers: 1, following: 0, posts: 0);
-    }
+    _stats = (
+      followers: _following ? 1 : 0,
+      following: 0,
+      posts: _creatorMediaItems.length,
+    );
     if (widget.initialFollowing != null && cached != widget.initialFollowing) {
       Future.microtask(() {
         if (mounted) {
@@ -214,24 +195,6 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         }
       });
     }
-
-    final initialAvatar = widget.avatarUrl ?? '';
-    _posts = _demoPosts
-        .map((p) => FeedPost(
-              id: '${widget.authId}_${p.id}',
-              authorId: widget.authId,
-              authorName: widget.displayName,
-              authorAvatarFileId: initialAvatar,
-              imageFileId: p.imageFileId,
-              caption: p.caption,
-              likeCount: p.likeCount,
-              commentCount: p.commentCount,
-              liked: p.liked,
-              createdAt: p.createdAt,
-              kind: p.kind,
-              expiresAt: p.expiresAt,
-            ))
-        .toList();
 
     _load();
   }
@@ -251,47 +214,19 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
       ]);
       if (!mounted) return;
       final user = results[0] as models.Document?;
-      final displayName =
-          (user?.data['displayName'] as String?) ?? widget.displayName;
-      final avatarFileId = (user?.data['avatarFileId'] as String?) ?? '';
       final isF = results[2] as bool;
       final rawStats = results[3] as ({int followers, int following, int posts});
       final adjustedFollowers =
           isF && rawStats.followers == 0 ? 1 : rawStats.followers;
-      final fetchedPosts = results[1] as List<FeedPost>;
       final fansCount = (user?.data['fans'] as num?)?.toInt() ?? 0;
-
-      final avatarToUse = avatarFileId.isNotEmpty
-          ? avatarFileId
-          : (widget.avatarUrl ?? '');
-
-      final postsToUse = fetchedPosts.isNotEmpty
-          ? fetchedPosts
-          : _demoPosts
-              .map((p) => FeedPost(
-                    id: '${widget.authId}_${p.id}',
-                    authorId: widget.authId,
-                    authorName: displayName,
-                    authorAvatarFileId: avatarToUse,
-                    imageFileId: p.imageFileId,
-                    caption: p.caption,
-                    likeCount: p.likeCount,
-                    commentCount: p.commentCount,
-                    liked: p.liked,
-                    createdAt: p.createdAt,
-                    kind: p.kind,
-                    expiresAt: p.expiresAt,
-                  ))
-              .toList();
 
       setState(() {
         _user = user;
-        _posts = postsToUse;
         _following = isF;
         _stats = (
           followers: adjustedFollowers,
           following: rawStats.following,
-          posts: postsToUse.length,
+          posts: rawStats.posts > 0 ? rawStats.posts : _creatorMediaItems.length,
         );
         _fans = fansCount;
         _myRole = (results[4] as String?) ?? '';
@@ -990,7 +925,6 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
 
   @override
   void dispose() {
-    _tabController.dispose();
     _postsScrollController.dispose();
     _slideController.dispose();
     super.dispose();
@@ -1109,6 +1043,8 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                       isDark,
                       nameToDisplay,
                       avatarUrl.isNotEmpty ? avatarUrl : rawAvatar,
+                      handleToDisplay,
+                      isFollow,
                     ),
                   ),
                 ],
@@ -1447,6 +1383,8 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
     bool isDark,
     String nameToDisplay,
     String avatarToDisplay,
+    String handleToDisplay,
+    bool isFollow,
   ) {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -1536,73 +1474,19 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
               ),
             ),
 
-            // Tab bar (All & Exclusive)
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: isDark
-                        ? const Color(0xFF333333)
-                        : const Color(0xFFE5E5E5),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                dividerColor: Colors.transparent,
-                indicatorColor: vox.ink,
-                indicatorWeight: 3,
-                labelColor: vox.ink,
-                unselectedLabelColor: vox.ink.withValues(alpha: 0.5),
-                labelStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Roboto',
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Roboto',
-                ),
-                tabs: const [
-                  Tab(text: 'All'),
-                  Tab(text: 'Exclusive'),
-                ],
-              ),
-            ),
+            // Reference Tabs Row (All | Videos | Exclusive)
+            _buildReferenceTabsRow(vox, isDark),
 
-            // TabBarView with posts grid or empty state
+            // 3-Column Grid of Media
             Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _posts.isEmpty
-                      ? _buildEmptyState(
-                          title: 'No Posts Yet',
-                          subtitle:
-                              'Photos and videos from this user will appear here.',
-                          icon: LucideIcons.image,
-                          ink: vox.ink,
-                          vox: vox,
-                          isDark: isDark,
-                        )
-                      : _buildPostsTab(
-                          context,
-                          vox,
-                          isDark,
-                          nameToDisplay,
-                          avatarToDisplay,
-                        ),
-                  _buildEmptyState(
-                    title: 'No Exclusive Yet',
-                    subtitle: 'Exclusive content and posts will appear here.',
-                    icon: LucideIcons.sparkles,
-                    ink: vox.ink,
-                    vox: vox,
-                    isDark: isDark,
-                  ),
-                ],
+              child: _buildPostsGrid(
+                context,
+                vox,
+                isDark,
+                nameToDisplay,
+                avatarToDisplay,
+                handleToDisplay,
+                isFollow,
               ),
             ),
             SizedBox(height: MediaQuery.paddingOf(context).bottom),
@@ -1612,14 +1496,131 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
     );
   }
 
-  Widget _buildPostsTab(
+  // ─── Uploaded Reference Tabs Row (All | Videos | Exclusive) ───────────────
+
+  Widget _buildReferenceTabsRow(AmoraLivColors vox, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: isDark
+                ? const Color(0xFF333333)
+                : const Color(0xFFE5E5E5),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildReferenceTab(
+              index: 0,
+              icon: Icons.grid_view_rounded,
+              label: 'All',
+              vox: vox,
+              isDark: isDark,
+            ),
+          ),
+          Expanded(
+            child: _buildReferenceTab(
+              index: 1,
+              icon: Icons.play_circle_outline_rounded,
+              label: 'Videos',
+              vox: vox,
+              isDark: isDark,
+            ),
+          ),
+          Expanded(
+            child: _buildReferenceTab(
+              index: 2,
+              icon: Icons.star_outline_rounded,
+              label: 'Exclusive',
+              vox: vox,
+              isDark: isDark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReferenceTab({
+    required int index,
+    required IconData icon,
+    required String label,
+    required AmoraLivColors vox,
+    required bool isDark,
+  }) {
+    final isSelected = _selectedTabIndex == index;
+    const activeColor = Color(0xFFFA22CC);
+    final inactiveColor = isDark
+        ? Colors.white.withValues(alpha: 0.85)
+        : vox.ink.withValues(alpha: 0.65);
+    final color = isSelected ? activeColor : inactiveColor;
+
+    return TapBounce(
+      onTap: () {
+        setState(() {
+          _selectedTabIndex = index;
+        });
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: 22,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontFamily: 'Roboto',
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPostsGrid(
     BuildContext context,
     AmoraLivColors vox,
     bool isDark,
     String nameToDisplay,
     String avatarToDisplay,
+    String handleToDisplay,
+    bool isFollow,
   ) {
-    final repo = ref.read(socialRepositoryProvider);
+    final items = _displayedItems;
+    if (items.isEmpty) {
+      return _buildEmptyState(
+        title: _selectedTabIndex == 1
+            ? 'No Videos Yet'
+            : (_selectedTabIndex == 2
+                ? 'No Exclusive Content'
+                : 'No Posts Yet'),
+        subtitle: _selectedTabIndex == 2
+            ? 'Exclusive content will appear here.'
+            : 'Media from this user will appear here.',
+        icon: _selectedTabIndex == 2
+            ? Icons.star_rounded
+            : (_selectedTabIndex == 1
+                ? Icons.play_circle_outline_rounded
+                : Icons.grid_view_rounded),
+        ink: vox.ink,
+        vox: vox,
+        isDark: isDark,
+      );
+    }
+
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (!_isScrolledUp) return false;
@@ -1667,50 +1668,86 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
       },
       child: GridView.builder(
         controller: _postsScrollController,
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        padding: const EdgeInsets.only(top: 4, bottom: 24),
         physics: _isScrolledUp
             ? const BouncingScrollPhysics()
             : const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
-          mainAxisSpacing: 3,
-          crossAxisSpacing: 3,
-          childAspectRatio: 0.60,
+          mainAxisSpacing: 2,
+          crossAxisSpacing: 2,
+          childAspectRatio: 0.605,
         ),
-        itemCount: _posts.length,
-        itemBuilder: (context, index) => _postTile(
-          _posts[index],
-          repo,
-          vox,
-          isDark,
+        itemCount: items.length,
+        itemBuilder: (context, index) => _buildMediaGridTile(
+          items[index],
+          handleToDisplay,
           nameToDisplay,
           avatarToDisplay,
+          isFollow,
         ),
       ),
     );
   }
 
-  Widget _postTile(
-    FeedPost post,
-    SocialRepository repo,
-    AmoraLivColors vox,
-    bool isDark,
-    String nameToDisplay,
-    String avatarToDisplay,
+  Widget _buildMediaGridTile(
+    CreatorMediaItem item,
+    String handle,
+    String displayName,
+    String avatarUrl,
+    bool isFollow,
   ) {
-    final isVideo = post.kind == 'video';
-    final duration = _videoDurations[post.id] ?? '1:30';
-
     return GestureDetector(
-      onTap: () => _openPost(post, nameToDisplay, avatarToDisplay),
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        _openCreatorMediaItem(
+          item,
+          displayName,
+          avatarUrl,
+          isFollow,
+        );
+      },
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Real photo thumbnail
-          _buildPostImage(post.imageFileId, repo),
+          // Base image asset
+          if (item.asset.startsWith('assets/'))
+            Image.asset(
+              item.asset,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                color: const Color(0xFF1B1A28),
+                child: const Center(
+                  child: Icon(Icons.broken_image_rounded, color: Colors.white38),
+                ),
+              ),
+            )
+          else if (item.asset.startsWith('http'))
+            CachedNetworkImage(
+              imageUrl: item.asset,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => Container(color: const Color(0xFF1B1A28)),
+              errorWidget: (_, _, _) => Container(
+                color: const Color(0xFF1B1A28),
+                child: const Center(
+                  child: Icon(Icons.broken_image_rounded, color: Colors.white38),
+                ),
+              ),
+            )
+          else
+            Image.file(
+              File(item.asset),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                color: const Color(0xFF1B1A28),
+                child: const Center(
+                  child: Icon(Icons.broken_image_rounded, color: Colors.white38),
+                ),
+              ),
+            ),
 
-          // Video: translucent circular play badge at top-left
-          if (isVideo)
+          // For video items
+          if (item.type == CreatorMediaType.video) ...[
             Positioned(
               top: 8,
               left: 8,
@@ -1719,139 +1756,102 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                 height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.black.withValues(alpha: 0.35),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: Colors.white, width: 1.4),
+                  color: Colors.black.withValues(alpha: 0.25),
                 ),
-                child: const Center(
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: 15,
-                  ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 15,
                 ),
               ),
             ),
-
-          // Video: duration pill badge at bottom-right
-          if (isVideo)
-            Positioned(
-              bottom: 8,
-              right: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  duration,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Roboto',
-                    letterSpacing: 0.2,
+            if (item.duration != null)
+              Positioned(
+                bottom: 6,
+                right: 6,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    item.duration!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
                   ),
                 ),
               ),
-            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildPostImage(String imageFileId, SocialRepository repo) {
-    if (imageFileId.startsWith('assets/')) {
-      return Image.asset(
-        imageFileId,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          color: const Color(0xFF26262B),
-          child: const Center(
-            child: Icon(LucideIcons.image, color: Colors.white24, size: 24),
-          ),
-        ),
-      );
-    }
-    return CachedNetworkImage(
-      imageUrl: imageFileId.startsWith('http')
-          ? imageFileId
-          : repo.postImageUrl(imageFileId),
-      fit: BoxFit.cover,
-      placeholder: (_, _) => Container(color: const Color(0xFF26262B)),
-      errorWidget: (_, _, _) => Container(
-        color: const Color(0xFF26262B),
-        child: const Center(
-          child: Icon(LucideIcons.image, color: Colors.white24, size: 24),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openPost(
-    FeedPost post,
-    String nameToDisplay,
+  void _openCreatorMediaItem(
+    CreatorMediaItem item,
+    String displayName,
     String avatarToDisplay,
-  ) async {
-    final repo = ref.read(socialRepositoryProvider);
-    final postForViewer = (!post.imageFileId.startsWith('assets/') &&
-            !post.imageFileId.startsWith('http') &&
-            !post.imageFileId.startsWith('/') &&
-            !post.imageFileId.contains(r':\'))
-        ? FeedPost(
-            id: post.id,
-            authorId: post.authorId,
-            authorName: post.authorName,
-            authorAvatarFileId: post.authorAvatarFileId,
-            imageFileId: repo.postImageUrl(post.imageFileId),
-            caption: post.caption,
-            likeCount: post.likeCount,
-            commentCount: post.commentCount,
-            liked: post.liked,
-            createdAt: post.createdAt,
-            kind: post.kind,
-            expiresAt: post.expiresAt,
-          )
-        : post;
+    bool isFollowing,
+  ) {
+    final avatar = avatarToDisplay.isNotEmpty
+        ? avatarToDisplay
+        : 'assets/images/admin_1.png';
 
-    final isFollow =
-        ref.read(followingMapProvider)[widget.authId] ?? _following;
+    final feedPost = FeedPost(
+      id: item.id,
+      authorId: widget.authId,
+      authorName: displayName,
+      authorAvatarFileId: avatar,
+      imageFileId: item.asset,
+      caption: item.title,
+      likeCount: 248,
+      commentCount: 18,
+      liked: false,
+      createdAt: DateTime.now().toIso8601String(),
+      kind: item.type == CreatorMediaType.video ? 'video' : 'post',
+    );
 
-    final updated = await Navigator.of(context).push<FeedPost>(
+    Navigator.of(context).push<FeedPost>(
       MaterialPageRoute(
         builder: (_) => ProfilePostViewerScreen(
-          post: postForViewer,
-          authorName: nameToDisplay,
-          authorAvatar: avatarToDisplay,
-          initialFollowing: isFollow,
+          post: feedPost,
+          authorName: displayName,
+          authorAvatar: avatar,
+          initialFollowing: isFollowing,
           onToggleFollow: _toggleFollow,
+          onShare: () async {
+            final text =
+                'Check out $displayName\'s post on AmoraLiv: https://amoraliv.app/post/${feedPost.id}';
+            final box = context.findRenderObject() as RenderBox?;
+            final origin =
+                box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
+            try {
+              await SharePlus.instance.share(
+                ShareParams(
+                  text: text,
+                  subject: '$displayName\'s post on AmoraLiv',
+                  sharePositionOrigin: origin,
+                ),
+              );
+            } catch (_) {}
+          },
           onToggleLike: (before) async {
-            final reconciled = before.copyWith(
+            return before.copyWith(
               liked: !before.liked,
               likeCount:
                   before.liked ? before.likeCount - 1 : before.likeCount + 1,
             );
-            final idx = _posts.indexWhere((p) => p.id == reconciled.id);
-            if (idx >= 0 && mounted) {
-              setState(() {
-                _posts[idx] = reconciled;
-              });
-            }
-            return reconciled;
           },
         ),
       ),
     );
-    if (!mounted || updated == null) return;
-    final idx = _posts.indexWhere((p) => p.id == updated.id);
-    if (idx >= 0) {
-      setState(() {
-        _posts[idx] = updated;
-      });
-    }
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -2142,21 +2142,45 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
             ),
           ),
         ),
-        const SizedBox(width: 6),
-
-        // Become a Fan star icon placed freely
-        TapBounce(
-          onTap: () => _openBecomeAFan(nameToDisplay, avatarUrl),
-          child: SizedBox(
-            width: 40,
-            height: 52,
-            child: Center(
-              child: Icon(
-                Icons.star_rounded,
-                color: vox.ink,
-                size: 30,
+        // Become a Fan icon (placed freely, smoothly appears only when following with same fan icon as live screen)
+        AnimatedSize(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutBack,
+                ),
+                child: child,
               ),
             ),
+            child: isFollow
+                ? Row(
+                    key: const ValueKey('fan_button_active'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(width: 6),
+                      TapBounce(
+                        onTap: () => _openBecomeAFan(nameToDisplay, avatarUrl),
+                        child: SizedBox(
+                          width: 40,
+                          height: 52,
+                          child: Center(
+                            child: Icon(
+                              Icons.favorite_rounded,
+                              color: vox.ink,
+                              size: 27,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(key: ValueKey('fan_button_hidden')),
           ),
         ),
 
