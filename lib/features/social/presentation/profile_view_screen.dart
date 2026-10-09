@@ -728,8 +728,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen> {
                     SizedBox(width: 8),
                   ],
                   if (post.commentCount > 0) ...[
-                    Icon(LucideIcons.messageCircle,
-                        size: 11, color: Colors.white),
+                    const LiveCommentIcon(size: 11, color: Colors.white),
                     SizedBox(width: 3),
                     Text(
                       '${post.commentCount}',

@@ -7,6 +7,7 @@ import '../../../core/widgets/tap_bounce.dart';
 import '../../live/data/live_repository.dart';
 import '../../live/presentation/live_discover_screen.dart';
 import '../../live/presentation/live_swipe_screen.dart';
+import '../../live/presentation/live_mini_player_service.dart';
 import 'profile_view_screen.dart';
 
 /// Top header search button that navigates to the Creator Search screen.
@@ -460,6 +461,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
       assetFallback: creator.imageAsset,
     );
 
+    LiveMiniPlayerService.instance.close();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => LiveSwipeScreen(

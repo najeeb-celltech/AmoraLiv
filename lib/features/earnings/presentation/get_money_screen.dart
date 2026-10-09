@@ -1,3 +1,4 @@
+import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -442,8 +443,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                             const Color(0xFF2D81FF).withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.chat_bubble_outline_rounded,
+                      child: const LiveCommentIcon(
                         color: Color(0xFF2D81FF),
                         size: 20,
                       ),

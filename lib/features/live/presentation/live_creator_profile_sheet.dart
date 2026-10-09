@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -819,8 +820,7 @@ class _LiveCreatorProfileSheetState
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: const [
-                      Icon(
-                        Icons.chat_bubble_outline_rounded,
+                      LiveCommentIcon(
                         color: Colors.white,
                         size: 17,
                       ),

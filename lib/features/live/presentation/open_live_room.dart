@@ -50,6 +50,7 @@ Future<void> openLiveRoomByIdFromNav(
   try {
     final room = await sl<LiveRepository>().getRoom(roomId);
     if (!room.isLive) return;
+    LiveMiniPlayerService.instance.close();
     nav.push(
       MaterialPageRoute(
         builder: (_) => LiveRoomScreen(

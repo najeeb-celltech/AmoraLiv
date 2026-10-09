@@ -74,7 +74,11 @@ class LiveMiniPlayerService {
   }
 
   void close() {
-    _overlayEntry?.remove();
+    try {
+      if (_overlayEntry != null) {
+        _overlayEntry?.remove();
+      }
+    } catch (_) {}
     _overlayEntry = null;
   }
 }

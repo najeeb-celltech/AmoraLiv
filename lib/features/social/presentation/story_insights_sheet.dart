@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/amoraliv_shimmer.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../data/social_repository.dart';
 import 'profile_view_screen.dart';
@@ -143,7 +143,8 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
                     StoryInsightTab.comments,
                     'Comments',
                     _data.commentCount,
-                    Iconsax.messages,
+                    null,
+                    iconWidget: const LiveCommentIcon(size: 15, color: Colors.white),
                   ),
                   SizedBox(width: 8),
                   _tabChip(
@@ -174,8 +175,9 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
     StoryInsightTab tab,
     String label,
     int count,
-    IconData icon,
-  ) {
+    IconData? icon, {
+    Widget? iconWidget,
+  }) {
     final on = _tab == tab;
     return Expanded(
       child: TapBounce(
@@ -198,7 +200,7 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
           ),
           child: Column(
             children: [
-              Icon(icon, size: 15, color: Colors.white),
+              iconWidget ?? Icon(icon!, size: 15, color: Colors.white),
               SizedBox(height: 3),
               Text(
                 '$count',

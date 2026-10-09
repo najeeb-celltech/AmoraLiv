@@ -322,7 +322,10 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
                           ),
                           SizedBox(width: 8),
                           _pill(
-                            icon: Iconsax.messages,
+                            iconWidget: LiveCommentIcon(
+                              size: 18,
+                              color: vox.ink,
+                            ),
                             label: '${_post.commentCount}',
                             onTap: () => _focus.requestFocus(),
                           ),
@@ -420,7 +423,8 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
   }
 
   Widget _pill({
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required String label,
     required VoidCallback onTap,
     bool active = false,
@@ -440,9 +444,10 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon,
-                size: 18,
-                color: active ? AppColors.brandPink : vox.ink),
+            iconWidget ??
+                Icon(icon!,
+                    size: 18,
+                    color: active ? AppColors.brandPink : vox.ink),
             SizedBox(width: 6),
             Text(
               label,

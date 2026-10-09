@@ -24,6 +24,7 @@ class _LiveSwipeScreenState extends State<LiveSwipeScreen> {
   @override
   void initState() {
     super.initState();
+    LiveMiniPlayerService.instance.close();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
   }

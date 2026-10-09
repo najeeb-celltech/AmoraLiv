@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -8,7 +9,6 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../core/moderation/moderation_copy.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/amoraliv_shimmer.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../data/social_repository.dart';
 import 'story_insights_sheet.dart';
@@ -558,7 +558,7 @@ class _StoryViewerState extends State<_StoryViewer>
         SizedBox(width: 6),
         Expanded(
           child: _insightChip(
-            icon: Iconsax.messages,
+            iconWidget: const LiveCommentIcon(size: 14, color: Colors.white),
             label: comments == 1 ? '1 comment' : '$comments',
             onTap: () => _openInsights(StoryInsightTab.comments),
           ),
@@ -568,7 +568,8 @@ class _StoryViewerState extends State<_StoryViewer>
   }
 
   Widget _insightChip({
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -584,7 +585,7 @@ class _StoryViewerState extends State<_StoryViewer>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 14, color: Colors.white),
+            iconWidget ?? Icon(icon!, size: 14, color: Colors.white),
             SizedBox(width: 5),
             Flexible(
               child: Text(

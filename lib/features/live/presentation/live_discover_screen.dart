@@ -256,6 +256,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
             lng: pos?.longitude,
           );
       if (!mounted) return;
+      LiveMiniPlayerService.instance.close();
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => LiveRoomScreen(room: room, isHost: true),

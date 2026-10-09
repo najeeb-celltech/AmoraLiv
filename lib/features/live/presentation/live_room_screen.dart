@@ -6,6 +6,7 @@ import 'package:appwrite/appwrite.dart' hide Permission;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
+import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -54,6 +55,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
   static OverlayEntry? _overlayEntry;
 
   static void show(BuildContext context, {required LiveRoom room, required bool isHost, bool hostInvited = false}) {
+    LiveMiniPlayerService.instance.close();
     if (_overlayEntry != null) {
       _overlayEntry!.remove();
       _overlayEntry = null;
@@ -2606,8 +2608,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                   height: 44,
                                   color: Colors.transparent,
                                   child: const Center(
-                                    child: Icon(
-                                      Iconsax.message,
+                                    child: LiveCommentIcon(
                                       color: Colors.white,
                                       size: 26,
                                     ),

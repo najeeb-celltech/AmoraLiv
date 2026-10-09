@@ -1,6 +1,7 @@
 import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
+import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
@@ -260,7 +261,10 @@ class AccountSettingsScreen extends ConsumerWidget {
           ),
           _buildNewItem(
             context: context,
-            icon: Icons.chat_bubble_outline,
+            iconWidget: LiveCommentIcon(
+              size: 26,
+              color: context.amoraliv.ink,
+            ),
             title: 'Chats',
             onTap: () {
               Navigator.of(context).push(

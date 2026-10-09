@@ -21,6 +21,7 @@ import '../../leaderboard/presentation/leaderboard_screen.dart';
 import '../../notifications/presentation/notification_bell_button.dart';
 import 'creator_search_screen.dart';
 import '../../live/presentation/live_swipe_screen.dart';
+import '../../live/presentation/live_mini_player_service.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
   final int initialScopeIndex;
@@ -237,6 +238,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg'),
       LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
     ];
+    LiveMiniPlayerService.instance.close();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => LiveSwipeScreen(rooms: dummyRooms, initialIndex: 0),
