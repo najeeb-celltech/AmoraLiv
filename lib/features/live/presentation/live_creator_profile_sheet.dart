@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/amoraliv_widgets.dart';
@@ -68,6 +71,7 @@ class _LiveCreatorProfileSheetState
     extends ConsumerState<LiveCreatorProfileSheet> {
   late final DraggableScrollableController _sheetController;
   bool? _localFollowing;
+  bool _fanClicked = false;
 
   void _toggleFollow(bool currentStatus) {
     final next = !currentStatus;
@@ -245,20 +249,61 @@ class _LiveCreatorProfileSheetState
     }
   }
 
+  static const List<String> _realProfileImages = [
+    'assets/images/live/live_host_01.jpg',
+    'assets/images/live/live_host_02.jpg',
+    'assets/images/live/live_host_03.jpg',
+    'assets/images/live/live_host_04.jpg',
+    'assets/images/live/live_host_05.jpg',
+    'assets/images/live/live_host_06.jpg',
+  ];
+
+  static String _realProfileImageFor(String seed) {
+    if (seed.isEmpty) return _realProfileImages[0];
+    final idx =
+        seed.codeUnits.fold(0, (a, b) => a + b).abs() % _realProfileImages.length;
+    return _realProfileImages[idx];
+  }
+
+  String _resolveCreatorAvatar() {
+    final hostAvatar = widget.room.hostAvatarFileId.trim();
+    final rawAsset = widget.room.avatarAsset?.trim() ?? '';
+    final rawFallback = widget.room.assetFallback?.trim() ?? '';
+
+    if (hostAvatar.isNotEmpty) {
+      if (hostAvatar.startsWith('http://') ||
+          hostAvatar.startsWith('https://') ||
+          hostAvatar.startsWith('assets/') ||
+          hostAvatar.startsWith('/') ||
+          hostAvatar.contains(r':\')) {
+        return hostAvatar;
+      }
+      return ref.read(socialRepositoryProvider).avatarUrl(hostAvatar);
+    }
+
+    if (rawAsset.isNotEmpty &&
+        !rawAsset.contains('avatar_diana') &&
+        !rawAsset.contains('avatar_paul') &&
+        !rawAsset.contains('admin_1')) {
+      return rawAsset;
+    }
+
+    if (rawFallback.isNotEmpty &&
+        !rawFallback.contains('explore_lake') &&
+        !rawFallback.contains('admin_1')) {
+      return rawFallback;
+    }
+
+    return _realProfileImageFor(widget.room.hostName);
+  }
+
   void _openMediaItem(
     BuildContext context,
     CreatorMediaItem item,
     String displayName,
     bool isFollowing,
   ) {
-
-    final rawAvatar = widget.room.avatarAsset;
-    final rawFallback = widget.room.assetFallback;
-    final String avatar = (rawAvatar != null && rawAvatar.isNotEmpty)
-        ? rawAvatar
-        : ((rawFallback != null && rawFallback.isNotEmpty)
-            ? rawFallback
-            : 'assets/images/admin_1.png');
+    final avatar = _resolveCreatorAvatar();
 
     final feedPost = FeedPost(
       id: item.id,
@@ -327,6 +372,8 @@ class _LiveCreatorProfileSheetState
             ? '@Jenni-26'
             : '@${displayName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}')
         : '@Jenni-26';
+
+    final String avatar = _resolveCreatorAvatar();
 
     return SizedBox(
       height: MediaQuery.of(context).size.height,
@@ -534,21 +581,10 @@ class _LiveCreatorProfileSheetState
                                           ),
                                         ),
 
-                                      // Expanded Header (@Jenni-26 ··· ✕)
-                                      if (expandProgress > 0.2)
-                                        Opacity(
-                                          opacity: ((expandProgress - 0.2) / 0.8)
-                                              .clamp(0.0, 1.0),
-                                          child: _buildReferenceTopBar(
-                                            displayName: displayName,
-                                            handle: handle,
-                                          ),
-                                        ),
-
                                       // Collapsed Profile Content - only in collapsed state
-                                      if (expandProgress < 0.7)
+                                      if (expandProgress < 0.5)
                                         Opacity(
-                                          opacity: (1.0 - (expandProgress / 0.7))
+                                          opacity: (1.0 - (expandProgress / 0.5))
                                               .clamp(0.0, 1.0),
                                           child: GestureDetector(
                                             behavior: HitTestBehavior.translucent,
@@ -568,19 +604,24 @@ class _LiveCreatorProfileSheetState
                                           ),
                                         ),
 
-                                      // Tabs (All | Videos | Exclusive)
-                                      if (expandProgress > 0.2)
+                                      // Expanded Profile Content (User Profile Page Style) - only in expanded state
+                                      if (expandProgress > 0.15)
                                         Opacity(
-                                          opacity: ((expandProgress - 0.2) / 0.8)
+                                          opacity: ((expandProgress - 0.15) / 0.85)
                                               .clamp(0.0, 1.0),
-                                          child: _buildReferenceTabsRow(),
+                                          child: _buildExpandedProfile(
+                                            displayName: displayName,
+                                            handle: handle,
+                                            isFollowing: isFollowing,
+                                            avatar: avatar,
+                                          ),
                                         ),
                                     ],
                                   ),
                                 ),
 
                                 // 3-Column Grid of Media
-                                if (expandProgress > 0.2)
+                                if (expandProgress > 0.15)
                                   SliverPadding(
                                     padding: EdgeInsets.only(
                                       top: 4,
@@ -908,6 +949,480 @@ class _LiveCreatorProfileSheetState
     );
   }
 
+  // ─── Expanded Creator Profile (Reference: User Profile Page) ──────────────
+
+  Widget _buildExpandedProfile({
+    required String displayName,
+    required String handle,
+    required bool isFollowing,
+    required String avatar,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Ambient Cover Image with Top Nav Bar Layered on top (Reference: ProfileViewScreen Section 1)
+        Stack(
+          children: [
+            // Ambient Cover Image filling the hero profile header background
+            Positioned.fill(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _buildCoverImage(avatar),
+                  // Smooth gradient blending down into pure black background
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.60),
+                          Colors.black.withValues(alpha: 0.06),
+                          Colors.black.withValues(alpha: 0.88),
+                          Colors.black,
+                        ],
+                        stops: const [0.0, 0.26, 0.68, 0.96],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Foreground: Top Bar floating over cover photo + Spacing + Profile Details
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildReferenceTopBar(
+                  displayName: displayName,
+                  handle: handle,
+                ),
+
+                // Generous responsive spacing pushing profile details down so creator's face is clearly visible
+                SizedBox(
+                  height: (MediaQuery.sizeOf(context).height * 0.22)
+                      .clamp(160.0, 220.0),
+                ),
+
+                // Profile Details Area (Style Reference: ProfileViewScreen Section 1)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Name + Blue Verified Checkmark Badge
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                fontFamily: 'Roboto',
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.verified, color: Colors.blue, size: 20),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+
+                      // Age and Status / Category
+                      const Text(
+                        '24 · Tango Artist',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+
+                      // Bio
+                      const Text(
+                        '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          height: 1.4,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Stats Row: Posts, Followers, Following, Fans
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildProfileStatCol(
+                              'Posts',
+                              '${_mediaItems.length}',
+                            ),
+                          ),
+                          Expanded(
+                            child: _buildProfileStatCol(
+                              'Followers',
+                              isFollowing ? '14.52K' : '14.51K',
+                            ),
+                          ),
+                          Expanded(
+                            child: _buildProfileStatCol(
+                              'Following',
+                              '280',
+                            ),
+                          ),
+                          Expanded(
+                            child: _buildProfileStatCol(
+                              'Fans',
+                              '2',
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Action Buttons Row: Follow/Unfollow, Message, Gift, Fan
+                      _buildExpandedActionButtonsRow(
+                        isFollowing: isFollowing,
+                        displayName: displayName,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 14),
+
+        // Tabs Row: All | Videos | Exclusive (with bottom border matching ProfileViewScreen)
+        _buildReferenceTabsRow(),
+      ],
+    );
+  }
+
+  Widget _buildCoverImage(String avatar) {
+    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
+      return CachedNetworkImage(
+        imageUrl: avatar,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorWidget: (_, _, _) => Image.asset(
+          _realProfileImageFor(widget.room.hostName),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+        ),
+      );
+    }
+    if (avatar.startsWith('/') ||
+        avatar.contains(r':\') ||
+        File(avatar).existsSync()) {
+      return Image.file(
+        File(avatar),
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+      );
+    }
+    if (avatar.startsWith('assets/')) {
+      return Image.asset(
+        avatar,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, _, _) => Image.asset(
+          _realProfileImageFor(widget.room.hostName),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+        ),
+      );
+    }
+    return Image.asset(
+      _realProfileImageFor(widget.room.hostName),
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+    );
+  }
+
+  Widget _buildProfileStatCol(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.7),
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Roboto',
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            fontFamily: 'Roboto',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpandedActionButtonsRow({
+    required bool isFollowing,
+    required String displayName,
+  }) {
+    if (!isFollowing) {
+      return Row(
+        children: [
+          // Follow button using the app's consistent brand gradient
+          Expanded(
+            child: TapBounce(
+              onTap: () => _toggleFollow(isFollowing),
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFFFA22CC),
+                      Color(0xFF936CE0),
+                      Color(0xFF34ACEA),
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFA22CC).withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Text(
+                  'Follow',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Chat icon circular button with thin white border
+          TapBounce(
+            onTap: widget.onOpenMessage,
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: const LiveCommentIcon(
+                size: 22,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Gift icon circular button with thin white border
+          TapBounce(
+            onTap: widget.onSendRose,
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                LucideIcons.gift,
+                size: 22,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Following State (Reference Image: Unfollow, Message, Heart, Gift)
+    return Row(
+      children: [
+        // Unfollow outlined stadium pill button
+        Expanded(
+          child: TapBounce(
+            onTap: () => _toggleFollow(isFollowing),
+            child: Container(
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Unfollow',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+
+        // Message outlined stadium pill button
+        Expanded(
+          child: TapBounce(
+            onTap: widget.onOpenMessage,
+            child: Container(
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.near_me_outlined,
+                        size: 17,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Message',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+
+        // Become a Fan heart circular button with thin white border
+        TapBounce(
+          onTap: () {
+            setState(() {
+              _fanClicked = !_fanClicked;
+            });
+            widget.onOpenBecomeAFan?.call();
+          },
+          child: Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white,
+                width: 1.5,
+              ),
+            ),
+            child: _fanClicked
+                ? const Icon(
+                    Icons.favorite_rounded,
+                    color: Color(0xFFFF4A73),
+                    size: 22,
+                  )
+                : const Icon(
+                    LucideIcons.heartPlus,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+          ),
+        ),
+        const SizedBox(width: 8),
+
+        // Gift icon circular button with thin white border
+        TapBounce(
+          onTap: widget.onSendRose,
+          child: Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white,
+                width: 1.5,
+              ),
+            ),
+            child: const Icon(
+              LucideIcons.gift,
+              size: 22,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   // ─── Uploaded Reference Expanded Top Bar (@Jenni-26 ··· ✕) ─────────────────
 
   Widget _buildReferenceTopBar({
@@ -933,6 +1448,33 @@ class _LiveCreatorProfileSheetState
         child: Stack(
           alignment: Alignment.center,
           children: [
+            // Left: Back arrow button to collapse back
+            Positioned(
+              left: 0,
+              child: TapBounce(
+                onTap: () {
+                  if (_sheetController.isAttached &&
+                      _sheetController.size > 0.5) {
+                    _collapseSheet();
+                  } else if (widget.onClose != null) {
+                    widget.onClose!();
+                  } else {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+
             // Center: Creator Handle (@Jenni-26)
             Center(
               child: Text(
@@ -1003,6 +1545,14 @@ class _LiveCreatorProfileSheetState
   Widget _buildReferenceTabsRow() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: Color(0xFF333333),
+            width: 1,
+          ),
+        ),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -1022,7 +1572,7 @@ class _LiveCreatorProfileSheetState
           Expanded(
             child: _buildReferenceTab(
               index: 2,
-              icon: Icons.star_outline_rounded,
+              icon: Icons.favorite_border_rounded,
               label: 'Exclusive',
             ),
           ),
@@ -1334,13 +1884,7 @@ class _LiveCreatorProfileSheetState
         ? widget.room.hostId
         : (widget.room.id.isNotEmpty ? widget.room.id : 'host_$displayName');
 
-    final rawAvatar = widget.room.avatarAsset;
-    final rawFallback = widget.room.assetFallback;
-    final String avatar = (rawAvatar != null && rawAvatar.isNotEmpty)
-        ? rawAvatar
-        : ((rawFallback != null && rawFallback.isNotEmpty)
-            ? rawFallback
-            : 'assets/images/admin_1.png');
+    final avatar = _resolveCreatorAvatar();
 
     showModalBottomSheet(
       context: context,
@@ -1588,7 +2132,7 @@ class _LiveCreatorProfileSheetState
                       id: hostKey,
                       displayName: displayName,
                       handle: handle,
-                      avatarAsset: widget.room.avatarAsset,
+                      avatarAsset: _resolveCreatorAvatar(),
                       blockedAt: DateTime.now(),
                     ),
                   );

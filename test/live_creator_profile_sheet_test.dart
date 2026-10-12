@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:amoraliv/features/live/data/live_repository.dart';
 import 'package:amoraliv/features/live/presentation/live_creator_profile_sheet.dart';
 import 'package:amoraliv/features/profile/presentation/profile_post_viewer_screen.dart';
+import 'package:amoraliv/features/social/presentation/profile_view_screen.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
 import 'package:amoraliv/features/social/presentation/social_providers.dart';
 import 'package:appwrite/models.dart' as models;
@@ -434,10 +435,109 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Awesome post!'), findsOneWidget);
 
-    // 5. Verify clicking commenter profile opens LiveCreatorProfileSheet
+    // 5. Verify clicking commenter profile directly opens ProfileViewScreen
     expect(find.text('You'), findsWidgets);
     await tester.tap(find.text('You').first);
     await tester.pumpAndSettle();
-    expect(find.byType(LiveCreatorProfileSheet), findsOneWidget);
+    expect(find.byType(ProfileViewScreen), findsOneWidget);
+  });
+
+  testWidgets('LiveCreatorProfileSheet shows Unfollow, Message, Heart, and Gift buttons when followed', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+
+    addTearDown(() async {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    final room = LiveRoom(
+      id: 'room_followed',
+      hostId: 'host_followed',
+      hostName: 'Jenni',
+      hostAvatarFileId: '',
+      title: 'Acoustic Jam',
+      mode: 'solo',
+      status: 'live',
+      zegoRoomId: 'zego_followed',
+      viewerCount: 1500,
+      coHostIds: [],
+      startedAt: DateTime.now().toIso8601String(),
+    );
+
+    bool followToggled = false;
+    bool messageTapped = false;
+    bool fanTapped = false;
+    bool giftTapped = false;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(_MockSocialRepo()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: LiveCreatorProfileSheet(
+              room: room,
+              isFollowing: true,
+              onToggleFollow: () => followToggled = true,
+              onOpenMessage: () => messageTapped = true,
+              onOpenBecomeAFan: () => fanTapped = true,
+              onSendRose: () => giftTapped = true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Expand the sheet to show creator profile action buttons
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_up_rounded).first);
+    await tester.pumpAndSettle();
+
+    // 1. Verify Unfollow button is present
+    expect(find.text('Unfollow'), findsOneWidget);
+
+    // 2. Verify Message button with near_me_outlined icon is present
+    expect(find.text('Message'), findsOneWidget);
+    expect(find.byIcon(Icons.near_me_outlined), findsOneWidget);
+
+    // 3. Verify Fan Heart circle button has LucideIcons.heartPlus initially
+    expect(find.byIcon(LucideIcons.heartPlus), findsOneWidget);
+
+    // 4. Verify Gift circle button is present
+    expect(find.byIcon(LucideIcons.gift), findsWidgets);
+
+    // Test button taps while in followed state
+    await tester.tap(find.text('Message'));
+    await tester.pump();
+    expect(messageTapped, isTrue);
+
+    // Tap fan heart icon (LucideIcons.heartPlus)
+    await tester.tap(find.byIcon(LucideIcons.heartPlus));
+    await tester.pump();
+    expect(fanTapped, isTrue);
+
+    // After tap, it transitions to red heart
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    expect(find.byIcon(LucideIcons.heartPlus), findsNothing);
+
+    // Tap again to toggle back to plain heart with + attached
+    await tester.tap(find.byIcon(Icons.favorite_rounded));
+    await tester.pump();
+    expect(find.byIcon(LucideIcons.heartPlus), findsOneWidget);
+
+    await tester.tap(find.byIcon(LucideIcons.gift).first);
+    await tester.pump();
+    expect(giftTapped, isTrue);
+
+    // Tapping Unfollow transitions back to Follow state
+    await tester.tap(find.text('Unfollow'));
+    await tester.pump();
+    expect(followToggled, isTrue);
+    expect(find.text('Follow'), findsOneWidget);
   });
 }

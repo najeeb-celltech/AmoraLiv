@@ -2,7 +2,6 @@ import 'package:appwrite/models.dart' as models;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:amoraliv/core/di/injector.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
@@ -112,23 +111,22 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify creator's profile displays "Unfollow" button
-    expect(find.widgetWithText(InkWell, 'Unfollow'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.userMinus), findsOneWidget);
+    expect(find.text('Unfollow'), findsOneWidget);
 
     // Now, if user clicks "Unfollow" on the profile page to unfollow
-    await tester.tap(find.widgetWithText(InkWell, 'Unfollow'));
+    await tester.tap(find.text('Unfollow'));
     await tester.pumpAndSettle();
 
     // Verify it changed to "Follow"
-    expect(find.widgetWithText(InkWell, 'Follow'), findsOneWidget);
+    expect(find.text('Follow'), findsOneWidget);
     expect(container.read(followingMapProvider)[hostId], isFalse);
 
     // And if user taps "Follow" again
-    await tester.tap(find.widgetWithText(InkWell, 'Follow'));
+    await tester.tap(find.text('Follow'));
     await tester.pumpAndSettle();
 
     // Verify it changed back to "Unfollow"
-    expect(find.widgetWithText(InkWell, 'Unfollow'), findsOneWidget);
+    expect(find.text('Unfollow'), findsOneWidget);
     expect(container.read(followingMapProvider)[hostId], isTrue);
   });
 
@@ -158,14 +156,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify profile initially displays "Follow"
-    expect(find.widgetWithText(InkWell, 'Follow'), findsOneWidget);
+    expect(find.text('Follow'), findsOneWidget);
 
     // User taps "Follow"
-    await tester.tap(find.widgetWithText(InkWell, 'Follow'));
+    await tester.tap(find.text('Follow'));
     await tester.pumpAndSettle();
 
     // State is synchronized to "Unfollow"
-    expect(find.widgetWithText(InkWell, 'Unfollow'), findsOneWidget);
+    expect(find.text('Unfollow'), findsOneWidget);
     expect(container.read(followingMapProvider)[hostId], isTrue);
   });
 

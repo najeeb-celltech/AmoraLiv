@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' show lerpDouble;
 
 import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -38,9 +37,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     with TickerProviderStateMixin {
   late TabController _tabController;
   late ScrollController _postsScrollController;
-  late AnimationController _slideController;
-  late Animation<double> _slideAnimation;
-  bool _isScrolledUp = false;
 
   ({int followers, int following, int posts}) _stats =
       (followers: 0, following: 0, posts: 0);
@@ -182,12 +178,10 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     super.initState();
     _profile = widget.profile ?? (sl.isRegistered<ProfileRepository>() ? sl<ProfileRepository>().peekMine() : null);
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _postsScrollController = ScrollController();
-    _slideController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
-    _slideAnimation = _slideController;
     final doc = _profile;
     final displayName = (doc?.data['displayName'] as String?)?.trim();
     final myName = (displayName != null && displayName.isNotEmpty)
@@ -213,37 +207,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     _loadStats();
   }
 
-  void _slideUp() {
-    if (mounted) {
-      if (!_isScrolledUp) {
-        setState(() => _isScrolledUp = true);
-      }
-      _slideController.animateTo(
-        1.0,
-        duration: const Duration(milliseconds: 380),
-        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-      );
-    }
-  }
-
-  void _slideDown() {
-    if (mounted) {
-      if (_postsScrollController.hasClients &&
-          _postsScrollController.offset > 0) {
-        _postsScrollController.jumpTo(0);
-      }
-      _slideController.animateTo(
-        0.0,
-        duration: const Duration(milliseconds: 340),
-        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-      ).then((_) {
-        if (mounted && _isScrolledUp) {
-          setState(() => _isScrolledUp = false);
-        }
-      });
-    }
-  }
-
   Future<void> _loadStats() async {
     final doc = _profile ?? (sl.isRegistered<ProfileRepository>() ? sl<ProfileRepository>().peekMine() : null);
     final authId = doc?.data['authId'] as String?;
@@ -264,7 +227,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
   void dispose() {
     _tabController.dispose();
     _postsScrollController.dispose();
-    _slideController.dispose();
     super.dispose();
   }
 
@@ -573,69 +535,101 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
             ? rawAvatar
             : social.avatarUrl(rawAvatar);
 
-    return PopScope(
-      canPop: !_isScrolledUp,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _isScrolledUp) {
-          _slideDown();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: ClipRect(
-          child: AnimatedBuilder(
-            animation: _slideAnimation,
-            builder: (context, _) {
-              return CustomMultiChildLayout(
-                delegate: _ProfileLayoutDelegate(
-                  progress: _slideAnimation.value,
-                ),
-                children: [
-                  // SECTION 1: Profile Overview (Stationary)
-                  LayoutId(
-                    id: _ProfileSlot.overview,
-                    child: IgnorePointer(
-                      ignoring: _isScrolledUp && _slideAnimation.value > 0.8,
-                      child: _buildSection1Overview(
-                        context,
-                        vox,
-                        isDark,
-                        nameToDisplay,
-                        handleToDisplay,
-                        bio,
-                        avatarUrl,
-                        rawAvatar,
-                        gender,
-                        age,
-                        interests,
-                        fans,
-                      ),
-                    ),
-                  ),
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: CustomScrollView(
+        controller: _postsScrollController,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        slivers: [
+          // Section 1: Profile Overview Header + Details + Action Buttons + Tabs
+          SliverToBoxAdapter(
+            child: _buildProfileHeader(
+              context,
+              vox,
+              isDark,
+              nameToDisplay,
+              handleToDisplay,
+              bio,
+              avatarUrl,
+              rawAvatar,
+              gender,
+              age,
+              interests,
+              fans,
+            ),
+          ),
 
-                  // SECTION 2: Posts & Moments Section (Slides up smoothly)
-                  LayoutId(
-                    id: _ProfileSlot.posts,
-                    child: _buildSection2PostsAndMoments(
-                      context,
+          // Section 2: Posts Grid or Empty State
+          if (_tabController.index == 1)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 260,
+                child: _buildEmptyState(
+                  title: 'No Exclusive Yet',
+                  subtitle: 'Exclusive content and posts will appear here.',
+                  icon: LucideIcons.sparkles,
+                  ink: vox.ink,
+                  vox: vox,
+                  isDark: isDark,
+                ),
+              ),
+            )
+          else if (_posts.isEmpty)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 260,
+                child: _buildEmptyState(
+                  title: 'No Posts Yet',
+                  subtitle:
+                      'Photos and videos you create will appear here.',
+                  icon: LucideIcons.image,
+                  ink: vox.ink,
+                  vox: vox,
+                  isDark: isDark,
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.only(
+                top: 4,
+                left: 2,
+                right: 2,
+                bottom: MediaQuery.paddingOf(context).bottom + 24,
+              ),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 3,
+                  crossAxisSpacing: 3,
+                  childAspectRatio: 0.60,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    if (index >= _posts.length) return null;
+                    return _postTile(
+                      _posts[index],
+                      social,
                       vox,
                       isDark,
                       nameToDisplay,
                       avatarUrl.isNotEmpty ? avatarUrl : rawAvatar,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
+                    );
+                  },
+                  childCount: _posts.length,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  // ─── Section 1: Profile Overview (Default View) ───────────────────────────
+  // ─── Profile Header & Overview ───────────────────────────────────────────
 
-  Widget _buildSection1Overview(
+  Widget _buildProfileHeader(
     BuildContext context,
     AmoraLivColors vox,
     bool isDark,
@@ -649,221 +643,248 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     List<String> interests,
     int fans,
   ) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (details) {
-        if (!_isScrolledUp) {
-          final screenHeight = MediaQuery.sizeOf(context).height;
-          final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-          final delta = -details.primaryDelta! / dragDistance;
-          _slideController.value =
-              (_slideController.value + delta).clamp(0.0, 1.0);
-        }
-      },
-      onVerticalDragEnd: (details) {
-        if (!_isScrolledUp) {
-          final velocity = details.primaryVelocity ?? 0.0;
-          if (velocity < -200 || _slideController.value > 0.28) {
-            _slideUp();
-          } else {
-            _slideDown();
-          }
-        }
-      },
-      child: Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // Ambient Cover Image / Hero Background filling full height
-        Positioned.fill(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _buildCoverImage(rawAvatar, avatarUrl),
-              // Smooth gradient blending down into scaffold background
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: isDark ? 0.60 : 0.30),
-                        Colors.black.withValues(alpha: isDark ? 0.10 : 0.05),
-                        Theme.of(context)
-                            .scaffoldBackgroundColor
-                            .withValues(alpha: 0.88),
-                        Theme.of(context).scaffoldBackgroundColor,
-                      ],
-                      stops: const [0.0, 0.26, 0.56, 0.82],
+        Stack(
+          children: [
+            // Ambient Cover Image / Hero Background filling full height
+            Positioned.fill(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _buildCoverImage(rawAvatar, avatarUrl),
+                  // Smooth gradient blending down into scaffold background
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: isDark ? 0.60 : 0.30),
+                            Colors.black.withValues(alpha: isDark ? 0.10 : 0.05),
+                            Theme.of(context)
+                                .scaffoldBackgroundColor
+                                .withValues(alpha: 0.88),
+                            Theme.of(context).scaffoldBackgroundColor,
+                          ],
+                          stops: const [0.0, 0.26, 0.56, 0.82],
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
 
-        // Foreground content inside SafeArea
-        SafeArea(
-          bottom: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Nav Bar (with edit profile icon moved to top)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: vox.ink,
-                        size: 20,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Edit Profile',
-                      icon: Icon(LucideIcons.pencil, color: vox.ink, size: 20),
-                      onPressed: _openEditProfile,
-                    ),
-                    IconButton(
-                      tooltip: 'Share Profile',
-                      icon: Icon(LucideIcons.upload, color: vox.ink, size: 20),
-                      onPressed: () =>
-                          _handleShareProfile(nameToDisplay, handleToDisplay),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.more_vert, color: vox.ink, size: 24),
-                      onPressed: _openProfileMoreSheet,
-                    ),
-                  ],
-                ),
-              ),
-
-              // Responsive spacing pushing profile content down (matching creator profile screen)
-              SizedBox(
-                height: (MediaQuery.sizeOf(context).height * 0.28)
-                    .clamp(185.0, 260.0),
-              ),
-
-              // Profile Content details - BOTTOM ALIGNED properly above bottom buttons
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Handle
-                    Text(
-                      handleToDisplay,
-                      style: TextStyle(
-                        color: vox.ink.withValues(alpha: 0.85),
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Roboto',
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    // Name + Verified Badge
-                    Row(
+            // Foreground content inside SafeArea
+            SafeArea(
+              bottom: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top Nav Bar (with edit profile icon moved to top)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            nameToDisplay,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: vox.ink,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              fontFamily: 'Roboto',
-                              letterSpacing: -0.4,
-                            ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: vox.ink,
+                            size: 20,
                           ),
+                          onPressed: () => Navigator.of(context).pop(),
                         ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.verified, color: Colors.blue, size: 20),
-                      ],
-                    ),
-
-                    // Age and status (single) as clean text below name (no box)
-                    Builder(
-                      builder: (_) {
-                        final status = interests.contains('Single')
-                            ? 'Single'
-                            : (interests.isNotEmpty ? interests.first : 'Single');
-                        final ageStatusText =
-                            age != null ? '$age · $status' : status;
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 3, bottom: 6),
-                          child: Text(
-                            ageStatusText,
-                            style: TextStyle(
-                              color: vox.ink.withValues(alpha: 0.8),
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w500,
-                              fontFamily: 'Roboto',
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    // Bio
-                    Text(
-                      bio,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: vox.ink.withValues(alpha: 0.85),
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Stats Row: Earned, Followers, Following, Fans
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCol('Earned', '$_earned', true, vox.ink),
+                        const Spacer(),
+                        IconButton(
+                          tooltip: 'Edit Profile',
+                          icon: Icon(LucideIcons.pencil, color: vox.ink, size: 20),
+                          onPressed: _openEditProfile,
                         ),
-                        Expanded(
-                          child: _buildStatCol(
-                              'Followers', '${_stats.followers}', false, vox.ink),
+                        IconButton(
+                          tooltip: 'Share Profile',
+                          icon: Icon(LucideIcons.upload, color: vox.ink, size: 20),
+                          onPressed: () =>
+                              _handleShareProfile(nameToDisplay, handleToDisplay),
                         ),
-                        Expanded(
-                          child: _buildStatCol(
-                              'Following', '${_stats.following}', false, vox.ink),
-                        ),
-                        Expanded(
-                          child: _buildStatCol('Fans', '$fans', false, vox.ink),
+                        IconButton(
+                          icon: Icon(Icons.more_vert, color: vox.ink, size: 24),
+                          onPressed: _openProfileMoreSheet,
                         ),
                       ],
                     ),
+                  ),
 
-                    const SizedBox(height: 18),
+                  // Responsive spacing pushing profile content down (matching creator profile screen)
+                  SizedBox(
+                    height: (MediaQuery.sizeOf(context).height * 0.28)
+                        .clamp(185.0, 260.0),
+                  ),
 
-                    // Action buttons: Add Post, Video, Withdrawal (placed directly below stats)
-                    _buildBottomActionsRow(vox, isDark),
-                  ],
-                ),
+                  // Profile Content details - BOTTOM ALIGNED properly above bottom buttons
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Handle
+                        Text(
+                          handleToDisplay,
+                          style: TextStyle(
+                            color: vox.ink.withValues(alpha: 0.85),
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'Roboto',
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        // Name + Verified Badge
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                nameToDisplay,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: vox.ink,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900,
+                                  fontFamily: 'Roboto',
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.verified, color: Colors.blue, size: 20),
+                          ],
+                        ),
+
+                        // Age and status (single) as clean text below name (no box)
+                        Builder(
+                          builder: (_) {
+                            final status = interests.contains('Single')
+                                ? 'Single'
+                                : (interests.isNotEmpty ? interests.first : 'Single');
+                            final ageStatusText =
+                                age != null ? '$age · $status' : status;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 3, bottom: 6),
+                              child: Text(
+                                ageStatusText,
+                                style: TextStyle(
+                                  color: vox.ink.withValues(alpha: 0.8),
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        // Bio
+                        Text(
+                          bio,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: vox.ink.withValues(alpha: 0.85),
+                            fontSize: 14,
+                            height: 1.4,
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Stats Row: Earned, Followers, Following, Fans
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildStatCol('Earned', '$_earned', true, vox.ink),
+                            ),
+                            Expanded(
+                              child: _buildStatCol(
+                                  'Followers', '${_stats.followers}', false, vox.ink),
+                            ),
+                            Expanded(
+                              child: _buildStatCol(
+                                  'Following', '${_stats.following}', false, vox.ink),
+                            ),
+                            Expanded(
+                              child: _buildStatCol('Fans', '$fans', false, vox.ink),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // Action buttons: Add Post, Video, Withdrawal (placed directly below stats)
+                        _buildBottomActionsRow(vox, isDark),
+                      ],
+                    ),
+                  ),
+
+                  // Clean responsive spacing above tab bar
+                  const SizedBox(height: 14),
+                ],
               ),
-
-              // Clean responsive spacing above posts and moments section
-              const SizedBox(height: 14),
-            ],
-          ),
+            ),
+          ],
         ),
+
+        const SizedBox(height: 14),
+
+        // Tab bar (All | Exclusive)
+        _buildTabBar(vox, isDark),
       ],
-    ),
-  );
-}
+    );
+  }
+
+  Widget _buildTabBar(AmoraLivColors vox, bool isDark) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: isDark
+                ? const Color(0xFF333333)
+                : const Color(0xFFE5E5E5),
+            width: 1,
+          ),
+        ),
+      ),
+      child: TabBar(
+        controller: _tabController,
+        dividerColor: Colors.transparent,
+        indicatorColor: vox.ink,
+        indicatorWeight: 3,
+        labelColor: vox.ink,
+        unselectedLabelColor: vox.ink.withValues(alpha: 0.5),
+        labelStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'Roboto',
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          fontFamily: 'Roboto',
+        ),
+        onTap: (_) => setState(() {}),
+        tabs: const [
+          Tab(text: 'All'),
+          Tab(text: 'Exclusive'),
+        ],
+      ),
+    );
+  }
 
   Widget _buildCoverImage(String rawAvatar, String avatarUrl) {
     if (rawAvatar.isNotEmpty) {
@@ -897,251 +918,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     return Image.asset(
       'assets/images/koala_profile_cover.jpg',
       fit: BoxFit.cover,
-    );
-  }
-
-  // ─── Section 2: Posts & Moments View ──────────────────────────────────────
-
-  Widget _buildSection2PostsAndMoments(
-    BuildContext context,
-    AmoraLivColors vox,
-    bool isDark,
-    String nameToDisplay,
-    String avatarToDisplay,
-  ) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (details) {
-        final screenHeight = MediaQuery.sizeOf(context).height;
-        final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-        final delta = -details.primaryDelta! / dragDistance;
-
-        if (!_isScrolledUp) {
-          _slideController.value =
-              (_slideController.value + delta).clamp(0.0, 1.0);
-        } else {
-          // When swiped up and user drags down from header, tab bar, or anywhere in section 2
-          final canDragDown = !_postsScrollController.hasClients ||
-              _postsScrollController.offset <= 0;
-          if (canDragDown && details.primaryDelta! > 0) {
-            _slideController.value =
-                (_slideController.value + delta).clamp(0.0, 1.0);
-          } else if (_slideController.value < 1.0) {
-            _slideController.value =
-                (_slideController.value + delta).clamp(0.0, 1.0);
-          }
-        }
-      },
-      onVerticalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0.0;
-        if (!_isScrolledUp) {
-          if (velocity < -200 || _slideController.value > 0.28) {
-            _slideUp();
-          } else {
-            _slideDown();
-          }
-        } else {
-          if (_slideController.value < 0.99) {
-            if (velocity > 200 || _slideController.value < 0.72) {
-              _slideDown();
-            } else {
-              _slideUp();
-            }
-          }
-        }
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-        ),
-        child: Column(
-          children: [
-            // Smoothly animated header bar when sliding/slid up
-            ClipRect(
-              child: Align(
-                alignment: Alignment.topCenter,
-                heightFactor: const Cubic(0.16, 1.0, 0.3, 1.0).transform(
-                  ((_slideAnimation.value - 0.15) / 0.85).clamp(0.0, 1.0),
-                ),
-                child: Opacity(
-                  opacity: ((_slideAnimation.value - 0.25) / 0.75).clamp(0.0, 1.0),
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 4),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              icon: Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                color: vox.ink,
-                                size: 20,
-                              ),
-                              onPressed: _slideDown,
-                            ),
-                            Text(
-                              nameToDisplay,
-                              style: TextStyle(
-                                color: vox.ink,
-                                fontSize: 17.5,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Roboto',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-            // Tab bar (Posts & Moments)
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: isDark
-                        ? const Color(0xFF333333)
-                        : const Color(0xFFE5E5E5),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                dividerColor: Colors.transparent,
-                indicatorColor: vox.ink,
-                indicatorWeight: 3,
-                labelColor: vox.ink,
-                unselectedLabelColor: vox.ink.withValues(alpha: 0.5),
-                labelStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Roboto',
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Roboto',
-                ),
-                tabs: const [
-                  Tab(text: 'All'),
-                  Tab(text: 'Exclusive'),
-                ],
-              ),
-            ),
-
-            // TabBarView with demo posts grid or empty state
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _posts.isEmpty
-                      ? _buildEmptyState(
-                          title: 'No Posts Yet',
-                          subtitle:
-                              'Photos and videos you create will appear here.',
-                          icon: LucideIcons.image,
-                          ink: vox.ink,
-                          vox: vox,
-                          isDark: isDark,
-                        )
-                      : _buildPostsTab(
-                          context,
-                          vox,
-                          isDark,
-                          nameToDisplay,
-                          avatarToDisplay,
-                        ),
-                  _buildEmptyState(
-                    title: 'No Exclusive Yet',
-                    subtitle: 'Exclusive content and posts will appear here.',
-                    icon: LucideIcons.sparkles,
-                    ink: vox.ink,
-                    vox: vox,
-                    isDark: isDark,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: MediaQuery.paddingOf(context).bottom),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPostsTab(
-    BuildContext context,
-    AmoraLivColors vox,
-    bool isDark,
-    String nameToDisplay,
-    String avatarToDisplay,
-  ) {
-    final repo = ref.read(socialRepositoryProvider);
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (!_isScrolledUp) return false;
-
-        if (notification is OverscrollNotification &&
-            notification.overscroll < 0) {
-          final screenHeight = MediaQuery.sizeOf(context).height;
-          final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-          final delta = notification.overscroll / dragDistance;
-          _slideController.value =
-              (_slideController.value + delta).clamp(0.0, 1.0);
-          if (notification.overscroll < -12) {
-            _slideDown();
-          }
-          return true;
-        }
-
-        if (notification is ScrollUpdateNotification &&
-            notification.metrics.pixels <= 0 &&
-            (notification.scrollDelta ?? 0) < 0) {
-          final screenHeight = MediaQuery.sizeOf(context).height;
-          final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-          final delta = (notification.scrollDelta ?? 0) / dragDistance;
-          _slideController.value =
-              (_slideController.value + delta).clamp(0.0, 1.0);
-          if ((notification.scrollDelta ?? 0) < -12) {
-            _slideDown();
-          }
-          return true;
-        }
-
-        if (notification is ScrollEndNotification) {
-          if (_slideController.value < 0.99) {
-            final velocity =
-                notification.dragDetails?.primaryVelocity ?? 0.0;
-            if (velocity > 200 || _slideController.value < 0.72) {
-              _slideDown();
-            } else {
-              _slideUp();
-            }
-            return true;
-          }
-        }
-        return false;
-      },
-      child: GridView.builder(
-        controller: _postsScrollController,
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-        physics: _isScrolledUp
-            ? const BouncingScrollPhysics()
-            : const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisSpacing: 3,
-          crossAxisSpacing: 3,
-          childAspectRatio: 0.60,
-        ),
-        itemCount: _posts.length,
-        itemBuilder: (context, index) =>
-            _postTile(_posts[index], repo, vox, isDark, nameToDisplay, avatarToDisplay),
-      ),
     );
   }
 
@@ -1360,101 +1136,45 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     required AmoraLivColors vox,
     required bool isDark,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return NotificationListener<ScrollNotification>(
-          onNotification: (notification) {
-            if (!_isScrolledUp) return false;
-            if (notification is OverscrollNotification &&
-                notification.overscroll < 0) {
-              final screenHeight = MediaQuery.sizeOf(context).height;
-              final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-              final delta = notification.overscroll / dragDistance;
-              _slideController.value =
-                  (_slideController.value + delta).clamp(0.0, 1.0);
-              if (notification.overscroll < -12) {
-                _slideDown();
-              }
-              return true;
-            }
-            if (notification is ScrollUpdateNotification &&
-                notification.metrics.pixels <= 0 &&
-                (notification.scrollDelta ?? 0) < 0) {
-              final screenHeight = MediaQuery.sizeOf(context).height;
-              final dragDistance = (screenHeight * 0.55).clamp(200.0, 600.0);
-              final delta = (notification.scrollDelta ?? 0) / dragDistance;
-              _slideController.value =
-                  (_slideController.value + delta).clamp(0.0, 1.0);
-              if ((notification.scrollDelta ?? 0) < -12) {
-                _slideDown();
-              }
-              return true;
-            }
-            if (notification is ScrollEndNotification) {
-              if (_slideController.value < 0.99) {
-                final velocity =
-                    notification.dragDetails?.primaryVelocity ?? 0.0;
-                if (velocity > 200 || _slideController.value < 0.72) {
-                  _slideDown();
-                } else {
-                  _slideUp();
-                }
-                return true;
-              }
-            }
-            return false;
-          },
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics()),
-            child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: vox.muted,
+              size: 38,
             ),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      icon,
-                      color: vox.muted,
-                      size: 38,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Roboto',
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: vox.muted,
-                        fontSize: 13,
-                        height: 1.35,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Roboto',
+                letterSpacing: -0.2,
               ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: vox.muted,
+                fontSize: 13,
+                height: 1.35,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
         ),
-      );
-    },
+      ),
     );
   }
 
@@ -1586,45 +1306,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
   }
 }
 
-enum _ProfileSlot { overview, posts }
-
-class _ProfileLayoutDelegate extends MultiChildLayoutDelegate {
-  final double progress;
-
-  _ProfileLayoutDelegate({required this.progress});
-
-  @override
-  void performLayout(Size size) {
-    if (!hasChild(_ProfileSlot.overview) || !hasChild(_ProfileSlot.posts)) return;
-
-    // 1. Layout Section 1 Overview
-    final Size overviewSize = layoutChild(
-      _ProfileSlot.overview,
-      BoxConstraints.loose(size),
-    );
-    positionChild(_ProfileSlot.overview, Offset.zero);
-
-    final restingTop = overviewSize.height;
-
-    // 2. Interpolate current top position of Section 2
-    final currentTop = lerpDouble(restingTop, 0.0, progress)!;
-
-    // 3. Layout Section 2 Posts & Moments with fixed size so children don't relayout on each frame
-    layoutChild(
-      _ProfileSlot.posts,
-      BoxConstraints.tightFor(
-        width: size.width,
-        height: size.height,
-      ),
-    );
-    positionChild(_ProfileSlot.posts, Offset(0, currentTop));
-  }
-
-  @override
-  bool shouldRelayout(covariant _ProfileLayoutDelegate oldDelegate) {
-    return oldDelegate.progress != progress;
-  }
-}
 
 class _CreatePostTypeDialog extends StatefulWidget {
   final void Function(ImageSource source, bool isExclusive) onSourceSelected;

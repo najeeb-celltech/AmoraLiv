@@ -88,7 +88,8 @@ void main() {
     // Posts and moments section IS directly visible when user opens the screen
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Exclusive'), findsOneWidget);
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    expect(find.byType(SliverGrid), findsOneWidget);
 
     // 2. Switch to Exclusive tab
     await tester.tap(find.byType(Tab).last);
@@ -101,15 +102,15 @@ void main() {
     );
 
     // 3. User can scroll smoothly
-    await tester.drag(find.text('Sophia Loren').first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
 
     expect(find.text('Exclusive'), findsOneWidget);
 
-    await tester.drag(find.text('Exclusive'), const Offset(0, 300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sophia Loren'), findsWidgets);
+    expect(find.text('Sophia Loren'), findsOneWidget);
     expect(find.text('Add Post'), findsOneWidget);
   });
 
@@ -272,14 +273,14 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 300));
 
-    final gridFinder = find.byType(GridView);
+    final gridFinder = find.byType(SliverGrid);
     expect(gridFinder, findsOneWidget);
 
     // Scroll up so post tiles are visible within test viewport
-    await tester.drag(find.text('Sophia Loren'), const Offset(0, -250));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
     await tester.pumpAndSettle();
 
-    // Tap the first post in the GridView
+    // Tap the first post in the SliverGrid
     await tester.tap(
       find.descendant(of: gridFinder, matching: find.byType(GestureDetector)).first,
     );

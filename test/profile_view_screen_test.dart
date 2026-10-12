@@ -1,5 +1,4 @@
 import 'package:appwrite/models.dart' as models;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,9 +88,9 @@ void main() {
     // Verify Follow Button, Message Button, Gift Button
     expect(find.text('Follow'), findsOneWidget);
     expect(find.byIcon(LucideIcons.messageCircle), findsOneWidget);
-    expect(find.byIcon(CupertinoIcons.gift_fill), findsOneWidget);
+    expect(find.byIcon(LucideIcons.gift), findsOneWidget);
     // When unfollowed, the fan icon button is hidden
-    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+    expect(find.byIcon(LucideIcons.heartPlus), findsNothing);
 
     // Tap Follow button and verify it changes to Unfollow button
     await tester.tap(find.text('Follow'));
@@ -99,10 +98,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Unfollow'), findsOneWidget);
-    // When followed, the fan icon button smoothly appears
-    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    expect(find.text('Message'), findsOneWidget);
+    expect(find.byIcon(Icons.near_me_outlined), findsOneWidget);
+    // When followed, the fan icon button appears as LucideIcons.heartPlus
+    expect(find.byIcon(LucideIcons.heartPlus), findsOneWidget);
 
-    // Verify unfollow button Container has no border
+    // Verify unfollow button Container has border (matching creators profile sheet)
     final unfollowFinder = find.ancestor(
       of: find.text('Unfollow'),
       matching: find.byType(Container),
@@ -110,10 +111,10 @@ void main() {
     expect(unfollowFinder, findsWidgets);
     final unfollowContainer = tester.widget<Container>(unfollowFinder.first);
     final unfollowBoxDecoration = unfollowContainer.decoration as BoxDecoration?;
-    expect(unfollowBoxDecoration?.border, isNull);
+    expect(unfollowBoxDecoration?.border, isNotNull);
 
     // Test gift sheet opens on gift icon tap
-    await tester.tap(find.byIcon(CupertinoIcons.gift_fill));
+    await tester.tap(find.byIcon(LucideIcons.gift));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -127,11 +128,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('🎉 Sent Star to Sophie!'), findsOneWidget);
 
-    // Test Become a Fan sheet opens on fan favorite icon tap
-    await tester.tap(find.byIcon(Icons.favorite_rounded));
+    // Test Become a Fan sheet opens on fan icon tap and transitions to red heart
+    await tester.tap(find.byIcon(LucideIcons.heartPlus));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(BecomeAFanSheet), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_rounded), findsWidgets);
 
     // Close Become a Fan sheet
     Navigator.of(tester.element(find.byType(BecomeAFanSheet))).pop();
@@ -146,6 +148,7 @@ void main() {
     expect(find.text('Follow'), findsOneWidget);
     // When unfollowed, the fan button is hidden again
     expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+    expect(find.byIcon(LucideIcons.heartPlus), findsNothing);
 
     // Open top three dot menu
     await tester.tap(find.byIcon(Icons.more_vert));
@@ -171,7 +174,7 @@ void main() {
 
     expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
     expect(find.byIcon(Icons.play_circle_outline_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
 
     // Tap Videos tab
     await tester.tap(find.text('Videos'), warnIfMissed: false);
@@ -187,5 +190,50 @@ void main() {
     await tester.tap(find.text('All'), warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets(
+      'ProfileViewScreen is free and scrollable in CustomScrollView with media grid and post viewer',
+      (tester) async {
+    final mockSocial = _MockSocialRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialRepositoryProvider.overrideWithValue(mockSocial),
+        ],
+        child: const MaterialApp(
+          home: ProfileViewScreen(
+            authId: 'scroll_user',
+            displayName: 'Alex',
+            initialFollowing: true,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Verify CustomScrollView is used for seamless free scrolling
+    expect(find.byType(CustomScrollView), findsOneWidget);
+
+    // Verify SliverGrid is present for the 3-column media grid
+    expect(find.byType(SliverGrid), findsOneWidget);
+
+    // Scroll down freely
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+
+    // Verify media grid is present and scrollable
+    expect(find.byType(SliverGrid), findsOneWidget);
+
+    // Scroll back up freely
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
+    await tester.pumpAndSettle();
+
+    // Verify header items are visible again
+    expect(find.text('Alex'), findsWidgets);
+    expect(find.text('@alex'), findsOneWidget);
   });
 }

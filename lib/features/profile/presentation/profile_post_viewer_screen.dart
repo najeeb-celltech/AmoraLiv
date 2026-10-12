@@ -9,14 +9,9 @@ import 'package:share_plus/share_plus.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:video_player/video_player.dart';
 
-import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tap_bounce.dart';
-import '../../chat/data/chat_repository.dart';
-import '../../chat/presentation/chat_thread_screen.dart';
-import '../../live/data/live_repository.dart';
-import '../../live/presentation/become_a_fan_sheet.dart';
-import '../../live/presentation/live_creator_profile_sheet.dart';
+import '../../social/presentation/profile_view_screen.dart';
 import '../../social/data/mock_social_feed.dart';
 import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
@@ -1435,92 +1430,14 @@ class _PostCommentsBottomSheetState
       avatar = 'assets/images/couples/couple_04.jpg';
     }
 
-    final commenterRoom = LiveRoom(
-      id: 'room_$userId',
-      hostId: userId,
-      hostName: name,
-      hostAvatarFileId: '',
-      avatarAsset: avatar,
-      assetFallback: avatar,
-      title: '$name on AmoraLiv',
-      mode: 'solo',
-      status: 'offline',
-      zegoRoomId: '',
-      viewerCount: 120,
-      coHostIds: const [],
-      startedAt: DateTime.now().toIso8601String(),
-    );
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.15),
-      builder: (ctx) => LiveCreatorProfileSheet(
-        room: commenterRoom,
-        isFollowing: isFollowing,
-        onToggleFollow: () {
-          ref.read(followingMapProvider.notifier).toggle(userId);
-        },
-        onShare: () async {
-          try {
-            await SharePlus.instance.share(
-              ShareParams(
-                text:
-                    'Check out $name on AmoraLiv: https://amoraliv.app/creator/$userId',
-                subject: '$name on AmoraLiv',
-              ),
-            );
-          } catch (_) {}
-        },
-        onOpenBecomeAFan: () {
-          showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            barrierColor: Colors.black.withValues(alpha: 0.65),
-            builder: (fanCtx) => BecomeAFanSheet(
-              room: commenterRoom,
-              onBecomeFan: (plan) {
-                Navigator.of(fanCtx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('🎉 Joined ${plan.title} plan for $name!'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-            ),
-          );
-        },
-        onOpenMessage: () async {
-          Navigator.of(ctx).pop();
-          try {
-            await sl<ChatRepository>().openThreadWith(
-              userId,
-              displayName: name,
-            );
-            if (!context.mounted) return;
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChatThreadScreen(
-                  otherDisplayName: name,
-                  otherAuthId: userId,
-                ),
-              ),
-            );
-          } catch (_) {}
-        },
-        onSendRose: () {
-          Navigator.of(ctx).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('🌹 Sent a rose to $name!'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        },
-        onClose: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileViewScreen(
+          authId: userId,
+          displayName: name,
+          initialFollowing: isFollowing,
+          avatarUrl: avatar.isNotEmpty ? avatar : null,
+        ),
       ),
     );
   }
@@ -1529,9 +1446,12 @@ class _PostCommentsBottomSheetState
     DateTime? dt = DateTime.tryParse(c.createdAt);
     final timeStr = dt != null ? timeago.format(dt) : 'Just now';
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openUserProfile(context, c),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
@@ -1599,6 +1519,7 @@ class _PostCommentsBottomSheetState
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

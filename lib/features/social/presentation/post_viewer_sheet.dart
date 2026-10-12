@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amoraliv_widgets.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../data/social_repository.dart';
+import 'profile_view_screen.dart';
 import 'social_providers.dart';
 
 /// Centered post popup (tap photo or comment on a feed card).
@@ -465,73 +466,93 @@ class _PostViewerPopupState extends ConsumerState<_PostViewerPopup> {
   }
 
   Widget _commentTile(PostComment c, Color ink, Color muted) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.brandIndigo,
-            child: Text(
-              c.authorName.isEmpty
-                  ? '?'
-                  : c.authorName.characters.first.toUpperCase(),
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        final userId = c.userId.isNotEmpty
+            ? c.userId
+            : 'user_${c.authorName.toLowerCase()}';
+        final isFollowing =
+            ref.read(followingMapProvider)[userId] ?? false;
+        ref.read(followingMapProvider.notifier).seedStatus(userId, isFollowing);
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ProfileViewScreen(
+              authId: userId,
+              displayName: c.authorName.isNotEmpty ? c.authorName : 'Creator',
+              initialFollowing: isFollowing,
+            ),
+          ),
+        );
+      },
+      child: Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.brandIndigo,
+              child: Text(
+                c.authorName.isEmpty
+                    ? '?'
+                    : c.authorName.characters.first.toUpperCase(),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
               ),
             ),
-          ),
-          SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RichText(
-                  text: TextSpan(
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontFamily: 'Roboto',
+                        color: c.isSafetyNotice
+                            ? Color(0xFFFBBF24)
+                            : ink,
+                        fontSize: 13.5,
+                        height: 1.35,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: '${c.authorName} ',
+                          style: TextStyle(
+                            fontFamily: 'Roboto',
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
+                        ),
+                        TextSpan(
+                          text: c.isSafetyNotice
+                              ? c.text.replaceFirst('[AmoraLiv Safety] ', '')
+                              : c.text,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (c.pendingModeration && !c.isSafetyNotice)
+                    AiFilteringLabel(),
+                  SizedBox(height: 3),
+                  Text(
+                    timeago.format(
+                        DateTime.tryParse(c.createdAt) ?? DateTime.now()),
                     style: TextStyle(
                       fontFamily: 'Roboto',
-                      color: c.isSafetyNotice
-                          ? Color(0xFFFBBF24)
-                          : ink,
-                      fontSize: 13.5,
-                      height: 1.35,
+                      color: muted,
+                      fontSize: 11,
                     ),
-                    children: [
-                      TextSpan(
-                        text: '${c.authorName} ',
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                      TextSpan(
-                        text: c.isSafetyNotice
-                            ? c.text.replaceFirst('[AmoraLiv Safety] ', '')
-                            : c.text,
-                      ),
-                    ],
                   ),
-                ),
-                if (c.pendingModeration && !c.isSafetyNotice)
-                  AiFilteringLabel(),
-                SizedBox(height: 3),
-                Text(
-                  timeago.format(
-                      DateTime.tryParse(c.createdAt) ?? DateTime.now()),
-                  style: TextStyle(
-                    fontFamily: 'Roboto',
-                    color: muted,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
