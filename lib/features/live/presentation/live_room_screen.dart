@@ -2353,43 +2353,54 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     itemBuilder: (_, i) {
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.only(bottom: 8),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _openCommenterProfile(c),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildCommentAvatar(c),
+                              _buildCommentAvatar(c, size: 20),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: "${c.from}  ",
-                                            style: const TextStyle(
-                                              color: AppColors.brandAccent,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13,
-                                            ),
+                                    Text(
+                                      c.from,
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.70),
+                                        fontWeight: FontWeight.w400,
+                                        fontSize: 14,
+                                        shadows: const [
+                                          Shadow(
+                                            color: Colors.black54,
+                                            blurRadius: 4,
+                                            offset: Offset(0, 1),
                                           ),
-                                          TextSpan(
-                                            text: c.isSafety
-                                                ? c.text.replaceFirst(
-                                                    '[AmoraLiv Safety] ',
-                                                    '',
-                                                  )
-                                                : c.text,
-                                            style: TextStyle(
-                                              color: c.isSafety
-                                                  ? const Color(0xFFFBBF24)
-                                                  : Colors.white,
-                                              fontSize: 13,
-                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      c.isSafety
+                                          ? c.text.replaceFirst(
+                                              '[AmoraLiv Safety] ',
+                                              '',
+                                            )
+                                          : c.text,
+                                      style: TextStyle(
+                                        color: c.isSafety
+                                            ? const Color(0xFFFBBF24)
+                                            : Colors.white,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w400,
+                                        shadows: const [
+                                          Shadow(
+                                            color: Colors.black54,
+                                            blurRadius: 4,
+                                            offset: Offset(0, 1),
                                           ),
                                         ],
                                       ),
@@ -2846,8 +2857,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
-  Widget _buildCommentAvatar(_Comment c) {
-    const double size = 20;
+  Widget _buildCommentAvatar(_Comment c, {double size = 20}) {
     if (c.isSafety) {
       return Container(
         width: size,
@@ -2857,10 +2867,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           color: Color(0x33FBBF24),
         ),
         alignment: Alignment.center,
-        child: const Icon(
+        child: Icon(
           Icons.shield_rounded,
-          size: 12,
-          color: Color(0xFFFBBF24),
+          size: size * 0.55,
+          color: const Color(0xFFFBBF24),
         ),
       );
     }
