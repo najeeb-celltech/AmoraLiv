@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:appwrite/appwrite.dart' hide Permission;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -174,6 +175,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   late final AnimationController _burstAnim;
   Timer? _simChatTimer;
   final List<_FloatingHeart> _hearts = [];
+  final List<_TapHeart> _tapHearts = [];
   bool _cleanMode = false;
   List<LiveGift> _gifts = [
     LiveGift(
@@ -271,6 +273,68 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     }
     setState(() {
       _cleanMode = !_cleanMode;
+    });
+  }
+
+  void _handleDoubleTapLike(Offset position) {
+    if (!mounted || _leaving) return;
+    if (_isCommenting || _commentFocus.hasFocus) {
+      _closeCommentInput();
+    }
+    final random = Random();
+    final colors = [
+      const Color(0xFFFF2D55),
+      const Color(0xFFFF375F),
+      const Color(0xFFFF3B30),
+      const Color(0xFFFF2D70),
+      const Color(0xFFFF6482),
+      const Color(0xFFAF52DE),
+    ];
+    final color = colors[random.nextInt(colors.length)];
+    final angle = (random.nextDouble() * 0.5) - 0.25;
+
+    setState(() {
+      _tapHearts.add(
+        _TapHeart(
+          key: UniqueKey(),
+          position: position,
+          angle: angle,
+          color: color,
+        ),
+      );
+      if (_tapHearts.length > 20) {
+        _tapHearts.removeAt(0);
+      }
+    });
+
+    _spawnFloatingHeart(color);
+
+    try {
+      ZegoExpressEngine.instance.sendBarrageMessage(
+        _room.zegoRoomId,
+        jsonEncode({'t': 'like'}),
+      );
+    } catch (_) {}
+  }
+
+  void _spawnFloatingHeart([Color? color]) {
+    if (!mounted || _leaving) return;
+    final random = Random();
+    final colors = [
+      const Color(0xFFFF2D55),
+      const Color(0xFFFF375F),
+      const Color(0xFFFF3B30),
+      const Color(0xFFFF2D70),
+      const Color(0xFFFF6482),
+      const Color(0xFFAF52DE),
+    ];
+    final c = color ?? colors[random.nextInt(colors.length)];
+    final x = (random.nextDouble() * 60) - 30;
+    setState(() {
+      _hearts.add(_FloatingHeart(UniqueKey(), x, c));
+      if (_hearts.length > 25) {
+        _hearts.removeAt(0);
+      }
     });
   }
 
@@ -1138,6 +1202,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           );
         });
+      } else if (t == 'like') {
+        _spawnFloatingHeart();
       } else if (t == 'gift') {
         _showBurst(
           (j['emoji'] as String?) ?? 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png',
@@ -1799,6 +1865,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
             GestureDetector(
               onTap: _toggleCleanMode,
+              onDoubleTapDown: (details) =>
+                  _handleDoubleTapLike(details.localPosition),
+              onDoubleTap: () {},
               behavior: HitTestBehavior.translucent,
               child: const SizedBox.expand(),
             ),
@@ -1828,7 +1897,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 ),
               ),
             ),
-            if (_burst != null) _giftOverlay(),
+            IgnorePointer(
+                child: Stack(
+                  children: [
+                    for (final item in _tapHearts)
+                      _TapHeartWidget(
+                        key: item.key,
+                        heart: item,
+                        onEnd: () {
+                          if (mounted) {
+                            setState(() {
+                              _tapHearts.removeWhere((h) => h.key == item.key);
+                            });
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              if (_burst != null) _giftOverlay(),
             ],
             if (_giftPickerOpen)
               GiftPickerPanel(
@@ -2934,53 +3021,75 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     final burst = _burst!;
     return IgnorePointer(
       child: FadeTransition(
-        opacity: Tween<double>(
-          begin: 1,
-          end: 0,
-        ).animate(CurvedAnimation(parent: _burstAnim, curve: Curves.easeOut)),
+        opacity: Tween<double>(begin: 1.0, end: 0.0).animate(
+          CurvedAnimation(
+            parent: _burstAnim,
+            curve: const Interval(0.65, 1.0, curve: Curves.easeOut),
+          ),
+        ),
         child: Center(
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.6, end: 1.25).animate(
-              CurvedAnimation(parent: _burstAnim, curve: Curves.easeOutBack),
+            scale: Tween<double>(begin: 0.5, end: 1.2).animate(
+              CurvedAnimation(
+                parent: _burstAnim,
+                curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack),
+              ),
             ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 1),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (burst.emoji.startsWith('http'))
-                    Image.network(
-                      burst.emoji,
-                      width: 100,
-                      height: 100,
-                      fit: BoxFit.contain,
-                      errorBuilder: (c, e, s) => const Icon(CupertinoIcons.gift_fill, color: Colors.amber, size: 70),
-                    )
-                  else
-                    const Icon(CupertinoIcons.gift_fill, color: Colors.amber, size: 70),
-                  const SizedBox(height: 10),
-                  Text(
-                    '${burst.from} sent ${burst.name}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (burst.emoji.startsWith('assets/'))
+                  Image.asset(
+                    burst.emoji,
+                    width: 140,
+                    height: 140,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      CupertinoIcons.gift_fill,
+                      color: Colors.amber,
+                      size: 90,
                     ),
+                  )
+                else if (burst.emoji.startsWith('http'))
+                  CachedNetworkImage(
+                    imageUrl: burst.emoji,
+                    width: 140,
+                    height: 140,
+                    fit: BoxFit.contain,
+                    errorWidget: (_, _, _) => const Icon(
+                      CupertinoIcons.gift_fill,
+                      color: Colors.amber,
+                      size: 90,
+                    ),
+                  )
+                else
+                  const Icon(
+                    CupertinoIcons.gift_fill,
+                    color: Colors.amber,
+                    size: 90,
                   ),
-                ],
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  '${burst.from} sent ${burst.name}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black87,
+                        blurRadius: 12,
+                        offset: Offset(0, 2),
+                      ),
+                      Shadow(
+                        color: Colors.black54,
+                        blurRadius: 24,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -3033,6 +3142,131 @@ class _FloatingHeart {
   final double x;
   final Color color;
   _FloatingHeart(this.key, this.x, this.color);
+}
+
+class _TapHeart {
+  final Key key;
+  final Offset position;
+  final double angle;
+  final Color color;
+
+  _TapHeart({
+    required this.key,
+    required this.position,
+    required this.angle,
+    required this.color,
+  });
+}
+
+class _TapHeartWidget extends StatefulWidget {
+  final _TapHeart heart;
+  final VoidCallback onEnd;
+
+  const _TapHeartWidget({required Key key, required this.heart, required this.onEnd})
+      : super(key: key);
+
+  @override
+  State<_TapHeartWidget> createState() => _TapHeartWidgetState();
+}
+
+class _TapHeartWidgetState extends State<_TapHeartWidget>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _scaleAnim;
+  late final Animation<double> _opacityAnim;
+  late final Animation<double> _yAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+
+    _scaleAnim = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.1, end: 1.25)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 30,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.25, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeInOut)),
+        weight: 30,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 0.75)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 40,
+      ),
+    ]).animate(_ctrl);
+
+    _yAnim = Tween<double>(begin: 0, end: -65).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
+    );
+
+    _opacityAnim = TweenSequence<double>([
+      TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 55),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 0.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 45,
+      ),
+    ]).animate(_ctrl);
+
+    _ctrl.forward().then((_) {
+      if (mounted) widget.onEnd();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const double heartSize = 84;
+    return Positioned(
+      left: widget.heart.position.dx - (heartSize / 2),
+      top: widget.heart.position.dy - (heartSize / 2),
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (_, _) {
+          return Opacity(
+            opacity: _opacityAnim.value.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, _yAnim.value),
+              child: Transform.rotate(
+                angle: widget.heart.angle,
+                child: Transform.scale(
+                  scale: _scaleAnim.value,
+                  child: Icon(
+                    Icons.favorite_rounded,
+                    size: heartSize,
+                    color: widget.heart.color,
+                    shadows: [
+                      Shadow(
+                        color: widget.heart.color.withValues(alpha: 0.75),
+                        blurRadius: 20,
+                      ),
+                      const Shadow(
+                        color: Colors.black45,
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _FloatingHeartItem extends StatefulWidget {
