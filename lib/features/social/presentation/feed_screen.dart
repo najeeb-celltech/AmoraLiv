@@ -369,9 +369,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                       ),
                     ),
 
-                    if (_scope == 'following') ...[
-                      const Spacer(),
+                    const Spacer(),
 
+                    if (_scope == 'following') ...[
                       // 3. Search Icon
                       const HeaderSearchButton(),
                       const SizedBox(width: 2),
@@ -379,10 +379,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                       // 4. Leaderboard Icon
                       const LeaderboardButton(),
                       const SizedBox(width: 2),
-
-                      // 5. Notification Icon
-                      const NotificationBellButton(),
                     ],
+
+                    // 5. Notification Icon
+                    const NotificationBellButton(),
                   ],
                 ),
               ),

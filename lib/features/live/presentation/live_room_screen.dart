@@ -38,6 +38,7 @@ import '../../chat/presentation/chat_thread_screen.dart';
 import '../../social/presentation/social_providers.dart';
 import 'become_a_fan_sheet.dart';
 import 'live_creator_profile_sheet.dart';
+import 'gifters_viewers_sheet.dart';
 
 class LiveRoomScreen extends ConsumerStatefulWidget {
   final LiveRoom room;
@@ -1419,6 +1420,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
+  void _openGiftersAndViewers() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (_) => const GiftersViewersSheet(),
+    );
+  }
+
   void _openBecomeAFan() {
     _demoVideo?.pause();
     setState(() {
@@ -2219,26 +2230,29 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 ),
               ),
               const Spacer(),
-              Container(
-                height: 36,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const Icon(Iconsax.eye, size: 18, color: Colors.white),
-                    const SizedBox(width: 5),
-                    Text(
-                      _viewers.toString(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        height: 1.1,
+              TapBounce(
+                onTap: _openGiftersAndViewers,
+                child: Container(
+                  height: 36,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Icon(Iconsax.eye, size: 18, color: Colors.white),
+                      const SizedBox(width: 5),
+                      Text(
+                        _viewers.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          height: 1.1,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
