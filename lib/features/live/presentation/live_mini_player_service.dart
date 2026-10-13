@@ -6,6 +6,7 @@ import '../../../core/widgets/tap_bounce.dart';
 import '../../../main.dart' show navigatorKey;
 import '../data/live_repository.dart';
 import 'live_swipe_screen.dart';
+import 'pip_permission_service.dart';
 
 /// Global manager for Tango-style floating Picture-in-Picture live mini player.
 class LiveMiniPlayerService {
@@ -143,8 +144,19 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
     if (!_showControls) {
       _showControlsOverlay();
     } else {
-      widget.onMaximize();
+      _hideControlsTimer?.cancel();
+      setState(() {
+        _showControls = false;
+      });
     }
+  }
+
+  Future<void> _onSettingsTap() async {
+    _hideControlsTimer?.cancel();
+    setState(() {
+      _showControls = false;
+    });
+    await PipPermissionService.openPipSettings();
   }
 
   void _showControlsOverlay() {
@@ -202,6 +214,10 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
         onTap: () {
           if (_isDragging) return;
           _onMiniPlayerTap();
+        },
+        onDoubleTap: () {
+          if (_isDragging) return;
+          widget.onMaximize();
         },
         child: Material(
           color: Colors.transparent,
@@ -335,7 +351,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                     ),
                   ),
 
-                  // 5. Controls Overlay (Close + Maximize + Scrim)
+                  // 5. Controls Overlay (Close + Small Settings + Maximize + Scrim)
                   // HELD INVISIBLE WHILE IDLE, SHOWN WHEN USER TAPS
                   Positioned.fill(
                     child: IgnorePointer(
@@ -346,63 +362,97 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            // Scrim
-                            Container(
-                              color: Colors.black.withValues(alpha: 0.45),
-                            ),
-
-                            // Top-Right: Close Button (Tango style)
-                            Positioned(
-                              top: 8,
-                              right: 8,
-                              child: TapBounce(
-                                onTap: widget.onClose,
-                                child: Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.75),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.45),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.close,
-                                    color: Colors.white,
-                                    size: 17,
-                                  ),
-                                ),
+                            // Scrim - tapping dismisses controls
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                _hideControlsTimer?.cancel();
+                                setState(() {
+                                  _showControls = false;
+                                });
+                              },
+                              child: Container(
+                                color: Colors.black.withValues(alpha: 0.45),
                               ),
                             ),
 
-                            // Center: Tap to Expand Button (Icon Only)
+                            // Top Bar: Small Settings Icon (left) and Close Icon (right) placed freely without circles
+                            Positioned(
+                              top: 6,
+                              left: 6,
+                              right: 6,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Small Settings Icon (Picture-in-Picture system settings)
+                                  TapBounce(
+                                    onTap: _onSettingsTap,
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(6.0),
+                                      child: Icon(
+                                        Icons.settings_outlined,
+                                        color: Colors.white,
+                                        size: 20,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black,
+                                            blurRadius: 8,
+                                          ),
+                                          Shadow(
+                                            color: Colors.black87,
+                                            blurRadius: 3,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Close (X) Icon placed freely without circle background
+                                  TapBounce(
+                                    onTap: widget.onClose,
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(6.0),
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        color: Colors.white,
+                                        size: 22,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black,
+                                            blurRadius: 8,
+                                          ),
+                                          Shadow(
+                                            color: Colors.black87,
+                                            blurRadius: 3,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // Center: Maximize / Fullscreen Icon placed freely without circle background
                             Center(
                               child: TapBounce(
                                 onTap: widget.onMaximize,
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.75),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.45),
-                                      width: 1.2,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.4),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(10.0),
+                                  child: Icon(
+                                    Icons.fullscreen_rounded,
+                                    color: Colors.white,
+                                    size: 38,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black,
                                         blurRadius: 10,
-                                        offset: const Offset(0, 2),
+                                      ),
+                                      Shadow(
+                                        color: Colors.black87,
+                                        blurRadius: 4,
                                       ),
                                     ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.fullscreen,
-                                    color: Colors.white,
-                                    size: 26,
                                   ),
                                 ),
                               ),

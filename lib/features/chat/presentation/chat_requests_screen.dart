@@ -34,45 +34,6 @@ class ChatRequestsScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
-  // Mock users matching uploaded reference Image 1
-  static final List<ChatRequestItem> _horizontalUsers = [
-    ChatRequestItem(
-      authId: 'mock_frank',
-      name: 'Frank',
-      messagePreview: 'Hi there!',
-      avatarUrl: ChatRepository.avatarForMock('mock_frank'),
-      isOnline: true,
-    ),
-    ChatRequestItem(
-      authId: 'mock_grace',
-      name: 'Grace',
-      messagePreview: 'How are you?',
-      avatarUrl: ChatRepository.avatarForMock('mock_grace'),
-      isOnline: true,
-    ),
-    ChatRequestItem(
-      authId: 'mock_hank',
-      name: 'Hank',
-      messagePreview: "Let's chat!",
-      avatarUrl: ChatRepository.avatarForMock('mock_hank'),
-      isOnline: true,
-    ),
-    ChatRequestItem(
-      authId: 'mock_ivy',
-      name: 'Ivy',
-      messagePreview: 'Good morning!',
-      avatarUrl: ChatRepository.avatarForMock('mock_ivy'),
-      isOnline: true,
-    ),
-    ChatRequestItem(
-      authId: 'mock_jack',
-      name: 'Jack',
-      messagePreview: 'See you soon.',
-      avatarUrl: ChatRepository.avatarForMock('mock_jack'),
-      isOnline: true,
-    ),
-  ];
-
   static final List<ChatRequestItem> _requestsList = [
     ChatRequestItem(
       authId: 'mock_frank',
@@ -159,50 +120,6 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 12),
-
-              // ── Top Horizontal Avatars Row ──────────────────────────────
-              SizedBox(
-                height: 96,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _horizontalUsers.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 14),
-                  itemBuilder: (context, i) {
-                    final user = _horizontalUsers[i];
-                    return GestureDetector(
-                      onTap: () => _onChatSelected(user),
-                      behavior: HitTestBehavior.opaque,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PresenceAvatar(
-                            size: 58,
-                            displayName: user.name,
-                            imageUrl: user.avatarUrl,
-                            presence: user.isOnline
-                                ? PresenceKind.online
-                                : PresenceKind.offline,
-                            showDot: user.isOnline,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            user.name,
-                            style: TextStyle(
-                              fontFamily: 'Roboto',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: inkColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 20),
 
               // ── "Requests" Section Header ───────────────────────────────
               Padding(

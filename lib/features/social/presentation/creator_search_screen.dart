@@ -431,6 +431,9 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
             .where((c) => c.name.toLowerCase().contains(_query.toLowerCase()))
             .toList();
 
+    // Following tab does not use country filtering
+    if (_selectedTab == 0) return matchesQuery;
+
     final isFiltered = _selectedCountries.isNotEmpty &&
         !_selectedCountries.contains('All Countries');
 
@@ -640,40 +643,41 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
               ),
             ),
 
-            // Country Selector Row matching Explore page
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: TapBounce(
-                  onTap: _showCountryPicker,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      CountryBadgesWidget(selectedCountries: _selectedCountries),
-                      const SizedBox(width: 8),
-                      Text(
-                        _countryLabel,
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? const Color(0xFFE5E5EA) : const Color(0xFF2C2C2E),
-                          letterSpacing: -0.1,
+            // Country Selector Row matching Explore page (only shown on For You, removed from Following)
+            if (_selectedTab != 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TapBounce(
+                    onTap: _showCountryPicker,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        CountryBadgesWidget(selectedCountries: _selectedCountries),
+                        const SizedBox(width: 8),
+                        Text(
+                          _countryLabel,
+                          style: TextStyle(
+                            fontFamily: 'Roboto',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? const Color(0xFFE5E5EA) : const Color(0xFF2C2C2E),
+                            letterSpacing: -0.1,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: Color(0xFF8E8E93),
-                      ),
-                    ],
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: Color(0xFF8E8E93),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
 
             // 4. Video Containers Grid matching For You page
             Expanded(

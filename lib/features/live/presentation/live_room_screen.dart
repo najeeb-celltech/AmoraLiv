@@ -1426,7 +1426,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
+      barrierColor: Colors.black.withValues(alpha: 0.28),
       builder: (_) => const GiftersViewersSheet(),
     );
   }
