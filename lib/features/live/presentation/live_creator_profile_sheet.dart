@@ -770,7 +770,7 @@ class _LiveCreatorProfileSheetState
                     ),
                     const SizedBox(height: 6),
 
-                    // Blue pill badge: ★ Tango Artist
+                    // Blue pill badge: ★ Amora Artist
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
@@ -784,7 +784,7 @@ class _LiveCreatorProfileSheetState
                           SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              'Tango Artist',
+                              'Amora Artist',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11.5,
@@ -1038,7 +1038,7 @@ class _LiveCreatorProfileSheetState
 
                       // Age and Status / Category
                       const Text(
-                        '24 · Tango Artist',
+                        '24 · Amora Artist',
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 14.5,
