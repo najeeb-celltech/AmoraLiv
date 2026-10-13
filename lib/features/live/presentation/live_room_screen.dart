@@ -180,6 +180,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   final List<_FloatingHeart> _hearts = [];
   final List<_TapHeart> _tapHearts = [];
   bool _cleanMode = false;
+  double _dragStartY = 0;
   List<LiveGift> _gifts = [
     LiveGift(
       id: 'g_star',
@@ -1866,37 +1867,56 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: Color(0xFF0B0A14),
+        backgroundColor: const Color(0xFF0B0A14),
         resizeToAvoidBottomInset: false,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            _stage(),
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0x66000000),
-                      Color(0x00000000),
-                      Color(0x00000000),
-                      Color(0xCC000000),
-                    ],
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: _toggleCleanMode,
+          onDoubleTapDown: (details) =>
+              _handleDoubleTapLike(details.localPosition),
+          onDoubleTap: () {},
+          onHorizontalDragStart: (details) {
+            _dragStartY = details.globalPosition.dy;
+          },
+          onHorizontalDragEnd: (details) {
+            final screenHeight = MediaQuery.sizeOf(context).height;
+            // Ignore swipe if user started drag over the bottom gifts row
+            if (_dragStartY > screenHeight - 130) {
+              return;
+            }
+            final velocity = details.primaryVelocity ?? 0;
+            if (velocity > 120) {
+              // Swiped right -> only gifts line shows, all other elements go
+              if (!_cleanMode) {
+                setState(() => _cleanMode = true);
+              }
+            } else if (velocity < -120) {
+              // Swiped left -> restore all UI
+              if (_cleanMode) {
+                setState(() => _cleanMode = false);
+              }
+            }
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _stage(),
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x66000000),
+                        Color(0x00000000),
+                        Color(0xCC000000),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            GestureDetector(
-              onTap: _toggleCleanMode,
-              onDoubleTapDown: (details) =>
-                  _handleDoubleTapLike(details.localPosition),
-              onDoubleTap: () {},
-              behavior: HitTestBehavior.translucent,
-              child: const SizedBox.expand(),
-            ),
-            if (!_creatorProfileOpen) ...[
+              if (!_creatorProfileOpen) ...[
               SafeArea(child: _overlay()),
               Positioned(
                 right: 16,
@@ -1987,6 +2007,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
               ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -2148,18 +2169,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Widget _overlay() {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              AnimatedOpacity(
-                opacity: _cleanMode ? 0.0 : 1.0,
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
-                child: IgnorePointer(
-                  ignoring: _cleanMode,
-                  child: Row(
+        AnimatedOpacity(
+          opacity: _cleanMode ? 0.0 : 1.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: _cleanMode,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       TapBounce(
@@ -2227,48 +2248,48 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       ],
                     ],
                   ),
-                ),
-              ),
-              const Spacer(),
-              TapBounce(
-                onTap: _openGiftersAndViewers,
-                child: Container(
-                  height: 36,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const Icon(Iconsax.eye, size: 18, color: Colors.white),
-                      const SizedBox(width: 5),
-                      Text(
-                        _viewers.toString(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          height: 1.1,
-                        ),
+                  const Spacer(),
+                  TapBounce(
+                    onTap: _openGiftersAndViewers,
+                    child: Container(
+                      height: 36,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const Icon(Iconsax.eye, size: 18, color: Colors.white),
+                          const SizedBox(width: 5),
+                          Text(
+                            _viewers.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              TapBounce(
-                onTap: _shareLiveRoom,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  child: Transform.flip(
-                    flipX: true,
-                    child: const Icon(Icons.reply_rounded, color: Colors.white, size: 24),
+                  const SizedBox(width: 8),
+                  TapBounce(
+                    onTap: _shareLiveRoom,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      child: Transform.flip(
+                        flipX: true,
+                        child: const Icon(Icons.reply_rounded, color: Colors.white, size: 24),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         AnimatedOpacity(
@@ -2539,331 +2560,322 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           ),
         ),
-        AnimatedOpacity(
-          opacity: _cleanMode ? 0.0 : 1.0,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeInOut,
-          child: IgnorePointer(
-            ignoring: _cleanMode,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                children: [
-                  _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null),
-                  _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null),
-                  _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null),
-                  _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null),
-                  _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null),
-                  _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null),
-                  _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null),
-                  _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null),
-                ],
-              ),
-            ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null),
+              _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null),
+              _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null),
+              _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null),
+              _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null),
+              _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null),
+              _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null),
+              _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null),
+            ],
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom),
-          child: (_isCommenting || _commentFocus.hasFocus)
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xE614121F),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.28),
-                            width: 1.0,
-                          ),
-                        ),
-                        child: TextField(
-                          controller: _commentCtrl,
-                          focusNode: _commentFocus,
-                          autofocus: true,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) {
-                            unawaited(_sendComment());
-                          },
-                          keyboardType: TextInputType.text,
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
-                          decoration: InputDecoration(
-                            hintText: 'Say something in live...',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.55),
-                              fontSize: 14,
-                            ),
-                            filled: false,
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+        AnimatedCrossFade(
+          crossFadeState: _cleanMode ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 250),
+          firstChild: Padding(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom),
+            child: (_isCommenting || _commentFocus.hasFocus)
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xE614121F),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.28),
+                              width: 1.0,
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TapBounce(
-                      onTap: _sendComment,
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.brandPrimary,
-                              AppColors.brandSecondary,
-                              AppColors.brandAccent,
-                            ],
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Iconsax.send_2, color: Colors.white, size: 20),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    TapBounce(
-                      onTap: _closeCommentInput,
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            width: 1.0,
+                          child: TextField(
+                            controller: _commentCtrl,
+                            focusNode: _commentFocus,
+                            autofocus: true,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) {
+                              unawaited(_sendComment());
+                            },
+                            keyboardType: TextInputType.text,
+                            style: const TextStyle(color: Colors.white, fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: 'Say something in live...',
+                              hintStyle: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.55),
+                                fontSize: 14,
+                              ),
+                              filled: false,
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                            ),
                           ),
                         ),
-                        child: const Icon(Icons.close, color: Colors.white, size: 20),
                       ),
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      child: AnimatedOpacity(
-                        opacity: _cleanMode ? 0.0 : 1.0,
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeInOut,
-                        child: IgnorePointer(
-                          ignoring: _cleanMode,
-                          child: Row(
-                            children: [
-                              TapBounce(
-                                onTap: _openCommentInput,
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  color: Colors.transparent,
-                                  child: const Center(
-                                    child: LiveCommentIcon(
-                                      color: Colors.white,
-                                      size: 26,
+                      const SizedBox(width: 8),
+                      TapBounce(
+                        onTap: _sendComment,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.brandPrimary,
+                                AppColors.brandSecondary,
+                                AppColors.brandAccent,
+                              ],
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Iconsax.send_2, color: Colors.white, size: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      TapBounce(
+                        onTap: _closeCommentInput,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: const Icon(Icons.close, color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            TapBounce(
+                              onTap: _openCommentInput,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                color: Colors.transparent,
+                                child: const Center(
+                                  child: LiveCommentIcon(
+                                    color: Colors.white,
+                                    size: 26,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(26),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                  child: Container(
+                                    height: 50,
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(26),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.28),
+                                        width: 1.0,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.15),
+                                          blurRadius: 8,
+                                          spreadRadius: 0,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: _openHostProfile,
+                                            child: Row(
+                                              children: [
+                                                _buildCreatorBadgeAvatar(size: 40),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Column(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        _room.hostName,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontWeight: FontWeight.bold,
+                                                          fontSize: 13.5,
+                                                        ),
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          const Text(
+                                                            '💎',
+                                                            style: TextStyle(fontSize: 11),
+                                                          ),
+                                                          const SizedBox(width: 3),
+                                                          Text(
+                                                            '$_diamondCount',
+                                                            style: const TextStyle(
+                                                              color: Colors.white70,
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.w600,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        if (!widget.isHost)
+                                          Consumer(
+                                            builder: (context, ref, _) {
+                                              final hostKey = _room.hostId.isNotEmpty
+                                                  ? _room.hostId
+                                                  : (_room.id.isNotEmpty ? _room.id : 'host');
+                                              final isFollowingHost =
+                                                  ref.watch(followingMapProvider)[hostKey] ??
+                                                      _following;
+                                              return TapBounce(
+                                                onTap: isFollowingHost
+                                                    ? _openBecomeAFan
+                                                    : _toggleFollowHost,
+                                                child: Container(
+                                                  width: 36,
+                                                  height: 36,
+                                                  margin: const EdgeInsets.only(right: 3),
+                                                  decoration: BoxDecoration(
+                                                    gradient: const LinearGradient(
+                                                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                                                      begin: Alignment.topLeft,
+                                                      end: Alignment.bottomRight,
+                                                    ),
+                                                    shape: BoxShape.circle,
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: (isFollowingHost
+                                                                ? const Color(0xFF936CE0)
+                                                                : AppColors.brandPrimary)
+                                                            .withValues(alpha: 0.45),
+                                                        blurRadius: 6,
+                                                        offset: const Offset(0, 2),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Icon(
+                                                    isFollowingHost
+                                                        ? Icons.favorite_rounded
+                                                        : Icons.add_rounded,
+                                                    color: Colors.white,
+                                                    size: 22,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
+                            ),
+                            if (_canPublish) ...[
+                              const SizedBox(width: 8),
+                              TapBounce(
+                                onTap: _toggleMute,
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(26),
+                                  borderRadius: BorderRadius.circular(25),
                                   child: BackdropFilter(
                                     filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                                     child: Container(
+                                      width: 50,
                                       height: 50,
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.08),
-                                        borderRadius: BorderRadius.circular(26),
+                                        shape: BoxShape.circle,
                                         border: Border.all(
                                           color: Colors.white.withValues(alpha: 0.28),
                                           width: 1.0,
                                         ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.15),
-                                            blurRadius: 8,
-                                            spreadRadius: 0,
-                                          ),
-                                        ],
                                       ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: GestureDetector(
-                                              behavior: HitTestBehavior.opaque,
-                                              onTap: _openHostProfile,
-                                              child: Row(
-                                                children: [
-                                                  _buildCreatorBadgeAvatar(size: 40),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Column(
-                                                      mainAxisAlignment: MainAxisAlignment.center,
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(
-                                                          _room.hostName,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(
-                                                            color: Colors.white,
-                                                            fontWeight: FontWeight.bold,
-                                                            fontSize: 13.5,
-                                                          ),
-                                                        ),
-                                                        Row(
-                                                          children: [
-                                                            const Text(
-                                                              '💎',
-                                                              style: TextStyle(fontSize: 11),
-                                                            ),
-                                                            const SizedBox(width: 3),
-                                                            Text(
-                                                              '$_diamondCount',
-                                                              style: const TextStyle(
-                                                                color: Colors.white70,
-                                                                fontSize: 11,
-                                                                fontWeight: FontWeight.w600,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          if (!widget.isHost)
-                                            Consumer(
-                                              builder: (context, ref, _) {
-                                                final hostKey = _room.hostId.isNotEmpty
-                                                    ? _room.hostId
-                                                    : (_room.id.isNotEmpty ? _room.id : 'host');
-                                                final isFollowingHost =
-                                                    ref.watch(followingMapProvider)[hostKey] ??
-                                                        _following;
-                                                return TapBounce(
-                                                  onTap: isFollowingHost
-                                                      ? _openBecomeAFan
-                                                      : _toggleFollowHost,
-                                                  child: Container(
-                                                    width: 36,
-                                                    height: 36,
-                                                    margin: const EdgeInsets.only(right: 3),
-                                                    decoration: BoxDecoration(
-                                                      gradient: const LinearGradient(
-                                                        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                                                        begin: Alignment.topLeft,
-                                                        end: Alignment.bottomRight,
-                                                      ),
-                                                      shape: BoxShape.circle,
-                                                      boxShadow: [
-                                                        BoxShadow(
-                                                          color: (isFollowingHost
-                                                                  ? const Color(0xFF936CE0)
-                                                                  : AppColors.brandPrimary)
-                                                              .withValues(alpha: 0.45),
-                                                          blurRadius: 6,
-                                                          offset: const Offset(0, 2),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    alignment: Alignment.center,
-                                                    child: Icon(
-                                                      isFollowingHost
-                                                          ? Icons.favorite_rounded
-                                                          : Icons.add_rounded,
-                                                      color: Colors.white,
-                                                      size: 22,
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                        ],
-                                      ),
+                                      child: Icon(_muted ? Iconsax.microphone_slash : Iconsax.microphone, color: Colors.white, size: 24),
                                     ),
                                   ),
                                 ),
                               ),
-                              if (_canPublish) ...[
-                                const SizedBox(width: 8),
-                                TapBounce(
-                                  onTap: _toggleMute,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(25),
-                                    child: BackdropFilter(
-                                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                                      child: Container(
-                                        width: 50,
-                                        height: 50,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.08),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.white.withValues(alpha: 0.28),
-                                            width: 1.0,
-                                          ),
+                              const SizedBox(width: 8),
+                              TapBounce(
+                                onTap: _toggleCamera,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(25),
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                    child: Container(
+                                      width: 50,
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.08),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.28),
+                                          width: 1.0,
                                         ),
-                                        child: Icon(_muted ? Iconsax.microphone_slash : Iconsax.microphone, color: Colors.white, size: 24),
                                       ),
+                                      child: Icon(_cameraOn ? Iconsax.video : Iconsax.video_slash_copy, color: Colors.white, size: 24),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                TapBounce(
-                                  onTap: _toggleCamera,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(25),
-                                    child: BackdropFilter(
-                                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                                      child: Container(
-                                        width: 50,
-                                        height: 50,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.08),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.white.withValues(alpha: 0.28),
-                                            width: 1.0,
-                                          ),
-                                        ),
-                                        child: Icon(_cameraOn ? Iconsax.video : Iconsax.video_slash_copy, color: Colors.white, size: 24),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                              ),
                             ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      TapBounce(
+                        onTap: () => _openGifts(),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          color: Colors.transparent,
+                          child: const Center(
+                            child: Icon(
+                              CupertinoIcons.gift_fill,
+                              color: Colors.white,
+                              size: 26,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    TapBounce(
-                      onTap: () => _openGifts(),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        color: Colors.transparent,
-                        child: const Center(
-                          child: Icon(
-                            CupertinoIcons.gift_fill,
-                            color: Colors.white,
-                            size: 26,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
+          secondChild: SizedBox(
+            height: 12 + MediaQuery.paddingOf(context).bottom,
+          ),
         ),
       ],
     );
@@ -2874,7 +2886,17 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       padding: const EdgeInsets.symmetric(horizontal: 7),
       child: TapBounce(
         onTap: () {
-          _showBurst(emoji, name, 'You');
+          final matchedGift = _gifts.firstWhere(
+            (g) => g.name.toLowerCase() == name.toLowerCase() || g.emoji == emoji,
+            orElse: () => LiveGift(
+              id: 'q_${name.toLowerCase().replaceAll(' ', '_')}',
+              name: name,
+              emoji: emoji,
+              coinCost: coinCost,
+              color: '#FF2D55',
+            ),
+          );
+          _sendGift(matchedGift);
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,
