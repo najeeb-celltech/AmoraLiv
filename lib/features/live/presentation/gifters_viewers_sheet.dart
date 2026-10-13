@@ -97,18 +97,27 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
   @override
   void initState() {
     super.initState();
-    final currentMap = ref.read(followingMapProvider);
-    for (final v in _defaultViewers) {
-      if (currentMap.containsKey(v.id)) {
-        _localFollowed[v.id] = currentMap[v.id]!;
-      } else {
+    try {
+      final currentMap = ref.read(followingMapProvider);
+      for (final v in _defaultViewers) {
+        if (currentMap.containsKey(v.id)) {
+          _localFollowed[v.id] = currentMap[v.id]!;
+        } else {
+          _localFollowed[v.id] = v.initialFollowed;
+        }
+      }
+    } catch (_) {
+      for (final v in _defaultViewers) {
         _localFollowed[v.id] = v.initialFollowed;
       }
     }
   }
 
   Future<void> _handleFollowTap(LiveViewerItem viewer) async {
-    final followingMap = ref.read(followingMapProvider);
+    Map<String, bool> followingMap = const {};
+    try {
+      followingMap = ref.read(followingMapProvider);
+    } catch (_) {}
     final currentlyFollowed = _localFollowed[viewer.id] ??
         followingMap[viewer.id] ??
         viewer.initialFollowed;
@@ -126,17 +135,20 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
   }
 
   void _setFollowState(String id, bool nextState) {
+    if (!mounted) return;
     setState(() {
       _localFollowed[id] = nextState;
     });
-    ref.read(followingMapProvider.notifier).seedStatus(id, nextState);
-    if (!id.startsWith('viewer_')) {
-      unawaited(
-        nextState
-            ? ref.read(socialRepositoryProvider).follow(id)
-            : ref.read(socialRepositoryProvider).unfollow(id),
-      );
-    }
+    try {
+      ref.read(followingMapProvider.notifier).seedStatus(id, nextState);
+      if (!id.startsWith('viewer_')) {
+        unawaited(
+          nextState
+              ? ref.read(socialRepositoryProvider).follow(id)
+              : ref.read(socialRepositoryProvider).unfollow(id),
+        );
+      }
+    } catch (_) {}
   }
 
   Future<bool?> _showUnfollowConfirmation(LiveViewerItem viewer) {
@@ -147,152 +159,139 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-              decoration: BoxDecoration(
-                color: const Color(0xFF161520).withValues(alpha: 0.78),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  width: 1,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B1B1D),
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Viewer avatar with brand gradient ring
+              Container(
+                width: 66,
+                height: 66,
+                padding: const EdgeInsets.all(2.5),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    viewer.avatarAsset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      color: const Color(0xFF2C2C2E),
+                      child: Center(
+                        child: Text(
+                          viewer.name.isNotEmpty
+                              ? viewer.name.characters.first.toUpperCase()
+                              : '?',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Viewer avatar with brand gradient ring
-                  Container(
-                    width: 66,
-                    height: 66,
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        viewer.avatarAsset,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          color: const Color(0xFF2C2C2E),
-                          child: Center(
-                            child: Text(
-                              viewer.name.isNotEmpty
-                                  ? viewer.name.characters.first.toUpperCase()
-                                  : '?',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-                  // Title
-                  Text(
-                    'Unfollow ${viewer.name}?',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
+              // Title
+              Text(
+                'Unfollow ${viewer.name}?',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Subtitle
+              Text(
+                'Are you sure you want to unfollow this viewer?',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 14,
+                  height: 1.35,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Both buttons placed below one by one
+              // 1. Unfollow button (consistent brand gradient)
+              TapBounce(
+                onTap: () => Navigator.of(dialogCtx).pop(true),
+                child: Container(
+                  height: 48,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFA22CC).withValues(alpha: 0.35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Unfollow',
+                    style: TextStyle(
                       color: Colors.white,
-                      fontSize: 18.5,
+                      fontSize: 15.5,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Roboto',
-                      letterSpacing: -0.2,
+                      letterSpacing: 0.2,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                ),
+              ),
+              const SizedBox(height: 10),
 
-                  // Subtitle
-                  Text(
-                    'Are you sure you want to unfollow this viewer?',
-                    textAlign: TextAlign.center,
+              // 2. Cancel button (same dark color as other section buttons, no border)
+              TapBounce(
+                onTap: () => Navigator.of(dialogCtx).pop(false),
+                child: Container(
+                  height: 48,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF262628),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Cancel',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 14,
-                      height: 1.35,
+                      color: Colors.white,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
                       fontFamily: 'Roboto',
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Both buttons placed below one by one
-                  // 1. Unfollow button (consistent brand gradient)
-                  TapBounce(
-                    onTap: () => Navigator.of(dialogCtx).pop(true),
-                    child: Container(
-                      height: 48,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFA22CC).withValues(alpha: 0.35),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'Unfollow',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Roboto',
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // 2. Cancel button (glassy dark)
-                  TapBounce(
-                    onTap: () => Navigator.of(dialogCtx).pop(false),
-                    child: Container(
-                      height: 48,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.14),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Roboto',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -301,43 +300,35 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final followingMap = ref.watch(followingMapProvider);
+    Map<String, bool> followingMap = const {};
+    try {
+      followingMap = ref.watch(followingMapProvider);
+    } catch (_) {}
     final sheetHeight = MediaQuery.of(context).size.height * 0.65;
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
-        child: Container(
-          height: sheetHeight,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F0E17).withValues(alpha: 0.58),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border(
-              top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.22),
-                width: 1,
-              ),
-              left: BorderSide(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
-              right: BorderSide(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
+    return Material(
+      color: Colors.transparent,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            height: sheetHeight,
+            decoration: BoxDecoration(
+              color: const Color(0xFF13121D).withValues(alpha: 0.40),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 24,
+                  offset: const Offset(0, -6),
+                ),
+              ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 24,
-                offset: const Offset(0, -6),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
+            child: SafeArea(
+              top: false,
+              child: Column(
           children: [
             // Top pill handle
             Center(
@@ -440,10 +431,6 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Colors.white.withValues(alpha: 0.12),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.16),
-                                  width: 1,
-                                ),
                               ),
                               child: Center(
                                 child: AnimatedSwitcher(
@@ -479,6 +466,7 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
       ),
     ),
   ),
+),
 );
   }
 }

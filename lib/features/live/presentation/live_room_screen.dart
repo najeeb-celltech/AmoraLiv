@@ -1422,11 +1422,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   void _openGiftersAndViewers() {
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.28),
+      barrierColor: Colors.black.withValues(alpha: 0.20),
       builder: (_) => const GiftersViewersSheet(),
     );
   }
@@ -2252,7 +2254,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   TapBounce(
                     onTap: _openGiftersAndViewers,
                     child: Container(
-                      height: 36,
+                      height: 40,
+                      constraints: const BoxConstraints(minWidth: 48),
+                      color: Colors.transparent,
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Row(
