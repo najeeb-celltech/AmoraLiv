@@ -158,15 +158,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                       }
                       return false;
                     },
-                    child: IndexedStack(
-                      index: _index,
-                      children: [
-                        _tabs[0] ?? SizedBox.shrink(),
-                        _tabs[1] ?? SizedBox.shrink(),
-                        _tabs[2] ?? SizedBox.shrink(),
-                        _tabs[3] ?? SizedBox.shrink(),
-                        _tabs[4] ?? SizedBox.shrink(),
-                      ],
+                    child: RepaintBoundary(
+                      child: IndexedStack(
+                        index: _index,
+                        children: [
+                          _tabs[0] ?? const SizedBox.shrink(),
+                          _tabs[1] ?? const SizedBox.shrink(),
+                          _tabs[2] ?? const SizedBox.shrink(),
+                          _tabs[3] ?? const SizedBox.shrink(),
+                          _tabs[4] ?? const SizedBox.shrink(),
+                        ],
+                      ),
                     ),
                   ),
                 ),

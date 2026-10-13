@@ -278,9 +278,9 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
     LiveMiniPlayerService.instance.close();
     final dummyRooms = [
       room,
-      LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
-      LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg'),
-      LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
+      LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 12500),
+      LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg', diamondCount: 8900),
+      LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 34000),
     ];
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -641,10 +641,10 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                       TapBounce(
                         onTap: _openWallet,
                         child: Container(
-                          height: 34,
-                          padding: EdgeInsets.fromLTRB(5, 3, 4, 3),
+                          height: 28,
+                          padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
                           decoration: BoxDecoration(
-                            color: context.isDark ? const Color(0xFF2C2C2E) : Color(0xFFF1F2F6),
+                            color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
@@ -652,47 +652,47 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                             children: [
                               // Gold Coin Icon
                               Container(
-                                width: 18,
-                                height: 18,
-                                decoration: BoxDecoration(
+                                width: 15,
+                                height: 15,
+                                decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: Color(0xFFFFC700),
                                 ),
                                 child: Center(
                                   child: Container(
-                                    width: 8,
-                                    height: 8,
+                                    width: 6,
+                                    height: 6,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                        color: Color(0xFFE6A800),
-                                        width: 1.2,
+                                        color: const Color(0xFFE6A800),
+                                        width: 1.0,
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 6),
 
                               // Coin balance text
                               Text(
                                 '$_coinBalance',
                                 style: TextStyle(
-                                  color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
-                                  fontSize: 15,
+                                  color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.2,
                                 ),
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 6),
 
                               // Pink plus button (navigates to Coins page)
                               TapBounce(
                                 key: const Key('explore_coin_plus_button'),
                                 onTap: _openWallet,
                                 child: Container(
-                                  width: 24,
-                                  height: 24,
+                                  width: 19,
+                                  height: 19,
                                   decoration: const BoxDecoration(
                                     shape: BoxShape.circle,
                                     gradient: LinearGradient(
@@ -701,9 +701,9 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                       end: Alignment.centerRight,
                                     ),
                                   ),
-                                  child: Icon(
+                                  child: const Icon(
                                     Icons.add_rounded,
-                                    size: 16,
+                                    size: 13,
                                     color: Colors.white,
                                   ),
                                 ),
@@ -828,6 +828,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                       hostName: nearby1.hostName.isNotEmpty ? nearby1.hostName : 'Paul',
                                       avatarAsset: 'assets/images/live/avatar_paul.jpg',
                                       assetFallback: 'assets/images/live/explore_lake.jpg',
+                                      diamondCount: 12000,
                                     )),
                                     onOpenProfile: () {
                                       Navigator.of(context).push(
@@ -858,6 +859,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                       hostName: nearby2.hostName.isNotEmpty ? nearby2.hostName : 'Diana',
                                       avatarAsset: 'assets/images/live/avatar_diana.jpg',
                                       assetFallback: 'assets/images/live/explore_railway.jpg',
+                                      diamondCount: 8500,
                                     )),
                                     onOpenProfile: () {
                                       Navigator.of(context).push(
@@ -913,6 +915,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                                     assetFallback: (i % 2 == 0)
                                         ? 'assets/images/live/explore_lake.jpg'
                                         : 'assets/images/live/explore_railway.jpg',
+                                    diamondCount: 5000 + (i * 1200),
                                   )),
                                   onOpenProfile: () {
                                     Navigator.of(context).push(
@@ -1003,6 +1006,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                       hostName: room1.hostName.isNotEmpty ? room1.hostName : 'Host 1',
                       avatarAsset: 'assets/images/live/avatar_paul.jpg',
                       assetFallback: 'assets/images/live/explore_lake.jpg',
+                      diamondCount: 9500,
                     )),
                     onOpenProfile: () {
                       Navigator.of(context).push(
@@ -1033,6 +1037,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                       hostName: room2.hostName.isNotEmpty ? room2.hostName : 'Host 2',
                       avatarAsset: 'assets/images/live/avatar_diana.jpg',
                       assetFallback: 'assets/images/live/explore_railway.jpg',
+                      diamondCount: 14200,
                     )),
                     onOpenProfile: () {
                       Navigator.of(context).push(

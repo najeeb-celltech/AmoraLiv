@@ -407,11 +407,33 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
       title: 'AmoraLiv',
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const SmoothScrollBehavior(),
       themeMode: themeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
       home: getHomeScreen(),
     );
+  }
+}
+
+/// Global smooth physics for bouncy, fluid momentum scrolling across the entire app
+class SmoothScrollBehavior extends MaterialScrollBehavior {
+  const SmoothScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
+    );
+  }
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
   }
 }
 

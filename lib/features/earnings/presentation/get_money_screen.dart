@@ -136,17 +136,10 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
               ),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFA22CC).withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.help_outline_rounded,
-                      color: Color(0xFFFA22CC),
-                      size: 22,
-                    ),
+                  const Icon(
+                    Icons.help_outline_rounded,
+                    color: Color(0xFFFA22CC),
+                    size: 24,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -282,17 +275,10 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
               ),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFA22CC).withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.support_agent_rounded,
-                      color: Color(0xFFFA22CC),
-                      size: 22,
-                    ),
+                  const Icon(
+                    Icons.support_agent_rounded,
+                    color: Color(0xFFFA22CC),
+                    size: 24,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -364,18 +350,10 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color:
-                              const Color(0xFFFA22CC).withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.email_outlined,
-                          color: Color(0xFFFA22CC),
-                          size: 20,
-                        ),
+                      const Icon(
+                        Icons.email_outlined,
+                        color: Color(0xFFFA22CC),
+                        size: 24,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -436,17 +414,9 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF2D81FF).withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const LiveCommentIcon(
-                        color: Color(0xFF2D81FF),
-                        size: 20,
-                      ),
+                    const LiveCommentIcon(
+                      color: Color(0xFF2D81FF),
+                      size: 24,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

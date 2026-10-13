@@ -581,8 +581,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             TapBounce(
               onTap: () => openWalletScreen(context, ref),
               child: Container(
-                height: 34,
-                padding: EdgeInsets.fromLTRB(5, 3, 4, 3),
+                height: 28,
+                padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
                 decoration: BoxDecoration(
                   color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
                   borderRadius: BorderRadius.circular(999),
@@ -592,45 +592,45 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   children: [
                     // Gold coin circle
                     Container(
-                      width: 18,
-                      height: 18,
+                      width: 15,
+                      height: 15,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         color: Color(0xFFFFC700),
                       ),
                       child: Center(
                         child: Container(
-                          width: 8,
-                          height: 8,
+                          width: 6,
+                          height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: const Color(0xFFE6A800),
-                              width: 1.2,
+                              width: 1.0,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     // Balance text
                     Text(
                       '$_coinBalance',
                       style: TextStyle(
                         color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
-                        fontSize: 15,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     // Pink plus button (navigates to Coins page)
                     TapBounce(
                       key: const Key('chat_coin_plus_button'),
                       onTap: () => openWalletScreen(context, ref),
                       child: Container(
-                        width: 24,
-                        height: 24,
+                        width: 19,
+                        height: 19,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
@@ -641,7 +641,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                         ),
                         child: const Icon(
                           Icons.add_rounded,
-                          size: 16,
+                          size: 13,
                           color: Colors.white,
                         ),
                       ),

@@ -48,6 +48,11 @@ class FeedPost {
     return t == null || !t.toUtc().isAfter(DateTime.now().toUtc());
   }
 
+  int get diamondCount {
+    final hash = id.hashCode.abs();
+    return (likeCount * 120 + (hash % 6000) + 4200);
+  }
+
   FeedPost copyWith({int? likeCount, int? commentCount, bool? liked}) =>
       FeedPost(
         id: id,

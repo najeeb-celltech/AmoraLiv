@@ -119,9 +119,9 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     LiveMiniPlayerService.instance.close();
     final dummyRooms = [
       room,
-      LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
-      LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg'),
-      LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
+      LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 12500),
+      LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg', diamondCount: 8900),
+      LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 34000),
     ];
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -708,11 +708,12 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     if (_backendRooms.isEmpty) return filteredBase;
 
     final backendItems = _backendRooms.map((room) {
+      final diamonds = room.diamondCount ?? (4500 + (room.id.hashCode.abs() % 8000));
       return ExploreVideoItem(
-        room: room,
+        room: room.copyWith(diamondCount: diamonds),
         viewerCount: room.viewerCount > 0 ? room.viewerCount : 120,
         hostName: room.hostName,
-        diamondCount: 4500 + (room.id.hashCode.abs() % 8000),
+        diamondCount: diamonds,
         assetFallback: 'assets/images/live/explore_lake.jpg',
       );
     }).toList();
@@ -868,6 +869,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                             viewerCount: item.viewerCount,
                             coHostIds: item.room.coHostIds,
                             startedAt: item.room.startedAt,
+                            diamondCount: item.diamondCount,
                           ),
                         ),
                         onOpenProfile: () {

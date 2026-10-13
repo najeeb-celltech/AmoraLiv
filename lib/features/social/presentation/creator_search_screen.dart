@@ -459,6 +459,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
       startedAt: DateTime.now().toIso8601String(),
       avatarAsset: creator.avatarAsset ?? creator.imageAsset,
       assetFallback: creator.imageAsset,
+      diamondCount: creator.diamondCount,
     );
 
     LiveMiniPlayerService.instance.close();

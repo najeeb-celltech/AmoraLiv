@@ -133,12 +133,14 @@ class _StageAsk {
 class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late LiveRoom _room;
+  late int _diamondCount;
   bool _ready = false;
   bool _leaving = false;
   bool _joinFailed = false;
   bool _muted = false;
   bool _showCreatorThumbnailFanOverlay = false;
   bool _creatorProfileOpen = false;
+  String? _creatorAvatar;
   bool _cameraOn = true;
   bool _onStage = false;
   bool _joiningStage = false;
@@ -393,6 +395,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     // Held directly so teardown paths can still reach the backend.
     _liveRepo = ref.read(liveRepositoryProvider);
     _room = widget.room;
+    _diamondCount = ref.read(roomDiamondsMapProvider)[_room.id] ??
+        (_room.diamondCount ?? _room.effectiveDiamonds);
     _onStage = widget.isHost;
     _invitedByHost = widget.hostInvited && !widget.isHost;
     _viewers = _room.viewerCount.clamp(1, 1 << 20);
@@ -418,6 +422,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _myAvatar = _realProfileImageFor(initialMe?.data['displayName'] as String? ?? 'me');
     }
     _bootstrap();
+    _fetchHostProfileIfNeeded();
   }
 
   @override
@@ -1205,6 +1210,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       } else if (t == 'like') {
         _spawnFloatingHeart();
       } else if (t == 'gift') {
+        final cost = (j['cost'] as num?)?.toInt() ?? (j['coinCost'] as num?)?.toInt() ?? (j['coins'] as num?)?.toInt() ?? 20;
+        if (mounted) {
+          setState(() => _diamondCount += cost);
+          ref.read(roomDiamondsMapProvider.notifier).update((m) => {...m, _room.id: _diamondCount});
+        }
         _showBurst(
           (j['emoji'] as String?) ?? 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png',
           (j['name'] as String?) ?? 'Gift',
@@ -1585,7 +1595,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _sendGift(LiveGift gift) async {
-    setState(() => _giftPickerOpen = false);
+    setState(() {
+      _giftPickerOpen = false;
+      _diamondCount += (gift.coinCost > 0 ? gift.coinCost : 10);
+    });
+    ref.read(roomDiamondsMapProvider.notifier).update((m) => {...m, _room.id: _diamondCount});
     _showBurst(gift.emoji, gift.name, 'You');
     try {
       final recipientId = _giftTarget();
@@ -2671,31 +2685,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                               onTap: _openHostProfile,
                                               child: Row(
                                                 children: [
-                                                  Container(
-                                                    width: 40,
-                                                    height: 40,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      border: Border.all(
-                                                        color: Colors.white.withValues(alpha: 0.35),
-                                                        width: 1.2,
-                                                      ),
-                                                    ),
-                                                    child: ClipOval(
-                                                      child: _room.avatarAsset != null && _room.avatarAsset!.isNotEmpty
-                                                          ? Image.asset(_room.avatarAsset!, fit: BoxFit.cover)
-                                                          : (_room.assetFallback != null
-                                                              ? Image.asset(_room.assetFallback!, fit: BoxFit.cover)
-                                                              : Container(
-                                                                  color: const Color(0xFF2C2C2E),
-                                                                  alignment: Alignment.center,
-                                                                  child: Text(
-                                                                    _room.hostName.isNotEmpty ? _room.hostName[0].toUpperCase() : 'A',
-                                                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                                                                  ),
-                                                                )),
-                                                    ),
-                                                  ),
+                                                  _buildCreatorBadgeAvatar(size: 40),
                                                   const SizedBox(width: 8),
                                                   Expanded(
                                                     child: Column(
@@ -2713,12 +2703,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                                           ),
                                                         ),
                                                         Row(
-                                                          children: const [
-                                                            Icon(Icons.diamond, color: Colors.white70, size: 12),
-                                                            SizedBox(width: 2),
+                                                          children: [
+                                                            const Text(
+                                                              '💎',
+                                                              style: TextStyle(fontSize: 11),
+                                                            ),
+                                                            const SizedBox(width: 3),
                                                             Text(
-                                                              "2,851",
-                                                              style: TextStyle(color: Colors.white70, fontSize: 11),
+                                                              '$_diamondCount',
+                                                              style: const TextStyle(
+                                                                color: Colors.white70,
+                                                                fontSize: 11,
+                                                                fontWeight: FontWeight.w600,
+                                                              ),
                                                             ),
                                                           ],
                                                         ),
@@ -2926,6 +2923,167 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     if (seed.isEmpty) return _realProfileImages[0];
     final idx = seed.codeUnits.fold(0, (a, b) => a + b).abs() % _realProfileImages.length;
     return _realProfileImages[idx];
+  }
+
+  Future<void> _fetchHostProfileIfNeeded() async {
+    final hostKey = _room.hostId.trim();
+    if (hostKey.isEmpty || hostKey == 'host') return;
+    try {
+      if (sl.isRegistered<ProfileRepository>()) {
+        final doc = await sl<ProfileRepository>().profileFor(hostKey);
+        if (doc != null && mounted) {
+          final fileId = (doc.data['avatarFileId'] as String?)?.trim() ?? '';
+          if (fileId.isNotEmpty && fileId != _creatorAvatar) {
+            setState(() {
+              _creatorAvatar = fileId;
+            });
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  String _resolveCreatorAvatar() {
+    if (widget.isHost || (_authId.isNotEmpty && _room.hostId == _authId)) {
+      final initialMe = sl.isRegistered<ProfileRepository>()
+          ? sl<ProfileRepository>().peekMine()
+          : null;
+      final myFile = (initialMe?.data['avatarFileId'] as String?)?.trim();
+      if (myFile != null && myFile.isNotEmpty) return myFile;
+      if (_myAvatar != null && _myAvatar!.isNotEmpty) return _myAvatar!;
+    }
+
+    if (_creatorAvatar != null && _creatorAvatar!.isNotEmpty) {
+      return _creatorAvatar!;
+    }
+
+    final hostAvatar = _room.hostAvatarFileId.trim();
+    if (hostAvatar.isNotEmpty) {
+      return hostAvatar;
+    }
+
+    final rawAsset = _room.avatarAsset?.trim() ?? '';
+    if (rawAsset.isNotEmpty &&
+        !rawAsset.contains('avatar_diana') &&
+        !rawAsset.contains('avatar_paul')) {
+      return rawAsset;
+    }
+
+    final rawFallback = _room.assetFallback?.trim() ?? '';
+    if (rawFallback.isNotEmpty && !rawFallback.contains('explore_lake')) {
+      return rawFallback;
+    }
+
+    if (rawAsset.isNotEmpty) return rawAsset;
+    if (rawFallback.isNotEmpty) return rawFallback;
+
+    return _realProfileImageFor(_room.hostName.isNotEmpty ? _room.hostName : 'creator');
+  }
+
+  Widget _buildCreatorBadgeAvatar({double size = 40}) {
+    final avatar = _resolveCreatorAvatar().trim();
+    final fallbackAsset = _realProfileImageFor(
+      _room.hostName.isNotEmpty ? _room.hostName : 'creator',
+    );
+
+    Widget imageWidget;
+    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
+      imageWidget = CachedNetworkImage(
+        imageUrl: avatar,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => Container(color: const Color(0xFF2C2C2E)),
+        errorWidget: (_, _, _) => Image.asset(
+          fallbackAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
+    } else if (avatar.startsWith('assets/')) {
+      imageWidget = Image.asset(
+        avatar,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Image.asset(
+          fallbackAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
+    } else if (avatar.startsWith('/') ||
+        avatar.contains(r':\') ||
+        File(avatar).existsSync()) {
+      final f = File(avatar);
+      if (f.existsSync()) {
+        imageWidget = Image.file(
+          f,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => Image.asset(
+            fallbackAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
+        );
+      } else {
+        imageWidget = Image.asset(
+          fallbackAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      }
+    } else if (avatar.isNotEmpty) {
+      final url = ref.read(socialRepositoryProvider).avatarUrl(avatar);
+      if (url.isNotEmpty) {
+        imageWidget = CachedNetworkImage(
+          imageUrl: url,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          placeholder: (_, _) => Container(color: const Color(0xFF2C2C2E)),
+          errorWidget: (_, _, _) => Image.asset(
+            fallbackAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
+        );
+      } else {
+        imageWidget = Image.asset(
+          fallbackAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      }
+    } else {
+      imageWidget = Image.asset(
+        fallbackAsset,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      );
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+      ),
+      child: ClipOval(child: imageWidget),
+    );
   }
 
   Widget _commentRealProfileAvatar(String seed, double size) {

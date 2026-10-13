@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -300,6 +301,13 @@ ThemeData _finishTheme(ThemeData base, {required Color ink, required Color borde
       bodyLarge: TextStyle(fontFamily: 'Roboto', color: ink),
       bodyMedium: TextStyle(fontFamily: 'Roboto', color: vox.subtle),
       labelLarge: TextStyle(fontFamily: 'Roboto', color: ink, fontWeight: FontWeight.w700),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      },
     ),
   );
 }

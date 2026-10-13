@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:zego_express_engine/zego_express_engine.dart';
 
+import '../../../core/di/injector.dart';
 import '../../../core/env/app_env.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import '../../profile/data/profile_repository.dart';
 import 'live_room_screen.dart';
 import 'live_providers.dart';
 import '../data/live_repository.dart';
@@ -365,6 +367,19 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
             mode: liveMode,
             title: _description,
           );
+      final initialMe = sl.isRegistered<ProfileRepository>()
+          ? sl<ProfileRepository>().peekMine()
+          : null;
+      final myAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final myName = (initialMe?.data['displayName'] as String?)?.trim() ?? '';
+
+      if (room.hostAvatarFileId.isEmpty && myAvatar.isNotEmpty) {
+        room = room.copyWith(
+          hostAvatarFileId: myAvatar,
+          hostName: myName.isNotEmpty ? myName : room.hostName,
+        );
+      }
+
       if (isPremium || _selectedMode == 'Premium') {
         room = room.copyWith(
           mode: 'premium',
@@ -372,12 +387,18 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
         );
       }
     } catch (e) {
+      final initialMe = sl.isRegistered<ProfileRepository>()
+          ? sl<ProfileRepository>().peekMine()
+          : null;
+      final myAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final myName = (initialMe?.data['displayName'] as String?)?.trim() ?? 'Me';
+
       // Fallback to local room if backend fails
       room = LiveRoom(
         id: 'local_live_01',
-        hostId: 'my_id',
-        hostName: 'Me',
-        hostAvatarFileId: '',
+        hostId: initialMe?.$id ?? 'my_id',
+        hostName: myName,
+        hostAvatarFileId: myAvatar,
         title: _description,
         mode: liveMode,
         status: 'live',

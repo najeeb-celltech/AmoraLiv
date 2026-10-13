@@ -22,6 +22,7 @@ import '../../notifications/presentation/notification_bell_button.dart';
 import 'creator_search_screen.dart';
 import '../../live/presentation/live_swipe_screen.dart';
 import '../../live/presentation/live_mini_player_service.dart';
+import '../../live/presentation/live_providers.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
   final int initialScopeIndex;
@@ -219,6 +220,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     // for viewers when zegoRoomId is empty, and shows the fallback image instead.
     final hash = p.id.hashCode.abs();
     final views = (p.likeCount * 9 + p.commentCount * 14 + (hash % 350) + 120);
+    final diamonds = ref.read(roomDiamondsMapProvider)[p.id] ?? p.diamondCount;
     final room = LiveRoom(
       id: p.id,
       hostId: p.authorId,
@@ -231,12 +233,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       viewerCount: views,
       coHostIds: const [],
       startedAt: p.createdAt,
+      diamondCount: diamonds,
     );
     final dummyRooms = [
       room,
-      LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
-      LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg'),
-      LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg'),
+      LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 12500),
+      LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg', diamondCount: 8900),
+      LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 34000),
     ];
     LiveMiniPlayerService.instance.close();
     await Navigator.of(context).push(
@@ -294,8 +297,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     TapBounce(
                       onTap: () => openWalletScreen(context, ref),
                       child: Container(
-                        height: 34,
-                        padding: EdgeInsets.fromLTRB(5, 3, 4, 3),
+                        height: 28,
+                        padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
                         decoration: BoxDecoration(
                           color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
                           borderRadius: BorderRadius.circular(999),
@@ -305,47 +308,47 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                           children: [
                             // Gold Coin Icon
                             Container(
-                              width: 18,
-                              height: 18,
+                              width: 15,
+                              height: 15,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Color(0xFFFFC700),
                               ),
                               child: Center(
                                 child: Container(
-                                  width: 8,
-                                  height: 8,
+                                  width: 6,
+                                  height: 6,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: const Color(0xFFE6A800),
-                                      width: 1.2,
+                                      width: 1.0,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
 
                             // Coin balance text
                             Text(
                               '$_coinBalance',
                               style: TextStyle(
                                 color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
-                                fontSize: 15,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.2,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
 
                             // Pink plus button to add coins (navigates to Coins page)
                             TapBounce(
                               key: const Key('feed_coin_plus_button'),
                               onTap: () => openWalletScreen(context, ref),
                               child: Container(
-                                width: 24,
-                                height: 24,
+                                width: 19,
+                                height: 19,
                                 decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: LinearGradient(
@@ -356,7 +359,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                 ),
                                 child: const Icon(
                                   Icons.add_rounded,
-                                  size: 16,
+                                  size: 13,
                                   color: Colors.white,
                                 ),
                               ),
@@ -479,7 +482,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 }
 
 
-class _FeedGridCard extends StatelessWidget {
+class _FeedGridCard extends ConsumerWidget {
   final FeedPost post;
   final SocialRepository repo;
   final VoidCallback onTap;
@@ -493,11 +496,11 @@ class _FeedGridCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // Deterministic view & diamond counts matching reference screenshot (e.g. 350, 210, 12000, 8500)
     final hash = post.id.hashCode.abs();
     final views = (post.likeCount * 9 + post.commentCount * 14 + (hash % 350) + 120);
-    final diamonds = (post.likeCount * 120 + (hash % 6000) + 4200);
+    final diamonds = ref.watch(roomDiamondsMapProvider)[post.id] ?? post.diamondCount;
 
     final avatar = post.authorAvatarFileId.isNotEmpty
         ? repo.avatarUrl(post.authorAvatarFileId)

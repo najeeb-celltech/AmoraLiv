@@ -22,6 +22,7 @@ class LiveRoom {
   final double? distanceKm;
   final CoinRace? race;
   final LiveGift? entryGift;
+  final int? diamondCount;
 
   LiveRoom({
     required this.id,
@@ -40,11 +41,18 @@ class LiveRoom {
     this.distanceKm,
     this.race,
     this.entryGift,
+    this.diamondCount,
   });
 
   bool get isGroup => mode == 'group';
   bool get isLive => status == 'live';
   bool get isPremium => mode == 'premium' || entryGift != null;
+
+  int get effectiveDiamonds {
+    if (diamondCount != null && diamondCount! > 0) return diamondCount!;
+    final hash = id.isNotEmpty ? id.hashCode.abs() : hostName.hashCode.abs();
+    return 4500 + (hash % 8000);
+  }
 
   LiveRoom copyWith({
     String? id,
@@ -63,6 +71,7 @@ class LiveRoom {
     double? distanceKm,
     CoinRace? race,
     LiveGift? entryGift,
+    int? diamondCount,
   }) {
     return LiveRoom(
       id: id ?? this.id,
@@ -81,6 +90,7 @@ class LiveRoom {
       distanceKm: distanceKm ?? this.distanceKm,
       race: race ?? this.race,
       entryGift: entryGift ?? this.entryGift,
+      diamondCount: diamondCount ?? this.diamondCount,
     );
   }
 
@@ -108,6 +118,8 @@ class LiveRoom {
             .toList(),
         startedAt: (j['startedAt'] as String?) ?? '',
         distanceKm: (j['distanceKm'] as num?)?.toDouble(),
+        diamondCount: (j['diamondCount'] as num?)?.toInt() ??
+            (j['diamonds'] as num?)?.toInt(),
         race: () {
           if (j['race'] is! Map) return null;
           final r = CoinRace.fromJson(Map<String, dynamic>.from(j['race'] as Map));

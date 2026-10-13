@@ -1,27 +1,30 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
+import '../../../core/theme/app_theme.dart';
 
 class PartnerProgramsScreen extends StatelessWidget {
   const PartnerProgramsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final vox = context.amoraliv;
+    final isDark = context.isDark;
+
     return Scaffold(
-      backgroundColor: Color(0xFF6B7280), // Medium-dark gray background from image
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Color(0xFFFA22CC),
+        backgroundColor: const Color(0xFFFA22CC),
         elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,
-        title: Text(
+        title: const Text(
           'Partner Programs',
           style: TextStyle(
             color: Colors.white,
@@ -33,29 +36,36 @@ class PartnerProgramsScreen extends StatelessWidget {
         centerTitle: false,
         actions: [
           IconButton(
-            icon: Icon(Icons.help_outline, color: Colors.white),
+            icon: const Icon(Icons.help_outline_rounded, color: Colors.white),
             onPressed: () {},
           ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             // Top Gradient Card
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
+                gradient: const LinearGradient(
                   colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFA22CC).withValues(alpha: isDark ? 0.2 : 0.25),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
-                  Expanded(
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -75,82 +85,75 @@ class PartnerProgramsScreen extends StatelessWidget {
                             color: Colors.white,
                             fontSize: 14,
                             fontFamily: 'Roboto',
+                            height: 1.35,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.diamond_outlined,
-                      color: Colors.white,
-                      size: 28,
-                    ),
+                  const Icon(
+                    Icons.diamond_outlined,
+                    color: Colors.white,
+                    size: 32,
                   ),
                 ],
               ),
             ),
             
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             
             // Agency Program Card
             Container(
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Color(0xFF757B86), // Slightly lighter gray for card
+                color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: Color(0xFF8B5CF6).withValues(alpha: 0.5), // Purple border hint
+                  color: vox.border,
                   width: 1,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: vox.ink.withValues(alpha: isDark ? 0.2 : 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Color(0xFF8B5CF6).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.people_alt_rounded,
-                          color: Color(0xFF8B5CF6),
-                          size: 24,
-                        ),
+                      const Icon(
+                        Icons.people_alt_rounded,
+                        color: Color(0xFFFA22CC),
+                        size: 26,
                       ),
-                      SizedBox(width: 16),
+                      const SizedBox(width: 16),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Agency Program',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: vox.ink,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Roboto',
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Color(0xFF8B5CF6).withValues(alpha: 0.2),
+                              color: const Color(0xFFFA22CC).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
+                            child: const Text(
                               'Up to 15%',
                               style: TextStyle(
-                                color: Color(0xFFB490FF),
+                                color: Color(0xFFFA22CC),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Roboto',
@@ -161,17 +164,17 @@ class PartnerProgramsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   Text(
                     'Earn up to 15% 💎 of your referred creators\' withdrawals for 2 years.',
                     style: TextStyle(
-                      color: Color(0xFFD1D5DB),
+                      color: vox.subtle,
                       fontSize: 14,
                       fontFamily: 'Roboto',
                       height: 1.4,
                     ),
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   // Join Button
                   Container(
                     width: double.infinity,
@@ -183,6 +186,13 @@ class PartnerProgramsScreen extends StatelessWidget {
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: ElevatedButton(
                       onPressed: () {},
@@ -193,7 +203,7 @@ class PartnerProgramsScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(24),
                         ),
                       ),
-                      child: Text(
+                      child: const Text(
                         'Join Agency Program',
                         style: TextStyle(
                           color: Colors.white,
@@ -204,19 +214,19 @@ class PartnerProgramsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   // Referral Code Box
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: context.amoraliv.ink.withValues(alpha: 0.15),
+                      color: isDark ? const Color(0xFF252336) : const Color(0xFFF3F4F6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                      border: Border.all(color: vox.border),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.link_rounded, color: Colors.white, size: 20),
-                        SizedBox(width: 12),
+                        Icon(Icons.link_rounded, color: vox.ink, size: 20),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,16 +234,16 @@ class PartnerProgramsScreen extends StatelessWidget {
                               Text(
                                 'My Referral Code',
                                 style: TextStyle(
-                                  color: Color(0xFF9CA3AF),
+                                  color: vox.muted,
                                   fontSize: 12,
                                   fontFamily: 'Roboto',
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
                                 'AGENCY123',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: vox.ink,
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 1.2,
@@ -243,13 +253,21 @@ class PartnerProgramsScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Container(
-                          padding: EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
+                        InkWell(
+                          onTap: () {
+                            Clipboard.setData(const ClipboardData(text: 'AGENCY123'));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Referral code copied to clipboard'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(Icons.copy_rounded, color: vox.ink, size: 20),
                           ),
-                          child: Icon(Icons.copy_rounded, color: Colors.white, size: 18),
                         ),
                       ],
                     ),
@@ -258,60 +276,60 @@ class PartnerProgramsScreen extends StatelessWidget {
               ),
             ),
             
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             
             // Reseller Program Card
             Container(
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Color(0xFF757B86),
+                color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: Color(0xFFF97316).withValues(alpha: 0.5), // Orange border hint
+                  color: vox.border,
                   width: 1,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: vox.ink.withValues(alpha: isDark ? 0.2 : 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Color(0xFFF97316).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.storefront_rounded,
-                          color: Color(0xFFF97316),
-                          size: 24,
-                        ),
+                      const Icon(
+                        Icons.storefront_rounded,
+                        color: Color(0xFF34ACEA),
+                        size: 26,
                       ),
-                      SizedBox(width: 16),
+                      const SizedBox(width: 16),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Reseller Program',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: vox.ink,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Roboto',
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Color(0xFFF97316).withValues(alpha: 0.2),
+                              color: const Color(0xFF34ACEA).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
+                            child: const Text(
                               '+5%',
                               style: TextStyle(
-                                color: Color(0xFFFDBA74),
+                                color: Color(0xFF34ACEA),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Roboto',
@@ -322,17 +340,17 @@ class PartnerProgramsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   Text(
                     'Earn 5% 💎 of your referred supporters\' purchases for 6 months.',
                     style: TextStyle(
-                      color: Color(0xFFD1D5DB),
+                      color: vox.subtle,
                       fontSize: 14,
                       fontFamily: 'Roboto',
                       height: 1.4,
                     ),
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   // Join Button
                   Container(
                     width: double.infinity,
@@ -344,6 +362,13 @@ class PartnerProgramsScreen extends StatelessWidget {
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: ElevatedButton(
                       onPressed: () {},
@@ -354,7 +379,7 @@ class PartnerProgramsScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(24),
                         ),
                       ),
-                      child: Text(
+                      child: const Text(
                         'Join Reseller Program',
                         style: TextStyle(
                           color: Colors.white,
@@ -369,20 +394,27 @@ class PartnerProgramsScreen extends StatelessWidget {
               ),
             ),
             
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             
             // Bottom Contact Box
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               decoration: BoxDecoration(
-                color: Color(0xFF757B86),
+                color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                border: Border.all(color: vox.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: vox.ink.withValues(alpha: isDark ? 0.2 : 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
-                  Icon(Icons.headset_mic_rounded, color: Colors.white, size: 24),
-                  SizedBox(width: 16),
+                  const Icon(Icons.headset_mic_rounded, color: Color(0xFFFA22CC), size: 24),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,13 +422,13 @@ class PartnerProgramsScreen extends StatelessWidget {
                         Text(
                           'Need help? Contact us at',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: vox.ink,
                             fontSize: 14,
                             fontFamily: 'Roboto',
                           ),
                         ),
-                        SizedBox(height: 2),
-                        Text(
+                        const SizedBox(height: 2),
+                        const Text(
                           'agencysupport@amora.me',
                           style: TextStyle(
                             color: Color(0xFFFA22CC),
@@ -411,7 +443,7 @@ class PartnerProgramsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(height: 32),
+            const SizedBox(height: 32),
           ],
         ),
       ),

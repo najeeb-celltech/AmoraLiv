@@ -26,6 +26,9 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Boost image cache capacity for zero-jank, smooth scrolling across media & avatar lists
+  PaintingBinding.instance.imageCache.maximumSize = 1000;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 300 << 20;
   // Must be registered before runApp so killed-state FCM can raise the
   // full-screen incoming-call notification.
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
