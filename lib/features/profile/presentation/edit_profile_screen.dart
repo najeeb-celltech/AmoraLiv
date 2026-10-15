@@ -1145,16 +1145,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       fontFamily: 'Roboto',
                     ),
                     decoration: InputDecoration(
-                      filled: true,
-                      fillColor: isDark
-                          ? const Color(0xFF1E1E28)
-                          : Colors.white,
+                      filled: false,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
+                        vertical: 8,
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: isDark
                               ? const Color(0xFF33333E)
@@ -1162,9 +1157,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           width: 1.2,
                         ),
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
+                      focusedBorder: const UnderlineInputBorder(
+                        borderSide: BorderSide(
                           color: Color(0xFFFA22CC),
                           width: 1.6,
                         ),
@@ -1186,7 +1180,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _bioCtrl,
-                    minLines: 3,
+                    minLines: 1,
                     maxLines: 5,
                     maxLength: 200,
                     buildCounter: (
@@ -1218,16 +1212,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             : const Color(0xFFB0B0BA),
                         fontSize: 14.5,
                       ),
-                      filled: true,
-                      fillColor: isDark
-                          ? const Color(0xFF1E1E28)
-                          : Colors.white,
+                      filled: false,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
+                        vertical: 8,
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: isDark
                               ? const Color(0xFF33333E)
@@ -1235,9 +1224,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           width: 1.2,
                         ),
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
+                      focusedBorder: const UnderlineInputBorder(
+                        borderSide: BorderSide(
                           color: Color(0xFFFA22CC),
                           width: 1.6,
                         ),
@@ -1309,6 +1297,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required bool isDark,
     required VoidCallback onTap,
   }) {
+    final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -1323,21 +1312,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : const Color(0xFF1E1E28),
+                      fontSize: hasSubtitle ? 13.5 : 15.5,
+                      fontWeight: FontWeight.w400,
+                      color: hasSubtitle
+                          ? (isDark
+                              ? const Color(0xFF8A8A96)
+                              : const Color(0xFF757580))
+                          : (isDark ? Colors.white : const Color(0xFF1E1E28)),
                       fontFamily: 'Roboto',
                     ),
                   ),
-                  if (subtitle != null && subtitle.isNotEmpty) ...[
+                  if (hasSubtitle) ...[
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontSize: 14,
-                        color: isDark
-                            ? const Color(0xFF8A8A96)
-                            : const Color(0xFF757580),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white : const Color(0xFF1E1E28),
+                        fontFamily: 'Roboto',
                       ),
                     ),
                   ],

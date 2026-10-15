@@ -341,10 +341,10 @@ class AmoraLivBottomNav extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Roboto',
-                  fontSize: 11.5,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 12.0,
+                  fontWeight: active ? FontWeight.w500 : FontWeight.w400,
                   color: active ? Colors.white : Color(0xFF7E7E7E),
-                  letterSpacing: -0.1,
+                  letterSpacing: 0,
                 ),
               ),
             ],

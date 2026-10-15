@@ -1129,8 +1129,10 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                           ),
                         IconButton(
                           tooltip: 'Share Profile',
-                          icon:
-                              Icon(LucideIcons.upload, color: vox.ink, size: 20),
+                          icon: Transform.flip(
+                            flipX: true,
+                            child: Icon(Icons.reply_rounded, color: vox.ink, size: 22),
+                          ),
                           onPressed: () =>
                               _handleShareProfile(nameToDisplay, handleToDisplay),
                         ),
@@ -1159,7 +1161,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                       crossAxisAlignment: CrossAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Name + Verified Badge
+                        // 1. Name + Verified Badge
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
@@ -1187,55 +1189,21 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
 
                         const SizedBox(height: 4),
 
-                        // Handle (nickname) just below the main name
+                        // 2. Handle (nickname) just below the main name
                         Text(
                           handleToDisplay,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
+                            color: vox.ink.withValues(alpha: 0.60),
                             fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                             fontFamily: 'Roboto',
                           ),
                         ),
 
-                        // Location and user age as clean text below nickname
-                        Builder(
-                          builder: (_) {
-                            final ageCountryText =
-                                age != null ? '$country, $age' : country;
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 4, bottom: 6),
-                              child: Text(
-                                ageCountryText,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: vox.ink.withValues(alpha: 0.8),
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w500,
-                                  fontFamily: 'Roboto',
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                        const SizedBox(height: 16),
 
-                        // Bio
-                        Text(
-                          bio,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
-                            fontSize: 14,
-                            height: 1.4,
-                          ),
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // Stats Row: Followers, Following, Earned, Fans
+                        // 3. Stats Row: Followers, Following, Earned, Fans
                         Row(
                           children: [
                             Expanded(
@@ -1254,6 +1222,44 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                                   _buildStatCol('Fans', '$fans', false, vox.ink),
                             ),
                           ],
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // 4. Location and user age as clean text below stats
+                        Builder(
+                          builder: (_) {
+                            final ageCountryText = (country.isNotEmpty && age != null)
+                                ? '$country, $age y.o.'
+                                : (age != null ? '$age y.o.' : country);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Text(
+                                ageCountryText,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: vox.ink.withValues(alpha: 0.55),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        // 5. Bio / Description
+                        Text(
+                          bio,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: vox.ink.withValues(alpha: 0.65),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            height: 1.4,
+                          ),
                         ),
 
                         const SizedBox(height: 18),
@@ -1616,46 +1622,56 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: ink.withValues(alpha: 0.7),
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
+        SizedBox(
+          height: 22,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (isDiamond) ...[
+                  const Text(
+                    '💎',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(width: 3),
+                ],
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 3),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (isDiamond) ...[
-              const Text(
-                '💎',
-                style: TextStyle(fontSize: 14),
-              ),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  fontFamily: 'Roboto',
-                ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 16,
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: ink.withValues(alpha: 0.55),
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Roboto',
               ),
             ),
-          ],
+          ),
         ),
       ],
     );

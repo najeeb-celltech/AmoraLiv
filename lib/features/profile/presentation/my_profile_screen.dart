@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,9 +18,7 @@ import '../../social/presentation/create_post_screen.dart';
 import '../../social/presentation/social_providers.dart';
 import '../data/profile_providers.dart';
 import '../data/profile_repository.dart';
-import 'amora_cards_screen.dart';
 import 'edit_profile_screen.dart';
-import 'gifts_collection_screen.dart';
 import 'profile_post_viewer_screen.dart';
 
 class MyProfileScreen extends ConsumerStatefulWidget {
@@ -316,169 +313,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     }
   }
 
-  void _openProfileMoreSheet() {
-    final vox = context.amoraliv;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (bottomSheetContext) {
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E22) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + 12,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Grab handle
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 10, bottom: 8),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF48484E)
-                        : const Color(0xFFD1D1D6),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // Amora Cards Item
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    Navigator.of(bottomSheetContext).pop();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AmoraCardsScreen(),
-                      ),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        _buildAmoraCardsIcon(vox.ink, isDark),
-                        const SizedBox(width: 16),
-                        Text(
-                          'Amora Cards',
-                          style: TextStyle(
-                            color: vox.ink,
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Roboto',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // Gifts Collection Item
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    Navigator.of(bottomSheetContext).pop();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const GiftsCollectionScreen(),
-                      ),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(CupertinoIcons.gift_fill, color: vox.ink, size: 24),
-                        const SizedBox(width: 16),
-                        Text(
-                          'Gifts Collection',
-                          style: TextStyle(
-                            color: vox.ink,
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Roboto',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildAmoraCardsIcon(Color color, bool isDark) {
-    return SizedBox(
-      width: 24,
-      height: 24,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Back card
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: Container(
-              width: 15,
-              height: 20,
-              decoration: BoxDecoration(
-                border: Border.all(color: color, width: 1.8),
-                borderRadius: BorderRadius.circular(3.5),
-              ),
-            ),
-          ),
-          // Front card with 'A'
-          Positioned(
-            right: 1,
-            top: 0,
-            child: Container(
-              width: 15,
-              height: 20,
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E22) : Colors.white,
-                border: Border.all(color: color, width: 1.8),
-                borderRadius: BorderRadius.circular(3.5),
-              ),
-              child: Center(
-                child: Text(
-                  'A',
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
-                    fontFamily: 'Roboto',
-                    height: 1.0,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -712,13 +547,12 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                         ),
                         IconButton(
                           tooltip: 'Share Profile',
-                          icon: Icon(LucideIcons.upload, color: vox.ink, size: 20),
+                          icon: Transform.flip(
+                            flipX: true,
+                            child: Icon(Icons.reply_rounded, color: vox.ink, size: 22),
+                          ),
                           onPressed: () =>
                               _handleShareProfile(nameToDisplay, handleToDisplay),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.more_vert, color: vox.ink, size: 24),
-                          onPressed: _openProfileMoreSheet,
                         ),
                       ],
                     ),
@@ -737,7 +571,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                       crossAxisAlignment: CrossAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Name + Verified Badge
+                        // 1. Name + Verified Badge
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
@@ -764,55 +598,21 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
 
                         const SizedBox(height: 4),
 
-                        // Handle (nickname) just below the main name
+                        // 2. Handle (nickname) just below the main name
                         Text(
                           handleToDisplay,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
+                            color: vox.ink.withValues(alpha: 0.60),
                             fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                             fontFamily: 'Roboto',
                           ),
                         ),
 
-                        // Location and user age as clean text below nickname
-                        Builder(
-                          builder: (_) {
-                            final ageCountryText =
-                                age != null ? '$country, $age' : country;
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 4, bottom: 6),
-                              child: Text(
-                                ageCountryText,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: vox.ink.withValues(alpha: 0.8),
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w500,
-                                  fontFamily: 'Roboto',
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                        const SizedBox(height: 16),
 
-                        // Bio
-                        Text(
-                          bio,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
-                            fontSize: 14,
-                            height: 1.4,
-                          ),
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // Stats Row: Followers, Following, Earned, Fans
+                        // 3. Stats Row: Followers, Following, Earned, Fans
                         Row(
                           children: [
                             Expanded(
@@ -824,12 +624,62 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                                   'Following', '${_stats.following}', false, vox.ink),
                             ),
                             Expanded(
-                              child: _buildStatCol('Earned', '$_earned', true, vox.ink),
+                              child: _buildStatCol(
+                                'Earned',
+                                '$_earned',
+                                true,
+                                vox.ink,
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const GetMoneyScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
                             Expanded(
                               child: _buildStatCol('Fans', '$fans', false, vox.ink),
                             ),
                           ],
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // 4. Location and user age as clean text below stats
+                        Builder(
+                          builder: (_) {
+                            final ageCountryText = (country.isNotEmpty && age != null)
+                                ? '$country, $age y.o.'
+                                : (age != null ? '$age y.o.' : country);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Text(
+                                ageCountryText,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: vox.ink.withValues(alpha: 0.55),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        // 5. Bio / Description
+                        Text(
+                          bio,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: vox.ink.withValues(alpha: 0.65),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            height: 1.4,
+                          ),
                         ),
 
                         const SizedBox(height: 18),
@@ -857,7 +707,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
   }
 
   Widget _buildTabBar(AmoraLivColors vox, bool isDark) {
+    final activeColor = AppColors.brandPrimary;
+    final inactiveColor = isDark ? Colors.white : vox.ink;
+
     return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -868,29 +722,100 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
           ),
         ),
       ),
-      child: TabBar(
-        controller: _tabController,
-        dividerColor: Colors.transparent,
-        indicatorColor: vox.ink,
-        indicatorWeight: 3,
-        labelColor: vox.ink,
-        unselectedLabelColor: vox.ink.withValues(alpha: 0.5),
-        labelStyle: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          fontFamily: 'Roboto',
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          fontFamily: 'Roboto',
-        ),
-        onTap: (_) => setState(() {}),
-        tabs: const [
-          Tab(text: 'All'),
-          Tab(text: 'Exclusive'),
+      child: Row(
+        children: [
+          // 1. All
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                setState(() {
+                  _tabController.animateTo(0);
+                });
+              },
+              child: _buildProfileTabItem(
+                icon: LucideIcons.layoutGrid,
+                label: 'All',
+                isSelected: _tabController.index == 0,
+                activeColor: activeColor,
+                inactiveColor: inactiveColor,
+              ),
+            ),
+          ),
+
+          // 2. Exclusive
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                setState(() {
+                  _tabController.animateTo(1);
+                });
+              },
+              child: _buildProfileTabItem(
+                icon: LucideIcons.lockKeyhole,
+                label: 'Exclusive',
+                isSelected: _tabController.index == 1,
+                activeColor: activeColor,
+                inactiveColor: inactiveColor,
+              ),
+            ),
+          ),
+
+          // 3. Withdrawals (navigates directly to GetMoneyScreen)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const GetMoneyScreen(),
+                  ),
+                );
+              },
+              child: _buildProfileTabItem(
+                icon: LucideIcons.wallet,
+                label: 'Withdrawals',
+                isSelected: false,
+                activeColor: activeColor,
+                inactiveColor: inactiveColor,
+              ),
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildProfileTabItem({
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required Color activeColor,
+    required Color inactiveColor,
+  }) {
+    final color = isSelected ? activeColor : inactiveColor;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(
+          icon,
+          size: 18,
+          color: color,
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: color,
+            fontSize: 13.5,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            fontFamily: 'Roboto',
+          ),
+        ),
+      ],
     );
   }
 
@@ -1089,54 +1014,79 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
-  Widget _buildStatCol(String label, String value, bool isDiamond, Color ink) {
-    return Column(
+  Widget _buildStatCol(
+    String label,
+    String value,
+    bool isDiamond,
+    Color ink, {
+    VoidCallback? onTap,
+  }) {
+    final col = Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: ink.withValues(alpha: 0.7),
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
+        SizedBox(
+          height: 22,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (isDiamond) ...[
+                  const Text(
+                    '💎',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(width: 3),
+                ],
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 3),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (isDiamond) ...[
-              const Text(
-                '💎',
-                style: TextStyle(fontSize: 14),
-              ),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: ink,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Roboto',
-                ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 16,
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: ink.withValues(alpha: 0.55),
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Roboto',
               ),
             ),
-          ],
+          ),
         ),
       ],
     );
+
+    if (onTap != null) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: col,
+      );
+    }
+    return col;
   }
 
   Widget _buildEmptyState({
@@ -1225,7 +1175,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(LucideIcons.plusSquare,
+                      Icon(LucideIcons.plus,
                           color: Colors.white, size: 20),
                       SizedBox(width: 8),
                       Text(
@@ -1243,7 +1193,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
             ),
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 14),
         _buildFloatingCircleBtn(
           LucideIcons.video,
           vox.ink,
@@ -1255,36 +1205,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
               ),
             );
           },
-        ),
-        const SizedBox(width: 16),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            _buildFloatingCircleBtn(
-              LucideIcons.wallet,
-              vox.ink,
-              isDark,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const GetMoneyScreen(),
-                  ),
-                );
-              },
-            ),
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFA22CC),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );

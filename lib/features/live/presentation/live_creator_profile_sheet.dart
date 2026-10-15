@@ -724,18 +724,6 @@ class _LiveCreatorProfileSheetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Handle
-                    Text(
-                      handle,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Roboto',
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-
                     // Display name + Pink verified burst checkmark
                     Row(
                       children: [
@@ -767,6 +755,18 @@ class _LiveCreatorProfileSheetState
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 3),
+
+                    // Handle / Nickname
+                    Text(
+                      handle,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.60),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w400,
+                        fontFamily: 'Roboto',
+                      ),
                     ),
                     const SizedBox(height: 6),
 
@@ -875,34 +875,7 @@ class _LiveCreatorProfileSheetState
               ),
             ],
           ),
-          const SizedBox(height: 12),
-
-          // Location
-          Text(
-            'Philippines',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Roboto',
-            ),
-          ),
-          const SizedBox(height: 6),
-
-          // Bio / Description
-          Text(
-            '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.95),
-              fontSize: 13.5,
-              height: 1.45,
-              fontWeight: FontWeight.w400,
-              fontFamily: 'Roboto',
-            ),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           // 4 Stats row: Followers, Following, Earned, Fans
           Row(
@@ -913,39 +886,91 @@ class _LiveCreatorProfileSheetState
               Expanded(child: _buildStatColumn('Fans', '2')),
             ],
           ),
+          const SizedBox(height: 12),
+
+          // Age and Place
+          Text(
+            'Philippines, 24 y.o.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.55),
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Bio / Description
+          Text(
+            '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 13.5,
+              height: 1.45,
+              fontWeight: FontWeight.w400,
+              fontFamily: 'Roboto',
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildStatColumn(String label, String value) {
+    final isDiamond = value.startsWith('💎');
+    final displayValue =
+        isDiamond ? value.replaceFirst('💎', '').trim() : value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.62),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
+        SizedBox(
+          height: 22,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (isDiamond) ...[
+                  const Text('💎', style: TextStyle(fontSize: 12)),
+                  const SizedBox(width: 3),
+                ],
+                Flexible(
+                  child: Text(
+                    displayValue,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: Text(
-            value,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15.5,
-              fontWeight: FontWeight.w800,
-              fontFamily: 'Roboto',
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 16,
+          child: Center(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Roboto',
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
@@ -1017,7 +1042,7 @@ class _LiveCreatorProfileSheetState
                     crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Name + Blue Verified Checkmark Badge
+                      // 1. Name + Blue Verified Checkmark Badge
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
@@ -1043,35 +1068,21 @@ class _LiveCreatorProfileSheetState
                       ),
                       const SizedBox(height: 4),
 
-                      // Age and Status / Category
-                      const Text(
-                        '24 · Amora Artist',
+                      // 2. Nickname / Handle
+                      Text(
+                        handle,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: Colors.white.withValues(alpha: 0.60),
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w400,
                           fontFamily: 'Roboto',
                         ),
                       ),
-                      const SizedBox(height: 6),
 
-                      // Bio
-                      const Text(
-                        '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          height: 1.4,
-                        ),
-                      ),
+                      const SizedBox(height: 16),
 
-                      const SizedBox(height: 20),
-
-                      // Stats Row: Followers, Following, Earned, Fans
+                      // 3. Stats Row: Followers, Following, Earned, Fans
                       Row(
                         children: [
                           Expanded(
@@ -1099,6 +1110,37 @@ class _LiveCreatorProfileSheetState
                             ),
                           ),
                         ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // 4. Age and Place
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'Philippines, 24 y.o.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            fontFamily: 'Roboto',
+                          ),
+                        ),
+                      ),
+
+                      // 5. Description (Bio)
+                      Text(
+                        '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          height: 1.4,
+                        ),
                       ),
 
                       const SizedBox(height: 18),
@@ -1166,33 +1208,59 @@ class _LiveCreatorProfileSheetState
   }
 
   Widget _buildProfileStatCol(String label, String value) {
+    final isDiamond = value.startsWith('💎');
+    final displayValue =
+        isDiamond ? value.replaceFirst('💎', '').trim() : value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.7),
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
+        SizedBox(
+          height: 22,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (isDiamond) ...[
+                  const Text('💎', style: TextStyle(fontSize: 12)),
+                  const SizedBox(width: 3),
+                ],
+                Flexible(
+                  child: Text(
+                    displayValue,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            fontFamily: 'Roboto',
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 16,
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Roboto',
+              ),
+            ),
           ),
         ),
       ],

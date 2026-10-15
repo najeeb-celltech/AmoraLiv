@@ -146,7 +146,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                               nameToDisplay,
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w500,
                                 fontFamily: 'Roboto',
                                 color: context.amoraliv.ink,
                               ),
@@ -407,7 +407,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                 title,
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   fontFamily: 'Roboto',
                   color: context.amoraliv.ink,
                 ),

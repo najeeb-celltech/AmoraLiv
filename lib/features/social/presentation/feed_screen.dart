@@ -665,9 +665,6 @@ class _FeedGridCard extends ConsumerWidget {
                               color: Colors.white,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              shadows: [
-                                Shadow(color: context.amoraliv.ink, blurRadius: 4),
-                              ],
                             ),
                           ),
                         ),
