@@ -734,17 +734,20 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Name + Verified Badge
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Flexible(
                               child: Text(
                                 nameToDisplay,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: vox.ink,
                                   fontSize: 28,
@@ -764,6 +767,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                         // Handle (nickname) just below the main name
                         Text(
                           handleToDisplay,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: vox.ink.withValues(alpha: 0.85),
                             fontSize: 14.5,
@@ -781,6 +785,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                               padding: const EdgeInsets.only(top: 4, bottom: 6),
                               child: Text(
                                 ageCountryText,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: vox.ink.withValues(alpha: 0.8),
                                   fontSize: 14.5,
@@ -797,6 +802,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                           bio,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: vox.ink.withValues(alpha: 0.85),
                             fontSize: 14,
@@ -1085,13 +1091,14 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
 
   Widget _buildStatCol(String label, String value, bool isDiamond, Color ink) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: ink.withValues(alpha: 0.7),
             fontSize: 12.5,
@@ -1102,6 +1109,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         const SizedBox(height: 3),
         Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (isDiamond) ...[
@@ -1116,6 +1124,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: ink,
                   fontSize: 17,
