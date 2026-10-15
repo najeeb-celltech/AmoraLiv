@@ -1156,17 +1156,20 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Name + Verified Badge
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Flexible(
                               child: Text(
                                 nameToDisplay,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: vox.ink,
                                   fontSize: 28,
@@ -1187,6 +1190,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                         // Handle (nickname) just below the main name
                         Text(
                           handleToDisplay,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: vox.ink.withValues(alpha: 0.85),
                             fontSize: 14.5,
@@ -1204,6 +1208,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                               padding: const EdgeInsets.only(top: 4, bottom: 6),
                               child: Text(
                                 ageCountryText,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: vox.ink.withValues(alpha: 0.8),
                                   fontSize: 14.5,
@@ -1220,6 +1225,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                           bio,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: vox.ink.withValues(alpha: 0.85),
                             fontSize: 14,
@@ -1229,13 +1235,9 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
 
                         const SizedBox(height: 20),
 
-                        // Stats Row: Posts, Followers, Following, Fans
+                        // Stats Row: Followers, Following, Earned, Fans
                         Row(
                           children: [
-                            Expanded(
-                              child: _buildStatCol(
-                                  'Posts', '${_stats.posts}', false, vox.ink),
-                            ),
                             Expanded(
                               child: _buildStatCol('Followers',
                                   '${_stats.followers}', false, vox.ink),
@@ -1243,6 +1245,9 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                             Expanded(
                               child: _buildStatCol('Following',
                                   '${_stats.following}', false, vox.ink),
+                            ),
+                            Expanded(
+                              child: _buildStatCol('Earned', '0', true, vox.ink),
                             ),
                             Expanded(
                               child:
@@ -1608,13 +1613,14 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
 
   Widget _buildStatCol(String label, String value, bool isDiamond, Color ink) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: ink.withValues(alpha: 0.7),
             fontSize: 12.5,
@@ -1625,6 +1631,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         const SizedBox(height: 3),
         Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (isDiamond) ...[
@@ -1639,6 +1646,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: ink,
                   fontSize: 16,

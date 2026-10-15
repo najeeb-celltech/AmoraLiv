@@ -880,6 +880,7 @@ class _LiveCreatorProfileSheetState
           // Location
           Text(
             'Philippines',
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
               fontSize: 14,
@@ -892,6 +893,7 @@ class _LiveCreatorProfileSheetState
           // Bio / Description
           Text(
             '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.95),
               fontSize: 13.5,
@@ -902,12 +904,12 @@ class _LiveCreatorProfileSheetState
           ),
           const SizedBox(height: 18),
 
-          // 4 Stats row: Earned, Lives, Followers, Fans
+          // 4 Stats row: Followers, Following, Earned, Fans
           Row(
             children: [
-              Expanded(child: _buildStatColumn('Earned', '💎 4.92M')),
-              Expanded(child: _buildStatColumn('Lives', '1,905')),
               Expanded(child: _buildStatColumn('Followers', isFollowing ? '14.52K' : '14.51K')),
+              Expanded(child: _buildStatColumn('Following', '280')),
+              Expanded(child: _buildStatColumn('Earned', '💎 4.92M')),
               Expanded(child: _buildStatColumn('Fans', '2')),
             ],
           ),
@@ -918,10 +920,11 @@ class _LiveCreatorProfileSheetState
 
   Widget _buildStatColumn(String label, String value) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           label,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.62),
             fontSize: 12,
@@ -934,9 +937,10 @@ class _LiveCreatorProfileSheetState
         const SizedBox(height: 3),
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.center,
           child: Text(
             value,
+            textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 15.5,
@@ -1010,17 +1014,20 @@ class _LiveCreatorProfileSheetState
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       // Name + Blue Verified Checkmark Badge
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
                             child: Text(
                               displayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 28,
@@ -1039,6 +1046,7 @@ class _LiveCreatorProfileSheetState
                       // Age and Status / Category
                       const Text(
                         '24 · Amora Artist',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 14.5,
@@ -1053,6 +1061,7 @@ class _LiveCreatorProfileSheetState
                         '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -1062,15 +1071,9 @@ class _LiveCreatorProfileSheetState
 
                       const SizedBox(height: 20),
 
-                      // Stats Row: Posts, Followers, Following, Fans
+                      // Stats Row: Followers, Following, Earned, Fans
                       Row(
                         children: [
-                          Expanded(
-                            child: _buildProfileStatCol(
-                              'Posts',
-                              '${_mediaItems.length}',
-                            ),
-                          ),
                           Expanded(
                             child: _buildProfileStatCol(
                               'Followers',
@@ -1081,6 +1084,12 @@ class _LiveCreatorProfileSheetState
                             child: _buildProfileStatCol(
                               'Following',
                               '280',
+                            ),
+                          ),
+                          Expanded(
+                            child: _buildProfileStatCol(
+                              'Earned',
+                              '💎 4.92M',
                             ),
                           ),
                           Expanded(
@@ -1158,13 +1167,14 @@ class _LiveCreatorProfileSheetState
 
   Widget _buildProfileStatCol(String label, String value) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.7),
             fontSize: 12.5,
@@ -1177,6 +1187,7 @@ class _LiveCreatorProfileSheetState
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 16,
