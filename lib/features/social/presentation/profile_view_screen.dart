@@ -931,6 +931,9 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
       }
     }
     final fans = _fans;
+    final rawCountry = (user?.data['country'] as String?)?.trim();
+    final country =
+        (rawCountry != null && rawCountry.isNotEmpty) ? rawCountry : 'India';
 
     final role = (user?.data['role'] as String?) ?? '';
     final canCall = AppEnv.enablePrivateCalls &&
@@ -973,6 +976,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
               rawAvatar,
               gender,
               age,
+              country,
               interests,
               fans,
               canCall,
@@ -1052,6 +1056,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
     String rawAvatar,
     String gender,
     int? age,
+    String country,
     List<String> interests,
     int fans,
     bool canCall,
@@ -1154,19 +1159,6 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Handle
-                        Text(
-                          handleToDisplay,
-                          style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Roboto',
-                          ),
-                        ),
-
-                        const SizedBox(height: 6),
-
                         // Name + Verified Badge
                         Row(
                           children: [
@@ -1190,20 +1182,28 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                           ],
                         ),
 
-                        // Age and status
+                        const SizedBox(height: 4),
+
+                        // Handle (nickname) just below the main name
+                        Text(
+                          handleToDisplay,
+                          style: TextStyle(
+                            color: vox.ink.withValues(alpha: 0.85),
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'Roboto',
+                          ),
+                        ),
+
+                        // Location and user age as clean text below nickname
                         Builder(
                           builder: (_) {
-                            final status = interests.contains('Single')
-                                ? 'Single'
-                                : (interests.isNotEmpty
-                                    ? interests.first
-                                    : (gender.isNotEmpty ? gender : 'Active'));
-                            final ageStatusText =
-                                age != null ? '$age · $status' : status;
+                            final ageCountryText =
+                                age != null ? '$country, $age' : country;
                             return Padding(
-                              padding: const EdgeInsets.only(top: 3, bottom: 6),
+                              padding: const EdgeInsets.only(top: 4, bottom: 6),
                               child: Text(
-                                ageStatusText,
+                                ageCountryText,
                                 style: TextStyle(
                                   color: vox.ink.withValues(alpha: 0.8),
                                   fontSize: 14.5,

@@ -181,11 +181,11 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: 32),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start, // Align to top like image
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
             icon,
-            size: 28,
+            size: 22,
             color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
           ),
           SizedBox(width: 16),
@@ -200,16 +200,18 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                     fontFamily: 'Roboto',
+                    height: 1.15,
                   ),
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: 1),
                 Text(
                   value,
                   style: TextStyle(
                     color: Color(0xFF9CA3AF),
-                    fontSize: 18,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     fontFamily: 'Roboto',
+                    height: 1.15,
                   ),
                 ),
               ],

@@ -255,11 +255,32 @@ class ChatRepository {
     'user_alex': false,
   };
 
+  static final Map<String, bool> _mockLive = {
+    'creator_redge': true,
+    'creator_nicole': true,
+    'user_aarohi': true,
+    'user_sophia': false,
+    'user_elena': false,
+    'user_tara': false,
+    'user_ananya': false,
+    'user_alex': false,
+    'mock_amora': false,
+    'mock_frank': false,
+    'mock_grace': true,
+    'mock_hank': false,
+    'mock_ivy': false,
+    'mock_jack': false,
+  };
+
   static String? avatarForMock(String authId) => _mockAvatars[authId];
   static String? assetAvatarFor(String authId) => _mockAssetAvatars[authId];
   static bool isUserOnline(String authId) {
     if (authId == 'mock_amora') return false;
     return _mockOnline[authId] ?? false;
+  }
+
+  static bool isUserLive(String authId) {
+    return _mockLive[authId] ?? false;
   }
 
   static void registerChatPeer({

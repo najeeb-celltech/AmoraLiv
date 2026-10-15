@@ -95,7 +95,19 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final vox = context.amoraliv;
     final folders = ref.watch(chatFoldersProvider);
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_searchOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _searchOpen) {
+          FocusScope.of(context).unfocus();
+          setState(() {
+            _searchOpen = false;
+            _searchCtrl.clear();
+            _searchQuery = '';
+          });
+        }
+      },
+      child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
@@ -273,6 +285,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -416,7 +429,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                             creator.name,
                             style: TextStyle(
                               color: vox.ink,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               fontSize: 15,
                             ),
                           ),
@@ -490,6 +503,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       avatarFallback = Image.asset(assetAvatar, fit: BoxFit.cover);
     }
 
+    final isLive = ChatRepository.isUserLive(t.otherAuthId);
+
     return AmoraLivCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: () => Navigator.of(context)
@@ -508,7 +523,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             imageUrl: avatarUrl,
             fallback: avatarFallback,
             presence: presence,
-            isLive: false,
+            isLive: isLive,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -521,7 +536,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: vox.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     fontSize: 15,
                     letterSpacing: -0.2,
                   ),

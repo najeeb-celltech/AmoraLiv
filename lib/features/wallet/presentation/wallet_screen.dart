@@ -13,6 +13,7 @@ import '../../../core/widgets/current_user_avatar.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../earnings/presentation/earnings_screen.dart';
 import '../../home/presentation/home_shell.dart';
+import '../../notifications/presentation/notification_bell_button.dart';
 import '../../notifications/presentation/unread_notifications_provider.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/account_settings_screen.dart';
@@ -959,6 +960,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
               ),
             ),
           ),
+
+          const Spacer(),
+
+          // 3. Notification Icon
+          const NotificationBellButton(),
         ],
       ),
     );

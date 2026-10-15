@@ -185,8 +185,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     final vox = context.amoraliv;
     final socialRepo = ref.read(socialRepositoryProvider);
     final folders = ref.watch(chatFoldersProvider);
+    final activeTab = ref.watch(homeTabIndexProvider);
+    final isChatTab = activeTab == 4 || (ModalRoute.of(context)?.canPop ?? false);
 
-    return Scaffold(
+    return PopScope(
+      canPop: !(_searchOpen && isChatTab),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _searchOpen && isChatTab) {
+          FocusScope.of(context).unfocus();
+          setState(() {
+            _searchOpen = false;
+            _searchCtrl.clear();
+            _searchQuery = '';
+          });
+        }
+      },
+      child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         top: true,
@@ -335,6 +349,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -502,7 +517,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                             creator.name,
                             style: TextStyle(
                               color: vox.ink,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               fontSize: 15,
                             ),
                           ),
@@ -835,7 +850,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       color: context.amoraliv.ink,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                       fontSize: 15),
                 ),
                 SizedBox(height: 3),
@@ -1161,6 +1176,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
           final avatarUrl = ChatRepository.avatarForMock(t.otherAuthId);
           final assetAvatar = ChatRepository.assetAvatarFor(t.otherAuthId);
           final isOnline = ChatRepository.isUserOnline(t.otherAuthId);
+          final isLive = ChatRepository.isUserLive(t.otherAuthId);
 
           Widget avatarImage;
           if (assetAvatar != null && assetAvatar.isNotEmpty) {
@@ -1191,14 +1207,34 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      // Circular photo avatar
                       Container(
                         width: 60,
                         height: 60,
-                        decoration: const BoxDecoration(
+                        padding: EdgeInsets.all(isLive ? 2.2 : 0),
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
+                          gradient: isLive
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFA22CC),
+                                    Color(0xFF936CE0),
+                                    Color(0xFF34ACEA),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                )
+                              : null,
                         ),
-                        child: ClipOval(child: avatarImage),
+                        child: isLive
+                            ? Container(
+                                padding: const EdgeInsets.all(1.8),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).scaffoldBackgroundColor,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: ClipOval(child: avatarImage),
+                              )
+                            : ClipOval(child: avatarImage),
                       ),
                       // Green online indicator dot only if online
                       if (isOnline)
@@ -1229,7 +1265,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                     style: TextStyle(
                       color: vox.ink,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -1249,6 +1285,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     final avatarUrl = ChatRepository.avatarForMock(t.otherAuthId);
     final assetAvatar = ChatRepository.assetAvatarFor(t.otherAuthId);
     final isOnline = ChatRepository.isUserOnline(t.otherAuthId);
+    final isLive = ChatRepository.isUserLive(t.otherAuthId);
 
     Widget avatarWidget;
     if (isAmora) {
@@ -1288,15 +1325,42 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             Stack(
               clipBehavior: Clip.none,
               children: [
-                SizedBox(
-                  width: 54,
-                  height: 54,
-                  child: avatarWidget,
-                ),
+                if (isLive && !isAmora)
+                  Container(
+                    width: 54,
+                    height: 54,
+                    padding: const EdgeInsets.all(2.2),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0xFFFA22CC),
+                          Color(0xFF936CE0),
+                          Color(0xFF34ACEA),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(1.8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: ClipOval(child: avatarWidget),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: avatarWidget,
+                  ),
                 if (isOnline && !isAmora)
                   Positioned(
-                    right: 1,
-                    bottom: 1,
+                    right: 0,
+                    bottom: 0,
                     child: Container(
                       width: 14,
                       height: 14,
@@ -1326,7 +1390,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: vox.ink,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                       fontSize: 16.5,
                     ),
                   ),

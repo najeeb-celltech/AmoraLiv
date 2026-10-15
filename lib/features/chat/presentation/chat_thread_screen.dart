@@ -526,14 +526,39 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
             clipBehavior: Clip.none,
             children: [
               Container(
+                width: 40,
+                height: 40,
+                padding: EdgeInsets.all(_isOtherLive ? 2.0 : 0),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    width: 1.5,
-                  ),
+                  gradient: _isOtherLive
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFFFA22CC),
+                            Color(0xFF936CE0),
+                            Color(0xFF34ACEA),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : null,
+                  border: _isOtherLive
+                      ? null
+                      : Border.all(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          width: 1.5,
+                        ),
                 ),
-                child: _avatarWidget(size: 36),
+                child: _isOtherLive
+                    ? Container(
+                        padding: const EdgeInsets.all(1.5),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFA22CC),
+                          shape: BoxShape.circle,
+                        ),
+                        child: _avatarWidget(size: 33),
+                      )
+                    : _avatarWidget(size: 36),
               ),
               if (_isOtherOnline)
                 Positioned(
@@ -573,7 +598,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: -0.2,
                         ),
                       ),
@@ -670,7 +695,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
               style: TextStyle(
                 color: isDark ? vox.ink : const Color(0xFF1E1E1E),
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 letterSpacing: -0.3,
               ),
             ),
@@ -806,7 +831,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                   style: TextStyle(
                     color: isDark ? vox.ink : const Color(0xFF1E1E1E),
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -2040,6 +2065,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       ),
     );
   }
+
+  bool get _isOtherLive => ChatRepository.isUserLive(widget.otherAuthId);
 
   bool get _isOtherOnline {
     if (ChatRepository.isUserOnline(widget.otherAuthId)) return true;

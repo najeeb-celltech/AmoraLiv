@@ -525,6 +525,9 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
       }
     }
     final fans = (doc?.data['fans'] as num?)?.toInt() ?? 0;
+    final rawCountry = (doc?.data['country'] as String?)?.trim();
+    final country =
+        (rawCountry != null && rawCountry.isNotEmpty) ? rawCountry : 'India';
 
     final social = ref.read(socialRepositoryProvider);
     final avatarUrl = (doc == null || rawAvatar.isEmpty)
@@ -556,6 +559,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
               rawAvatar,
               gender,
               age,
+              country,
               interests,
               fans,
             ),
@@ -640,6 +644,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     String rawAvatar,
     String gender,
     int? age,
+    String country,
     List<String> interests,
     int fans,
   ) {
@@ -732,19 +737,6 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Handle
-                        Text(
-                          handleToDisplay,
-                          style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.85),
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Roboto',
-                          ),
-                        ),
-
-                        const SizedBox(height: 6),
-
                         // Name + Verified Badge
                         Row(
                           children: [
@@ -767,18 +759,28 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                           ],
                         ),
 
-                        // Age and status (single) as clean text below name (no box)
+                        const SizedBox(height: 4),
+
+                        // Handle (nickname) just below the main name
+                        Text(
+                          handleToDisplay,
+                          style: TextStyle(
+                            color: vox.ink.withValues(alpha: 0.85),
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'Roboto',
+                          ),
+                        ),
+
+                        // Location and user age as clean text below nickname
                         Builder(
                           builder: (_) {
-                            final status = interests.contains('Single')
-                                ? 'Single'
-                                : (interests.isNotEmpty ? interests.first : 'Single');
-                            final ageStatusText =
-                                age != null ? '$age · $status' : status;
+                            final ageCountryText =
+                                age != null ? '$country, $age' : country;
                             return Padding(
-                              padding: const EdgeInsets.only(top: 3, bottom: 6),
+                              padding: const EdgeInsets.only(top: 4, bottom: 6),
                               child: Text(
-                                ageStatusText,
+                                ageCountryText,
                                 style: TextStyle(
                                   color: vox.ink.withValues(alpha: 0.8),
                                   fontSize: 14.5,
@@ -804,12 +806,9 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
 
                         const SizedBox(height: 20),
 
-                        // Stats Row: Earned, Followers, Following, Fans
+                        // Stats Row: Followers, Following, Earned, Fans
                         Row(
                           children: [
-                            Expanded(
-                              child: _buildStatCol('Earned', '$_earned', true, vox.ink),
-                            ),
                             Expanded(
                               child: _buildStatCol(
                                   'Followers', '${_stats.followers}', false, vox.ink),
@@ -817,6 +816,9 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                             Expanded(
                               child: _buildStatCol(
                                   'Following', '${_stats.following}', false, vox.ink),
+                            ),
+                            Expanded(
+                              child: _buildStatCol('Earned', '$_earned', true, vox.ink),
                             ),
                             Expanded(
                               child: _buildStatCol('Fans', '$fans', false, vox.ink),

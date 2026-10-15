@@ -33,6 +33,19 @@ class PresenceAvatar extends StatelessWidget {
     final dot = dotSize ?? (size >= 56 ? 14.0 : size >= 44 ? 12.0 : 10.0);
     final border = (size * 0.04).clamp(1.5, 2.5);
 
+    final avatarContent = SizedBox(
+      width: size,
+      height: size,
+      child: imageUrl != null && imageUrl!.isNotEmpty
+          ? CachedNetworkImage(
+              imageUrl: imageUrl!,
+              fit: BoxFit.cover,
+              errorWidget: (_, _, _) =>
+                  fallback ?? _InitialsAvatar(name: displayName, size: size),
+            )
+          : (fallback ?? _InitialsAvatar(name: displayName, size: size)),
+    );
+
     return SizedBox(
       width: size,
       height: size,
@@ -43,30 +56,33 @@ class PresenceAvatar extends StatelessWidget {
             width: size,
             height: size,
             decoration: isLive
-                ? BoxDecoration(
+                ? const BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Color(0xFFFA22CC), // Pink color for Live
-                      width: 2.5,
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFFFA22CC),
+                        Color(0xFF936CE0),
+                        Color(0xFF34ACEA),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                   )
                 : null,
             child: Padding(
-              padding: EdgeInsets.all(isLive ? 2.5 : 0),
-              child: ClipOval(
-                child: SizedBox(
-                  width: size,
-                  height: size,
-                  child: imageUrl != null && imageUrl!.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: imageUrl!,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) =>
-                              fallback ?? _InitialsAvatar(name: displayName, size: size),
-                        )
-                      : (fallback ?? _InitialsAvatar(name: displayName, size: size)),
-                ),
-              ),
+              padding: EdgeInsets.all(isLive ? 2.2 : 0),
+              child: isLive
+                  ? DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(1.8),
+                        child: ClipOval(child: avatarContent),
+                      ),
+                    )
+                  : ClipOval(child: avatarContent),
             ),
           ),
           if (showDot && presence == PresenceKind.online)
