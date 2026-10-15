@@ -779,7 +779,7 @@ class _CreatorGridCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: context.amoraliv.ink.withValues(alpha: 0.35),
+                  color: Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -787,17 +787,23 @@ class _CreatorGridCard extends StatelessWidget {
                   children: [
                     const Icon(
                       Icons.remove_red_eye_outlined,
-                      size: 13,
+                      size: 11.5,
                       color: Colors.white,
+                      shadows: [
+                        Shadow(color: Colors.black26, blurRadius: 2),
+                      ],
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 3.5),
                     Text(
                       '${creator.viewerCount}',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: 0,
+                        shadows: [
+                          Shadow(color: Colors.black26, blurRadius: 2),
+                        ],
                       ),
                     ),
                   ],
@@ -841,12 +847,8 @@ class _CreatorGridCard extends StatelessWidget {
                     child: Container(
                       width: 26,
                       height: 26,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          width: 1.2,
-                        ),
                       ),
                       child: ClipOval(
                         child: Image.asset(
@@ -900,15 +902,15 @@ class _CreatorGridCard extends StatelessWidget {
                           children: [
                             const Text(
                               '💎',
-                              style: TextStyle(fontSize: 11),
+                              style: TextStyle(fontSize: 9.5),
                             ),
                             const SizedBox(width: 3),
                             Text(
                               '${creator.diamondCount}',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.92),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w400,
                                 shadows: [
                                   Shadow(
                                     color: context.amoraliv.ink,

@@ -2,7 +2,7 @@ name: amoraliv
 description: "AmoraLiv mobile app."
 publish_to: 'none'
 # versionName+versionCode — bump +N on each test APK so devices show which build is installed.
-version: 1.0.0+79
+version: 1.0.0+80
 
 environment:
   sdk: ^3.11.0

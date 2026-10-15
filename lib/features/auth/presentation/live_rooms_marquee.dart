@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:amoraliv/core/theme/app_theme.dart';
 
 import 'live_auth_widgets.dart';
 
@@ -205,20 +204,30 @@ class _LiveTile extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: context.amoraliv.ink.withValues(alpha: 0.45),
+                color: Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.remove_red_eye_rounded, size: 11, color: Colors.white),
+                  Icon(
+                    Icons.remove_red_eye_rounded,
+                    size: 10.5,
+                    color: Colors.white,
+                    shadows: const [
+                      Shadow(color: Colors.black26, blurRadius: 2),
+                    ],
+                  ),
                   SizedBox(width: 3),
                   Text(
                     room.viewers,
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w400,
+                      shadows: const [
+                        Shadow(color: Colors.black26, blurRadius: 2),
+                      ],
                     ),
                   ),
                 ],
