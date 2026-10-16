@@ -139,6 +139,7 @@ class AccountManagementScreen extends ConsumerWidget {
                     builder: (_) => MyAccountsSheet(
                       nameToDisplay: nameToDisplay,
                       handleToDisplay: handleToDisplay,
+                      profile: profile,
                       onLogOut: onLogOut,
                     ),
                   );

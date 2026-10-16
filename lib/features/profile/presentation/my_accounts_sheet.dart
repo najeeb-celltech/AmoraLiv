@@ -1,15 +1,19 @@
+import 'package:appwrite/models.dart' as models;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/current_user_avatar.dart';
 
 class MyAccountsSheet extends StatefulWidget {
   final String nameToDisplay;
   final String handleToDisplay;
+  final models.Document? profile;
   final VoidCallback onLogOut;
 
   const MyAccountsSheet({
     super.key,
     required this.nameToDisplay,
     required this.handleToDisplay,
+    this.profile,
     required this.onLogOut,
   });
 
@@ -79,10 +83,10 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
             // Account Row
             Row(
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: context.isDark ? Color(0xFF2C2C2E) : Color(0xFFEEEEEE),
-                  child: Icon(Icons.person, color: Color(0xFF9E9E9E), size: 28),
+                CurrentUserAvatar(
+                  size: 48,
+                  showBorder: false,
+                  profile: widget.profile,
                 ),
                 SizedBox(width: 16),
                 Expanded(

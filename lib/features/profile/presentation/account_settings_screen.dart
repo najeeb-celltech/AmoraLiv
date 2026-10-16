@@ -1,5 +1,4 @@
 import 'package:appwrite/models.dart' as models;
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
@@ -367,6 +366,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                 builder: (ctx) => MyAccountsSheet(
                   nameToDisplay: nameToDisplay,
                   handleToDisplay: handleToDisplay,
+                  profile: liveProfile,
                   onLogOut: () {
                     _showLogOutSheet(context, ref, avatarUrl);
                   },
@@ -1234,10 +1234,9 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
             SizedBox(height: 24),
             Row(
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: Colors.grey.shade200,
-                  child: Icon(Icons.person, color: Colors.grey),
+                CurrentUserAvatar(
+                  size: 48,
+                  showBorder: false,
                 ),
                 SizedBox(width: 16),
                 Expanded(
@@ -1369,30 +1368,15 @@ void _showLogOutSheet(BuildContext context, WidgetRef ref, String? avatarUrl) {
               ),
               SizedBox(height: 24),
               // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: context.isDark ? Color(0xFF333333) : Colors.grey.shade200,
-                    backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty)
-                        ? CachedNetworkImageProvider(avatarUrl)
-                        : null,
-                    child: (avatarUrl == null || avatarUrl.isEmpty)
-                        ? Icon(Icons.person, color: Colors.grey)
-                        : null,
-                  ),
-                  SizedBox(width: 12),
-                  Text(
-                    'Log Out',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Roboto',
-                      color: context.amoraliv.ink,
-                    ),
-                  ),
-                ],
+              Text(
+                'Log Out',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                  color: context.amoraliv.ink,
+                ),
               ),
               SizedBox(height: 24),
               // Subtitle

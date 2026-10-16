@@ -303,7 +303,7 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
             color: vox.ink,
             fontFamily: 'Roboto',
             fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
         centerTitle: false,

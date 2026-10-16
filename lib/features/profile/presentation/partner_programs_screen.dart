@@ -316,7 +316,7 @@ class PartnerProgramsScreen extends StatelessWidget {
                             style: TextStyle(
                               color: vox.ink,
                               fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w400,
                               fontFamily: 'Roboto',
                               height: 1.15,
                             ),
