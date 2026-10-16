@@ -184,7 +184,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   Widget build(BuildContext context) {
     final vox = context.amoraliv;
     final socialRepo = ref.read(socialRepositoryProvider);
-    final folders = ref.watch(chatFoldersProvider);
     final activeTab = ref.watch(homeTabIndexProvider);
     final isChatTab = activeTab == 4 || (ModalRoute.of(context)?.canPop ?? false);
 
@@ -277,59 +276,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   ),
                 ),
               ),
-
-            // ── Chat Title & Tabs when not searching ─────────────────────
-            if (!_searchOpen) ...[
-              // ── "Chat" bold title ──────────────────────────────────────
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: Text(
-                  'Chat',
-                  style: TextStyle(
-                    color: vox.ink,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -0.6,
-                  ),
-                ),
-              ),
-
-              // ── Folder Filter Pills (if custom lists exist) ─────────────
-              if (folders.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                  child: SizedBox(
-                    height: 34,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _folderChip(
-                          label: 'All Chats',
-                          isSelected: _selectedFolderId == null,
-                          onTap: () => setState(() => _selectedFolderId = null),
-                          vox: vox,
-                        ),
-                        const SizedBox(width: 8),
-                        for (final f in folders)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: _folderChip(
-                              label: f.name,
-                              isSelected: _selectedFolderId == f.id,
-                              onTap: () => setState(() => _selectedFolderId = f.id),
-                              vox: vox,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // ── Optional Calls / Chats tab bar ─────────────────────────
-              if (_showCalls && _controller != null) ...[
-                SizedBox(height: 12),
-                _tabs(),
-              ],
+            // ── Optional Calls / Chats tab bar ─────────────────────────
+            if (!_searchOpen && _showCalls && _controller != null) ...[
+              const SizedBox(height: 12),
+              _tabs(),
             ],
 
             // ── Main content ─────────────────────────────────────────────
@@ -912,6 +862,59 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     return c.isOutgoing ? 'Outgoing' : 'Incoming';
   }
 
+  Widget _buildChatTitleAndFolders(AmoraLivColors vox, List<ChatFolder> folders) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── "Chat" title ──────────────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          child: Text(
+            'Chat',
+            style: TextStyle(
+              color: vox.ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.2,
+            ),
+          ),
+        ),
+
+        // ── Folder Filter Pills (if custom lists exist) ─────────────
+        if (folders.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+            child: SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _folderChip(
+                    label: 'All Chats',
+                    isSelected: _selectedFolderId == null,
+                    onTap: () => setState(() => _selectedFolderId = null),
+                    vox: vox,
+                  ),
+                  const SizedBox(width: 8),
+                  for (final f in folders)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _folderChip(
+                        label: f.name,
+                        isSelected: _selectedFolderId == f.id,
+                        onTap: () => setState(() => _selectedFolderId = f.id),
+                        vox: vox,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   // ─── Chats tab ────────────────────────────────────────────────────────────
 
   Widget _chatsTab(AmoraLivColors vox) {
@@ -926,6 +929,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         child: ListView(
           controller: _chatScroll,
           children: [
+            _buildChatTitleAndFolders(vox, folders),
             AmoraLivEmptyState(
               icon: LucideIcons.messageCircle,
               color: AppColors.brandPink,
@@ -949,6 +953,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       child: CustomScrollView(
         controller: _chatScroll,
         slivers: [
+          // "Chat" title & folders (scrolls with chat content)
+          SliverToBoxAdapter(
+            child: _buildChatTitleAndFolders(vox, folders),
+          ),
+
           // Active / online users horizontal story row
           SliverToBoxAdapter(
             child: _activeUsersRow(vox),
