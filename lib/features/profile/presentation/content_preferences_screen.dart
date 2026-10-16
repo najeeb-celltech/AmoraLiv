@@ -54,18 +54,19 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
                       style: TextStyle(
                         color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                         fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                         fontFamily: 'Roboto',
+                        height: 1.15,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    SizedBox(height: 1),
                     Text(
                       'Enable to allow access to sexual-themed text, images and videos. This feature is exclusive to logged-in users.',
                       style: TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: 14,
                         fontFamily: 'Roboto',
-                        height: 1.3,
+                        height: 1.2,
                       ),
                     ),
                   ],

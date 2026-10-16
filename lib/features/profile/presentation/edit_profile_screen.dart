@@ -1320,10 +1320,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               : const Color(0xFF757580))
                           : (isDark ? Colors.white : const Color(0xFF1E1E28)),
                       fontFamily: 'Roboto',
+                      height: 1.15,
                     ),
                   ),
                   if (hasSubtitle) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 1),
                     Text(
                       subtitle,
                       style: TextStyle(
@@ -1331,6 +1332,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         fontWeight: FontWeight.w600,
                         color: isDark ? Colors.white : const Color(0xFF1E1E28),
                         fontFamily: 'Roboto',
+                        height: 1.2,
                       ),
                     ),
                   ],

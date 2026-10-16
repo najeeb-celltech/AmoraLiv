@@ -93,17 +93,19 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                         widget.nameToDisplay,
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w400,
                           fontFamily: 'Roboto',
                           color: vox.ink,
+                          height: 1.15,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      SizedBox(height: 1),
                       Text(
                         widget.handleToDisplay,
                         style: TextStyle(
                           fontSize: 14,
                           color: vox.muted,
+                          height: 1.2,
                         ),
                       ),
                     ],
@@ -166,7 +168,7 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                     'Add New Account',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                       fontFamily: 'Roboto',
                       color: vox.ink,
                     ),

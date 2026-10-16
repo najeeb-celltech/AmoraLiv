@@ -115,17 +115,19 @@ class _LiveNotificationsScreenState extends State<LiveNotificationsScreen> {
                             style: TextStyle(
                               fontFamily: 'Roboto',
                               fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w400,
                               color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                              height: 1.15,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          SizedBox(height: 1),
                           Text(
                             friend['username'] as String,
                             style: TextStyle(
                               fontFamily: 'Roboto',
                               fontSize: 13.5,
                               color: Color(0xFF9CA3AF),
+                              height: 1.2,
                             ),
                           ),
                         ],

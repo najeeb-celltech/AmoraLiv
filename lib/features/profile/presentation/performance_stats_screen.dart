@@ -198,7 +198,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
                   style: TextStyle(
                     color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                     fontSize: 16,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                     fontFamily: 'Roboto',
                     height: 1.15,
                   ),

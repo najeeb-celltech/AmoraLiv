@@ -91,13 +91,14 @@ class BlockedUsersScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontFamily: 'Roboto',
                                 fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w400,
                                 color: isDark ? Colors.white : Colors.black87,
+                                height: 1.15,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 1),
                             Text(
                               user.handle.isNotEmpty
                                   ? user.handle
@@ -108,6 +109,7 @@ class BlockedUsersScreen extends ConsumerWidget {
                                 color: isDark
                                     ? Colors.white.withValues(alpha: 0.55)
                                     : Colors.black54,
+                                height: 1.2,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

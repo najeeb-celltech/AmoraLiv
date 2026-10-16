@@ -147,10 +147,11 @@ class QrCodeScreen extends ConsumerWidget {
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Roboto',
+                  height: 1.15,
                 ),
               ),
               
-              SizedBox(height: 4),
+              SizedBox(height: 1),
               
               // Handle
               Text(
@@ -159,6 +160,7 @@ class QrCodeScreen extends ConsumerWidget {
                   color: Color(0xFF9CA3AF),
                   fontSize: 16,
                   fontFamily: 'Roboto',
+                  height: 1.2,
                 ),
               ),
               SizedBox(height: 40),

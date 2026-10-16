@@ -236,14 +236,15 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
                   style: TextStyle(
                     fontFamily: 'Roboto',
                     fontSize: 16,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                     color: context.isDark
                         ? Colors.white
                         : const Color(0xFF1E1E1E),
+                    height: 1.15,
                   ),
                 ),
                 if (admin.handle != null && admin.handle!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     admin.handle!,
                     style: TextStyle(
@@ -252,6 +253,7 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
                       color: context.isDark
                           ? Colors.white54
                           : const Color(0xFF6B7280),
+                      height: 1.2,
                     ),
                   ),
                 ],

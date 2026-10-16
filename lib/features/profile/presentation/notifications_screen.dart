@@ -124,18 +124,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     style: TextStyle(
                       color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                       fontFamily: 'Roboto',
+                      height: 1.15,
                     ),
                   ),
                   if (subtitle != null) ...[
-                    SizedBox(height: 4),
+                    SizedBox(height: 1),
                     Text(
                       subtitle,
                       style: TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: 14,
                         fontFamily: 'Roboto',
+                        height: 1.2,
                       ),
                     ),
                   ]
@@ -170,7 +172,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               style: TextStyle(
                 color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 fontFamily: 'Roboto',
               ),
             ),

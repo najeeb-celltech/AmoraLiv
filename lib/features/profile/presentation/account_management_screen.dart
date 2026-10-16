@@ -106,19 +106,21 @@ class AccountManagementScreen extends ConsumerWidget {
                         nameToDisplay,
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w400,
                           fontFamily: 'Roboto',
                           color: vox.ink,
+                          height: 1.15,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 2),
+                      SizedBox(height: 1),
                       Text(
                         handleToDisplay,
                         style: TextStyle(
                           color: vox.muted,
                           fontSize: 13,
+                          height: 1.2,
                         ),
                       ),
                     ],
@@ -225,7 +227,7 @@ class AccountManagementScreen extends ConsumerWidget {
                 style: TextStyle(
                   color: Color(0xFFD32F2F), // Red color for delete
                   fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w400,
                   fontFamily: 'Roboto',
                 ),
               ),
@@ -297,18 +299,20 @@ class AccountManagementScreen extends ConsumerWidget {
                     title,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                       fontFamily: 'Roboto',
                       color: ink,
+                      height: 1.15,
                     ),
                   ),
                   if (subtitle != null) ...[
-                    SizedBox(height: 4),
+                    SizedBox(height: 1),
                     Text(
                       subtitle,
                       style: TextStyle(
                         fontSize: 13,
                         color: muted,
+                        height: 1.2,
                       ),
                     ),
                   ],
