@@ -60,7 +60,7 @@ class AccountManagementScreen extends ConsumerWidget {
             color: Colors.white,
             fontFamily: 'Roboto',
             fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),

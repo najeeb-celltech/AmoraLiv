@@ -779,7 +779,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                         style: TextStyle(
                           fontFamily: 'Roboto',
                           fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                           letterSpacing: -0.3,
                         ),
@@ -801,7 +801,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                                 style: TextStyle(
                                   fontFamily: 'Roboto',
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w400,
                                   color: context.isDark ? const Color(0xFFE5E5EA) : Color(0xFF2C2C2E),
                                 ),
                               ),

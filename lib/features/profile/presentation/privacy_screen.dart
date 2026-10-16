@@ -41,7 +41,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
             color: Colors.white,
             fontFamily: 'Roboto',
             fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         centerTitle: false,

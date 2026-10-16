@@ -790,7 +790,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                             style: TextStyle(
                               fontFamily: 'Roboto',
                               fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                               letterSpacing: -0.2,
                             ),
@@ -809,7 +809,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                             style: TextStyle(
                               fontFamily: 'Roboto',
                               fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: context.isDark ? Colors.white : const Color(0xFF1E1E1E),
                               letterSpacing: -0.2,
                             ),
@@ -981,7 +981,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
           style: TextStyle(
             fontFamily: 'Roboto',
             fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
             letterSpacing: -0.2,
           ),

@@ -68,7 +68,7 @@ class QrCodeScreen extends ConsumerWidget {
             color: Colors.white,
             fontFamily: 'Roboto',
             fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
         centerTitle: false,

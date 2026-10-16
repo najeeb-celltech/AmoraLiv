@@ -81,7 +81,7 @@ class AccountSettingsScreen extends ConsumerWidget {
             color: Colors.white,
             fontFamily: 'Roboto',
             fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w500,
           ),
         ),
         centerTitle: true,
@@ -1201,7 +1201,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                   style: TextStyle(
                     color: context.amoraliv.ink,
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontFamily: 'Roboto',
                   ),
                 ),

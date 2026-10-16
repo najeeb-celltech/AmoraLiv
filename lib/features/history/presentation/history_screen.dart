@@ -288,7 +288,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   style: TextStyle(
                     color: vox.ink,
                     fontSize: 30,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.6,
                   ),
                 ),
@@ -1005,7 +1005,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             style: TextStyle(
               color: vox.ink,
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
           SizedBox(height: 16),

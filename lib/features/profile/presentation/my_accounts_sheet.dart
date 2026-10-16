@@ -51,7 +51,7 @@ class _MyAccountsSheetState extends State<MyAccountsSheet> {
                   _isEditing ? 'Log out' : 'My Accounts',
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w500,
                     fontFamily: 'Roboto',
                     color: vox.ink,
                   ),

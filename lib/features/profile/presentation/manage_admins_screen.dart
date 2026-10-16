@@ -84,7 +84,7 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
           style: TextStyle(
             fontFamily: 'Roboto',
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: Colors.white,
           ),
         ),
