@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/widgets/amoraliv_widgets.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/managed_admins_provider.dart';
@@ -653,7 +651,7 @@ class _LiveCreatorProfileSheetState
                               ],
                             ),
 
-                            // Fixed Bottom Action Bar (Message Me + Rose button - visible only in collapsed state)
+                            // Fixed Bottom Action Bar (Follow + Message + Gift buttons - visible only in collapsed state)
                             if (expandProgress < 0.25)
                               Positioned(
                                 left: 16,
@@ -662,7 +660,10 @@ class _LiveCreatorProfileSheetState
                                     MediaQuery.of(context).padding.bottom + 12,
                                 child: Opacity(
                                   opacity: (1.0 - (expandProgress * 4)).clamp(0.0, 1.0),
-                                  child: _buildBottomActionBar(),
+                                  child: _buildBottomActionBar(
+                                    isFollowing: isFollowing,
+                                    displayName: displayName,
+                                  ),
                                 ),
                               ),
                           ],
@@ -712,168 +713,83 @@ class _LiveCreatorProfileSheetState
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 80),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Row with handle, display name, verified badge, and + Follow button
+          // Display name + Pink verified burst checkmark (centered)
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Display name + Pink verified burst checkmark
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            '🎀 $displayName 🎸',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 21,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: 'Roboto',
-                              letterSpacing: 0.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.all(2.5),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFA22CC),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check_rounded,
-                            size: 11,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-
-                    // Handle / Nickname
-                    Text(
-                      handle,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.60),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'Roboto',
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Blue pill badge: ★ Amora Artist
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E88E5),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.star_rounded, color: Colors.white, size: 13),
-                          SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              'Amora Artist',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Roboto',
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              Flexible(
+                child: Text(
+                  '🎀 $displayName 🎸',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Roboto',
+                    letterSpacing: 0.3,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(width: 12),
-
-              // Follow / Star Button
-              TapBounce(
-                onTap: () {
-                  if (isFollowing) {
-                    Navigator.of(context).pop();
-                    widget.onOpenBecomeAFan?.call();
-                  } else {
-                    _toggleFollow(isFollowing);
-                  }
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  height: 38,
-                  width: isFollowing ? 38 : 110,
-                  alignment: Alignment.center,
-                  padding: isFollowing
-                      ? EdgeInsets.zero
-                      : const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(19),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFA22CC).withValues(alpha: 0.45),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: isFollowing
-                        ? const Icon(
-                            Icons.star_rounded,
-                            key: ValueKey('star'),
-                            color: Colors.white,
-                            size: 24,
-                          )
-                        : const SingleChildScrollView(
-                            key: ValueKey('follow'),
-                            scrollDirection: Axis.horizontal,
-                            physics: NeverScrollableScrollPhysics(),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.add_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Follow',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14.5,
-                                    fontFamily: 'Roboto',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                  ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFA22CC),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 11,
+                  color: Colors.white,
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 3),
+
+          // Handle / Nickname (centered)
+          Text(
+            handle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.60),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w400,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Blue pill badge: ★ Amora Artist (centered)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E88E5),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.star_rounded, color: Colors.white, size: 13),
+                SizedBox(width: 4),
+                Text(
+                  'Amora Artist',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Roboto',
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -926,53 +842,45 @@ class _LiveCreatorProfileSheetState
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 22,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (isDiamond) ...[
-                  const Text('💎', style: TextStyle(fontSize: 12)),
-                  const SizedBox(width: 3),
-                ],
-                Flexible(
-                  child: Text(
-                    displayValue,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Roboto',
-                    ),
-                  ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (isDiamond) ...[
+              const Text('💎', style: TextStyle(fontSize: 12, height: 1.1)),
+              const SizedBox(width: 3),
+            ],
+            Flexible(
+              child: Text(
+                displayValue,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Roboto',
                 ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 16,
-          child: Center(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.55),
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                fontFamily: 'Roboto',
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.55),
+            fontSize: 12,
+            height: 1.15,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'Roboto',
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
@@ -1215,52 +1123,44 @@ class _LiveCreatorProfileSheetState
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 22,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (isDiamond) ...[
-                  const Text('💎', style: TextStyle(fontSize: 12)),
-                  const SizedBox(width: 3),
-                ],
-                Flexible(
-                  child: Text(
-                    displayValue,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Roboto',
-                    ),
-                  ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (isDiamond) ...[
+              const Text('💎', style: TextStyle(fontSize: 12, height: 1.1)),
+              const SizedBox(width: 3),
+            ],
+            Flexible(
+              child: Text(
+                displayValue,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Roboto',
                 ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 16,
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.55),
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                fontFamily: 'Roboto',
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.55),
+            fontSize: 12,
+            height: 1.15,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'Roboto',
           ),
         ),
       ],
@@ -1328,7 +1228,8 @@ class _LiveCreatorProfileSheetState
                   width: 1.5,
                 ),
               ),
-              child: const LiveCommentIcon(
+              child: const Icon(
+                LucideIcons.messageCircle,
                 size: 22,
                 color: Colors.white,
               ),
@@ -2398,80 +2299,15 @@ class _LiveCreatorProfileSheetState
     );
   }
 
-  // ─── Pinned Bottom Action Bar (Message Me + Rose) ─────────────────────────
+  // ─── Pinned Bottom Action Bar (Follow + Message + Gift) ────────────────────
 
-  Widget _buildBottomActionBar() {
-    return Row(
-      children: [
-        // Left: Message Me Pill Button (borderless and glassy touch)
-        Expanded(
-          child: TapBounce(
-            onTap: widget.onOpenMessage,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  height: 52,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.22),
-                        Colors.white.withValues(alpha: 0.10),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.22),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      LiveCommentIcon(
-                        size: 20,
-                        color: Colors.white,
-                      ),
-                      SizedBox(width: 10),
-                      Text(
-                        'Message Me',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Roboto',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-
-        // Right: Rose Button (placed freely without background)
-        TapBounce(
-          onTap: widget.onSendRose,
-          child: const SizedBox(
-            width: 52,
-            height: 52,
-            child: Center(
-              child: Text(
-                '🌹',
-                style: TextStyle(fontSize: 28),
-              ),
-            ),
-          ),
-        ),
-      ],
+  Widget _buildBottomActionBar({
+    required bool isFollowing,
+    required String displayName,
+  }) {
+    return _buildExpandedActionButtonsRow(
+      isFollowing: isFollowing,
+      displayName: displayName,
     );
   }
 }

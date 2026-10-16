@@ -489,6 +489,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         _Comment('Sophie', 'Amazing stream! ✨', id: 'c1', avatar: 'assets/images/live/live_host_01.jpg'),
         _Comment('Leo', 'Love the energy here 🔥', id: 'c2', avatar: 'assets/images/live/live_host_02.jpg'),
         _Comment('Mia', 'Hello everyone! 👋', id: 'c3', avatar: 'assets/images/live/live_host_03.jpg'),
+        _Comment('Lucas', 'Greetings from Italy 🇮🇹', id: 'c4', avatar: 'assets/images/live/live_host_05.jpg'),
+        _Comment('Elena', 'So cool! 🌟', id: 'c5', avatar: 'assets/images/live/live_host_04.jpg'),
       ]);
     }
     _simChatTimer?.cancel();
@@ -2263,13 +2265,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          const Icon(Iconsax.eye, size: 18, color: Colors.white),
+                          const Icon(Iconsax.eye, size: 16, color: Colors.white),
                           const SizedBox(width: 5),
                           Text(
                             _viewers.toString(),
                             style: const TextStyle(
                               color: Colors.white,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               fontSize: 14,
                               height: 1.1,
                             ),
@@ -2287,7 +2289,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       alignment: Alignment.center,
                       child: Transform.flip(
                         flipX: true,
-                        child: const Icon(Icons.reply_rounded, color: Colors.white, size: 24),
+                        child: const Icon(Icons.reply_rounded, color: Colors.white, size: 20),
                       ),
                     ),
                   ),
@@ -2476,7 +2478,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           child: Align(
             alignment: Alignment.bottomLeft,
             child: FractionallySizedBox(
-              heightFactor: 0.40,
+              heightFactor: 0.32,
               alignment: Alignment.bottomLeft,
               widthFactor: 0.72,
               child: AnimatedOpacity(
@@ -2487,20 +2489,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   ignoring: _cleanMode,
                   child: ListView.builder(
                     physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(14, 0, 8, 8),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
                     reverse: true,
                     itemCount: _comments.length,
                     itemBuilder: (_, i) {
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 5),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _openCommenterProfile(c),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildCommentAvatar(c, size: 20),
+                              _buildCommentAvatar(c, size: 18),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Column(
@@ -2512,7 +2514,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                       style: TextStyle(
                                         color: Colors.white.withValues(alpha: 0.70),
                                         fontWeight: FontWeight.w400,
-                                        fontSize: 14,
+                                        fontSize: 13,
+                                        height: 1.15,
                                         shadows: const [
                                           Shadow(
                                             color: Colors.black54,
@@ -2522,7 +2525,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: 1),
                                     Text(
                                       c.isSafety
                                           ? c.text.replaceFirst(
@@ -2534,7 +2537,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                         color: c.isSafety
                                             ? const Color(0xFFFBBF24)
                                             : Colors.white,
-                                        fontSize: 14,
+                                        fontSize: 13,
+                                        height: 1.15,
                                         fontWeight: FontWeight.w400,
                                         shadows: const [
                                           Shadow(
@@ -2564,21 +2568,27 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            children: [
-              _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null),
-              _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null),
-              _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null),
-              _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null),
-              _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null),
-              _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null),
-              _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null),
-              _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null),
-            ],
-          ),
+        Builder(
+          builder: (ctx) {
+            final giftWidth = (MediaQuery.sizeOf(ctx).width - 16) / 5;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  _buildQuickGift('Star', 'Free x1', 0, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Star/3D/star_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Heart', '8', 8, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Ice Cream', '39', 39, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Strawberry', '59', 59, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Party', '79', 79, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Rose', '99', 99, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Trophy', '199', 199, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png', null, width: giftWidth),
+                  _buildQuickGift('Crown', '499', 499, 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png', null, width: giftWidth),
+                ],
+              ),
+            );
+          },
         ),
         AnimatedCrossFade(
           crossFadeState: _cleanMode ? CrossFadeState.showSecond : CrossFadeState.showFirst,
@@ -2670,13 +2680,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                             TapBounce(
                               onTap: _openCommentInput,
                               child: Container(
-                                width: 44,
-                                height: 44,
+                                width: 48,
+                                height: 48,
                                 color: Colors.transparent,
                                 child: const Center(
                                   child: LiveCommentIcon(
                                     color: Colors.white,
-                                    size: 26,
+                                    size: 30,
                                   ),
                                 ),
                               ),
@@ -2768,8 +2778,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                                     ? _openBecomeAFan
                                                     : _toggleFollowHost,
                                                 child: Container(
-                                                  width: 36,
-                                                  height: 36,
+                                                  width: 40,
+                                                  height: 40,
                                                   margin: const EdgeInsets.only(right: 3),
                                                   decoration: BoxDecoration(
                                                     gradient: const LinearGradient(
@@ -2795,7 +2805,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                                         ? Icons.favorite_rounded
                                                         : Icons.add_rounded,
                                                     color: Colors.white,
-                                                    size: 22,
+                                                    size: 26,
                                                   ),
                                                 ),
                                               );
@@ -2862,14 +2872,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       TapBounce(
                         onTap: () => _openGifts(),
                         child: Container(
-                          width: 44,
-                          height: 44,
+                          width: 48,
+                          height: 48,
                           color: Colors.transparent,
                           child: const Center(
                             child: Icon(
                               CupertinoIcons.gift_fill,
                               color: Colors.white,
-                              size: 26,
+                              size: 30,
                             ),
                           ),
                         ),
@@ -2885,62 +2895,70 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
-  Widget _buildQuickGift(String name, String price, int coinCost, String emoji, Color? color) {
+  Widget _buildQuickGift(String name, String price, int coinCost, String emoji, Color? color, {double? width}) {
+    final itemChild = TapBounce(
+      onTap: () {
+        final matchedGift = _gifts.firstWhere(
+          (g) => g.name.toLowerCase() == name.toLowerCase() || g.emoji == emoji,
+          orElse: () => LiveGift(
+            id: 'q_${name.toLowerCase().replaceAll(' ', '_')}',
+            name: name,
+            emoji: emoji,
+            coinCost: coinCost,
+            color: '#FF2D55',
+          ),
+        );
+        _sendGift(matchedGift);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.network(
+            emoji,
+            width: 36,
+            height: 36,
+            fit: BoxFit.contain,
+            errorBuilder: (c, e, s) => const Icon(
+              CupertinoIcons.gift_fill,
+              size: 28,
+              color: Colors.amber,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (coinCost > 0) ...[
+                const Icon(
+                  Icons.monetization_on,
+                  color: Colors.amber,
+                  size: 11,
+                ),
+                const SizedBox(width: 2),
+              ],
+              Text(
+                price,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (width != null) {
+      return SizedBox(
+        width: width,
+        child: itemChild,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 7),
-      child: TapBounce(
-        onTap: () {
-          final matchedGift = _gifts.firstWhere(
-            (g) => g.name.toLowerCase() == name.toLowerCase() || g.emoji == emoji,
-            orElse: () => LiveGift(
-              id: 'q_${name.toLowerCase().replaceAll(' ', '_')}',
-              name: name,
-              emoji: emoji,
-              coinCost: coinCost,
-              color: '#FF2D55',
-            ),
-          );
-          _sendGift(matchedGift);
-        },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.network(
-              emoji,
-              width: 36,
-              height: 36,
-              fit: BoxFit.contain,
-              errorBuilder: (c, e, s) => const Icon(
-                CupertinoIcons.gift_fill,
-                size: 28,
-                color: Colors.amber,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (coinCost > 0) ...[
-                  const Icon(
-                    Icons.monetization_on,
-                    color: Colors.amber,
-                    size: 11,
-                  ),
-                  const SizedBox(width: 2),
-                ],
-                Text(
-                  price,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      child: itemChild,
     );
   }
 
@@ -3112,16 +3130,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       );
     }
 
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.35),
-          width: 1.2,
-        ),
-      ),
       child: ClipOval(child: imageWidget),
     );
   }
