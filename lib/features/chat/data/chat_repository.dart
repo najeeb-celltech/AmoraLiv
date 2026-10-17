@@ -304,6 +304,23 @@ class ChatRepository {
     }
   }
 
+  static void clearMessagesForThread(String threadId) {
+    _mockMessages[threadId]?.clear();
+    final idx = _mockThreads.indexWhere((t) => t.id == threadId);
+    if (idx != -1) {
+      final old = _mockThreads[idx];
+      _mockThreads[idx] = ChatThread(
+        id: old.id,
+        boyId: old.boyId,
+        girlId: old.girlId,
+        otherAuthId: old.otherAuthId,
+        lastMessageAt: null,
+        lastMessagePreview: null,
+        unread: 0,
+      );
+    }
+  }
+
   static String nameFor(String authId) {
     if (authId.isEmpty) return 'Creator';
     if (_mockNames.containsKey(authId)) return _mockNames[authId]!;

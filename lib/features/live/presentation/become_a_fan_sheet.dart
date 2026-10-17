@@ -113,7 +113,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
           ),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(16, 14, 16, bottomInset + 14),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset + 12),
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -130,7 +130,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
             // Creator name with flair icons matching reference
             Row(
@@ -153,11 +153,11 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
               ],
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
             // Carousel of Plans (Smooth swipe responsive)
             SizedBox(
-              height: 280,
+              height: 235,
               child: PageView.builder(
                 controller: _pageController,
                 itemCount: plans.length,
@@ -169,7 +169,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
             // Carousel dots
             Row(
@@ -190,7 +190,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
 
             // Dynamic Bottom Button: "★ Become a Fan" / "★ Become a Superfan" / "★ Become an Exclusive Fan"
             TapBounce(
@@ -198,7 +198,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                 widget.onBecomeFan(plans[_currentIndex]);
               },
               child: Container(
-                height: 52,
+                height: 48,
                 width: double.infinity,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
@@ -206,7 +206,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
                       color: const Color(0xFFFA22CC).withValues(alpha: 0.45),
@@ -259,7 +259,7 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
         color: const Color(0xFF222222),
         borderRadius: BorderRadius.circular(16),
       ),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -267,18 +267,18 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
             plan.title,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 22,
+              fontWeight: FontWeight.w500,
               fontFamily: 'Roboto',
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: plan.perks.map((perk) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: _buildChecklistItem(perk),
                 );
               }).toList(),
@@ -329,15 +329,15 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
         const Icon(
           Icons.check_circle,
           color: Color(0xFFFA22CC),
-          size: 20,
+          size: 18,
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 15,
+              fontSize: 14.5,
               fontFamily: 'Roboto',
             ),
           ),

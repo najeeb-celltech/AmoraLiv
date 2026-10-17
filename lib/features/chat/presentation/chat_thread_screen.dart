@@ -17,11 +17,15 @@ import '../../../core/push/message_sounds.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amoraliv_widgets.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import 'package:share_plus/share_plus.dart';
+
 import '../../commerce/presentation/send_coins_sheet.dart';
 import '../../live/data/live_repository.dart';
 import '../../live/presentation/gift_picker_sheet.dart';
 import '../../live/presentation/live_providers.dart';
+import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../social/presentation/profile_view_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../data/chat_repository.dart';
 import 'active_chat_registry.dart';
@@ -502,6 +506,576 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
 
   // ─── Top Header / AppBar (Rose Color) ─────────────────────────────────────
 
+  void _openUserProfile() {
+    final avatar = ChatRepository.assetAvatarFor(widget.otherAuthId) ??
+        ChatRepository.avatarForMock(widget.otherAuthId);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileViewScreen(
+          authId: widget.otherAuthId,
+          displayName: widget.otherDisplayName,
+          avatarUrl: avatar,
+        ),
+      ),
+    );
+  }
+
+  // ─── Chat More Options Bottom Sheet (Consistent with ProfileViewScreen & LiveCreatorProfileSheet) ───
+
+  Widget _buildTopDragPill() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      alignment: Alignment.center,
+      color: Colors.transparent,
+      child: Container(
+        width: 38,
+        height: 4,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+  }
+
+  // ─── Chat More Options Bottom Sheet (Consistent with ProfileViewScreen & LiveCreatorProfileSheet) ───
+
+  void _openChatOptionsSheet() {
+    const dangerColor = Color(0xFFFF4D4F);
+    final handle = widget.otherDisplayName.toLowerCase().replaceAll(' ', '_');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: true,
+      backgroundColor: const Color(0xFF000000),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildTopDragPill(),
+            const SizedBox(height: 8),
+
+            // Centered user handle / display name matching reference
+            Center(
+              child: Text(
+                widget.otherDisplayName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Thin divider separating header from menus
+            Divider(
+              color: Colors.white.withValues(alpha: 0.12),
+              height: 1,
+              thickness: 1,
+            ),
+
+            const SizedBox(height: 8),
+
+            // 1. Share profile
+            _buildMoreMenuItem(
+              icon: const Icon(
+                Icons.share_outlined,
+                color: Colors.white,
+                size: 26,
+              ),
+              title: 'Share profile',
+              textColor: Colors.white,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _shareProfile();
+              },
+            ),
+
+            // 2. Delete chat
+            _buildMoreMenuItem(
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: dangerColor,
+                size: 26,
+              ),
+              title: 'Delete chat',
+              textColor: dangerColor,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _showDeleteChatConfirmationSheet(context);
+              },
+            ),
+
+            // 3. Report user
+            _buildMoreMenuItem(
+              icon: const Icon(
+                Icons.flag_outlined,
+                color: dangerColor,
+                size: 26,
+              ),
+              title: 'Report user',
+              textColor: dangerColor,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _showReportSheet(context, widget.otherDisplayName);
+              },
+            ),
+
+            // 4. Block
+            _buildMoreMenuItem(
+              icon: const Icon(
+                Icons.block_rounded,
+                color: dangerColor,
+                size: 26,
+              ),
+              title: 'Block',
+              textColor: dangerColor,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _showBlockConfirmationSheet(context, widget.otherDisplayName, handle);
+              },
+            ),
+
+            const SizedBox(height: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoreMenuItem({
+    required Widget icon,
+    required String title,
+    required VoidCallback onTap,
+    Color textColor = Colors.white,
+  }) {
+    return TapBounce(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.centerLeft,
+              child: icon,
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Block Confirmation Bottom Sheet (Consistent with ProfileViewScreen) ───
+
+  void _showBlockConfirmationSheet(
+    BuildContext context,
+    String displayName,
+    String handle,
+  ) {
+    final hostKey = widget.otherAuthId;
+    final rawAvatar = ChatRepository.assetAvatarFor(widget.otherAuthId);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: true,
+      backgroundColor: const Color(0xFF161524),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildTopDragPill(),
+              const SizedBox(height: 14),
+              Text(
+                'Block $displayName',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                "Blocked user won't be able to message you, find your profile or see your content.",
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 13.5,
+                  height: 1.4,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 26),
+              _buildBlockBullet(
+                icon: Icons.block_rounded,
+                text: "You can no longer access blocked user's content.",
+              ),
+              const SizedBox(height: 16),
+              _buildBlockBullet(
+                icon: Icons.settings_outlined,
+                text: 'You can unblock user at any time.',
+              ),
+              const SizedBox(height: 16),
+              _buildBlockBullet(
+                icon: Icons.person_add_disabled_outlined,
+                text: 'All new or future accounts by user will be blocked.',
+              ),
+              const SizedBox(height: 32),
+              TapBounce(
+                onTap: () {
+                  ref.read(blockedUsersProvider.notifier).blockUser(
+                    BlockedUser(
+                      id: hostKey,
+                      displayName: displayName,
+                      handle: handle,
+                      avatarAsset: rawAvatar != null && rawAvatar.isNotEmpty ? rawAvatar : null,
+                      blockedAt: DateTime.now(),
+                    ),
+                  );
+
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$displayName has been blocked.'),
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: const Color(0xFF161524),
+                    ),
+                  );
+                },
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFA22CC),
+                        Color(0xFF936CE0),
+                        Color(0xFF34ACEA),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Block',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TapBounce(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBlockBullet({required IconData icon, required String text}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 20),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 14,
+              fontFamily: 'Roboto',
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ─── Report Bottom Sheet (Consistent with ProfileViewScreen) ───
+
+  void _showReportSheet(BuildContext context, String targetName) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: true,
+      backgroundColor: const Color(0xFF161524),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTopDragPill(),
+              const SizedBox(height: 16),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  'What would you like to report?',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              _buildReportOption(ctx, 'Avatar'),
+              _buildReportOption(ctx, 'Username'),
+              _buildReportOption(ctx, 'Profile description'),
+              _buildReportOption(ctx, 'Inappropriate messages'),
+              _buildReportOption(ctx, 'Harassment or bullying'),
+              _buildReportOption(ctx, 'Inappropriate content'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportOption(BuildContext ctx, String option) {
+    return TapBounce(
+      onTap: () {
+        Navigator.of(ctx).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Report submitted for $option. Thank you for keeping AmoraLiv safe.',
+            ),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF161524),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                option,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white.withValues(alpha: 0.60),
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Delete Chat Confirmation Bottom Sheet ───
+
+  void _showDeleteChatConfirmationSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: true,
+      backgroundColor: const Color(0xFF161524),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildTopDragPill(),
+              const SizedBox(height: 14),
+              const Text(
+                'Delete Chat?',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Are you sure you want to delete all messages in this conversation? This action cannot be undone.',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 13.5,
+                  height: 1.4,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              TapBounce(
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _deleteChat();
+                },
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF4D4F),
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: const Text(
+                    'Delete Chat',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TapBounce(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _deleteChat() {
+    setState(() {
+      _messages.clear();
+    });
+    final tid = _thread?.id;
+    if (tid != null) {
+      ChatRepository.clearMessagesForThread(tid);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Chat messages deleted.'),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Color(0xFF161524),
+      ),
+    );
+  }
+
+  Future<void> _shareProfile() async {
+    final shareText =
+        'Check out ${widget.otherDisplayName}\'s profile on AmoraLiv: https://amoraliv.app/user/${widget.otherAuthId}';
+    try {
+      await SharePlus.instance.share(ShareParams(text: shareText));
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: shareText));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile link copied to clipboard!'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Color(0xFF161524),
+          ),
+        );
+      }
+    }
+  }
+
   Widget _header() {
     return Container(
       height: 56,
@@ -522,62 +1096,66 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
           ),
 
           // User Avatar with subtle white border & green dot only if online
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                padding: EdgeInsets.all(_isOtherLive ? 2.0 : 0),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: _isOtherLive
-                      ? const LinearGradient(
-                          colors: [
-                            Color(0xFFFA22CC),
-                            Color(0xFF936CE0),
-                            Color(0xFF34ACEA),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _openUserProfile,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  padding: EdgeInsets.all(_isOtherLive ? 2.0 : 0),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: _isOtherLive
+                        ? const LinearGradient(
+                            colors: [
+                              Color(0xFFFA22CC),
+                              Color(0xFF936CE0),
+                              Color(0xFF34ACEA),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
+                    border: _isOtherLive
+                        ? null
+                        : Border.all(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            width: 1.5,
+                          ),
+                  ),
+                  child: _isOtherLive
+                      ? Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFA22CC),
+                            shape: BoxShape.circle,
+                          ),
+                          child: _avatarWidget(size: 33),
                         )
-                      : null,
-                  border: _isOtherLive
-                      ? null
-                      : Border.all(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          width: 1.5,
-                        ),
+                      : _avatarWidget(size: 36),
                 ),
-                child: _isOtherLive
-                    ? Container(
-                        padding: const EdgeInsets.all(1.5),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFA22CC),
-                          shape: BoxShape.circle,
+                if (_isOtherOnline)
+                  Positioned(
+                    right: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00E676),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFFA22CC),
+                          width: 1.8,
                         ),
-                        child: _avatarWidget(size: 33),
-                      )
-                    : _avatarWidget(size: 36),
-              ),
-              if (_isOtherOnline)
-                Positioned(
-                  right: -1,
-                  bottom: -1,
-                  child: Container(
-                    width: 11,
-                    height: 11,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00E676),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFFA22CC),
-                        width: 1.8,
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(width: 10),
 
@@ -587,29 +1165,32 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        widget.otherDisplayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.2,
+                TapBounce(
+                  onTap: _openChatOptionsSheet,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          widget.otherDisplayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 1),
                 Builder(
