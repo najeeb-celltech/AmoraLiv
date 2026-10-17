@@ -539,9 +539,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     fontWeight: FontWeight.w500,
                     fontSize: 15,
                     letterSpacing: -0.2,
+                    height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 1),
                 Text(
                   t.lastMessagePreview ?? 'No messages yet',
                   maxLines: 1,
@@ -551,6 +552,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     fontSize: 13,
                     fontWeight:
                         t.unread > 0 ? FontWeight.w700 : FontWeight.w500,
+                    height: 1.2,
                   ),
                 ),
               ],
