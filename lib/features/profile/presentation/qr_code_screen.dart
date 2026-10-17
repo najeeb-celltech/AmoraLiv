@@ -74,7 +74,10 @@ class QrCodeScreen extends ConsumerWidget {
         centerTitle: false,
         actions: [
           IconButton(
-            icon: Icon(Icons.ios_share_rounded, color: Colors.white),
+            icon: Transform.flip(
+              flipX: true,
+              child: const Icon(Icons.reply_rounded, color: Colors.white, size: 24),
+            ),
             onPressed: () {
               SharePlus.instance.share(
                 ShareParams(text: 'Scan my Amora Code or use my invite code $activeCode to join AmoraLiv!'),

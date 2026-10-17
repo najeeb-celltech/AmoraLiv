@@ -1879,7 +1879,7 @@ class _LiveCreatorProfileSheetState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161524),
+      backgroundColor: const Color(0xFF000000),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -2038,7 +2038,7 @@ class _LiveCreatorProfileSheetState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161524),
+      backgroundColor: const Color(0xFF000000),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

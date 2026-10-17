@@ -910,7 +910,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   color: context.amoraliv.ink,
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w300,
                                   fontFamily: 'Roboto',
                                 ),
                               ),

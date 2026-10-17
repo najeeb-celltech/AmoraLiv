@@ -18,6 +18,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _oneClickGifting = false;
   bool _incognitoPremium = false;
   bool _effectRecommendations = false;
+  bool _isClearingSpace = false;
+  bool _isSpaceCleared = false;
+
+  Future<void> _freeUpSpace() async {
+    if (_isClearingSpace || _isSpaceCleared) return;
+    setState(() {
+      _isClearingSpace = true;
+    });
+
+    try {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    } catch (_) {}
+
+    await Future.delayed(const Duration(milliseconds: 1200));
+
+    if (!mounted) return;
+    setState(() {
+      _isClearingSpace = false;
+      _isSpaceCleared = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +134,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           _buildNavigatableItem(
             title: 'Free Up Space',
-            subtitle: 'Clearable space: 40.91 mb',
+            subtitle: _isClearingSpace
+                ? 'Clearing...'
+                : (_isSpaceCleared ? 'Cleared' : 'Clearable space: 40.91 mb'),
             showChevron: false,
-            onTap: () {},
+            onTap: _freeUpSpace,
           ),
           _buildNavigatableItem(
             title: 'Support',
