@@ -232,7 +232,7 @@ class _LiveCreatorProfileSheetState
     if (_sheetController.isAttached) {
       _sheetController.animateTo(
         1.0,
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 360),
         curve: Curves.easeOutCubic,
       );
     }
@@ -242,7 +242,7 @@ class _LiveCreatorProfileSheetState
     if (_sheetController.isAttached) {
       _sheetController.animateTo(
         0.46,
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 360),
         curve: Curves.easeOutCubic,
       );
     }
@@ -542,9 +542,22 @@ class _LiveCreatorProfileSheetState
                     final expandProgress =
                         ((currentSize - 0.46) / (1.0 - 0.46)).clamp(0.0, 1.0);
 
+                    // Smooth, continuous opacity curves for cross-fading
+                    final collapsedOpacity =
+                        (1.0 - (expandProgress / 0.35)).clamp(0.0, 1.0);
+                    final expandedOpacity =
+                        (expandProgress / 0.70).clamp(0.0, 1.0);
+                    final bottomBarOpacity =
+                        (1.0 - (expandProgress / 0.30)).clamp(0.0, 1.0);
+                    final gridOpacity =
+                        ((expandProgress - 0.15) / 0.65).clamp(0.0, 1.0);
+
+                    final topBorderRadius = 28.0 * (1.0 - expandProgress);
+
                     return ClipRRect(
                       borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(28 * (1.0 - expandProgress))),
+                        top: Radius.circular(topBorderRadius),
+                      ),
                       child: Container(
                         decoration: BoxDecoration(
                           color: Color.lerp(
@@ -553,75 +566,84 @@ class _LiveCreatorProfileSheetState
                             expandProgress,
                           ),
                           borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(28 * (1.0 - expandProgress))),
+                            top: Radius.circular(topBorderRadius),
+                          ),
                         ),
                         child: Stack(
                           children: [
-                            // Scrollable content area
+                            // Scrollable content area - Slivers list is STABLE and NEVER mutated
                             CustomScrollView(
                               controller: scrollController,
                               physics: const ClampingScrollPhysics(),
                               slivers: [
                                 SliverToBoxAdapter(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
+                                  child: Stack(
                                     children: [
-                                      // Top chevron / drag indicator (only in collapsed state)
-                                      if (expandProgress < 0.4)
-                                        GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: _expandSheet,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                                top: 10, bottom: 4),
-                                            child: Center(
-                                              child: _buildSwipeUpChevrons(),
-                                            ),
-                                          ),
-                                        ),
-
-                                      // Collapsed Profile Content - only in collapsed state
-                                      if (expandProgress < 0.5)
-                                        Opacity(
-                                          opacity: (1.0 - (expandProgress / 0.5))
-                                              .clamp(0.0, 1.0),
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.translucent,
-                                            onVerticalDragEnd: (details) {
-                                              if (details.primaryVelocity !=
-                                                      null &&
-                                                  details.primaryVelocity! <
-                                                      -100) {
-                                                _expandSheet();
-                                              }
-                                            },
-                                            child: _buildCollapsedContent(
+                                      // 1. Expanded Profile Content (defines the height of this sliver block)
+                                      RepaintBoundary(
+                                        child: Opacity(
+                                          opacity: expandedOpacity,
+                                          child: IgnorePointer(
+                                            ignoring: expandProgress < 0.5,
+                                            child: _buildExpandedProfile(
                                               displayName: displayName,
                                               handle: handle,
                                               isFollowing: isFollowing,
+                                              avatar: avatar,
                                             ),
                                           ),
                                         ),
+                                      ),
 
-                                      // Expanded Profile Content (User Profile Page Style) - only in expanded state
-                                      if (expandProgress > 0.15)
-                                        Opacity(
-                                          opacity: ((expandProgress - 0.15) / 0.85)
-                                              .clamp(0.0, 1.0),
-                                          child: _buildExpandedProfile(
-                                            displayName: displayName,
-                                            handle: handle,
-                                            isFollowing: isFollowing,
-                                            avatar: avatar,
+                                      // 2. Collapsed Profile Content (pinned to top: 0, cross-fades smoothly)
+                                      if (collapsedOpacity > 0)
+                                        Positioned(
+                                          top: 0,
+                                          left: 0,
+                                          right: 0,
+                                          child: RepaintBoundary(
+                                            child: Opacity(
+                                              opacity: collapsedOpacity,
+                                              child: IgnorePointer(
+                                                ignoring: expandProgress > 0.35,
+                                                child: Column(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    // Top chevron / drag indicator (tap to expand)
+                                                    GestureDetector(
+                                                      behavior: HitTestBehavior.opaque,
+                                                      onTap: _expandSheet,
+                                                      child: Padding(
+                                                        padding: const EdgeInsets.only(
+                                                          top: 10,
+                                                          bottom: 4,
+                                                        ),
+                                                        child: Center(
+                                                          child: _buildSwipeUpChevrons(),
+                                                        ),
+                                                      ),
+                                                    ),
+
+                                                    // Collapsed Profile Details
+                                                    _buildCollapsedContent(
+                                                      displayName: displayName,
+                                                      handle: handle,
+                                                      isFollowing: isFollowing,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
                                           ),
                                         ),
                                     ],
                                   ),
                                 ),
 
-                                // 3-Column Grid of Media
-                                if (expandProgress > 0.15)
-                                  SliverPadding(
+                                // 3-Column Grid of Media (ALWAYS present, never added/removed mid-drag)
+                                SliverOpacity(
+                                  opacity: gridOpacity,
+                                  sliver: SliverPadding(
                                     padding: EdgeInsets.only(
                                       top: 4,
                                       bottom: MediaQuery.of(context).padding.bottom + 24,
@@ -649,21 +671,27 @@ class _LiveCreatorProfileSheetState
                                       ),
                                     ),
                                   ),
+                                ),
                               ],
                             ),
 
-                            // Fixed Bottom Action Bar (Follow + Message + Gift buttons - visible only in collapsed state)
-                            if (expandProgress < 0.25)
+                            // Fixed Bottom Action Bar (Follow + Message + Gift buttons - visible in collapsed state)
+                            if (bottomBarOpacity > 0)
                               Positioned(
                                 left: 16,
                                 right: 16,
                                 bottom:
                                     MediaQuery.of(context).padding.bottom + 12,
-                                child: Opacity(
-                                  opacity: (1.0 - (expandProgress * 4)).clamp(0.0, 1.0),
-                                  child: _buildBottomActionBar(
-                                    isFollowing: isFollowing,
-                                    displayName: displayName,
+                                child: RepaintBoundary(
+                                  child: Opacity(
+                                    opacity: bottomBarOpacity,
+                                    child: IgnorePointer(
+                                      ignoring: expandProgress > 0.30,
+                                      child: _buildBottomActionBar(
+                                        isFollowing: isFollowing,
+                                        displayName: displayName,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
