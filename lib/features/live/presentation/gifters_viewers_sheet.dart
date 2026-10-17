@@ -410,7 +410,7 @@ class _GiftersViewersSheetState extends ConsumerState<GiftersViewersSheet> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w400,
                               letterSpacing: -0.1,
                               fontFamily: 'Roboto',
                             ),

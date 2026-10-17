@@ -278,8 +278,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             color: _selectedCategory == 0
                                 ? vox.ink
                                 : vox.muted,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.2,
                             fontFamily: 'Roboto',
                           ),
                         ),
@@ -299,8 +300,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             color: _selectedCategory == 1
                                 ? vox.ink
                                 : vox.muted,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.2,
                             fontFamily: 'Roboto',
                           ),
                         ),
@@ -454,7 +456,7 @@ class _LeaderboardRowTile extends StatelessWidget {
                 style: TextStyle(
                   color: vox.ink,
                   fontSize: 15.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   fontFamily: 'Roboto',
                 ),
               ),

@@ -822,7 +822,7 @@ class _LiveCreatorProfileSheetState
             '🎤 Some feelings sound better on guitar. 🎸\nLooking for honesty & consistency',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
+              color: Colors.white,
               fontSize: 13.5,
               height: 1.45,
               fontWeight: FontWeight.w400,
@@ -1044,7 +1044,7 @@ class _LiveCreatorProfileSheetState
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.65),
+                          color: Colors.white,
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                           height: 1.4,
@@ -1179,10 +1179,10 @@ class _LiveCreatorProfileSheetState
             child: TapBounce(
               onTap: () => _toggleFollow(isFollowing),
               child: Container(
-                height: 48,
+                height: 42,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(21),
                   gradient: const LinearGradient(
                     colors: [
                       Color(0xFFFA22CC),
@@ -1218,8 +1218,8 @@ class _LiveCreatorProfileSheetState
           TapBounce(
             onTap: widget.onOpenMessage,
             child: Container(
-              width: 48,
-              height: 48,
+              width: 42,
+              height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
@@ -1230,7 +1230,7 @@ class _LiveCreatorProfileSheetState
               ),
               child: const Icon(
                 LucideIcons.messageCircle,
-                size: 22,
+                size: 20,
                 color: Colors.white,
               ),
             ),
@@ -1241,8 +1241,8 @@ class _LiveCreatorProfileSheetState
           TapBounce(
             onTap: widget.onSendRose,
             child: Container(
-              width: 48,
-              height: 48,
+              width: 42,
+              height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
@@ -1253,7 +1253,7 @@ class _LiveCreatorProfileSheetState
               ),
               child: const Icon(
                 LucideIcons.gift,
-                size: 22,
+                size: 20,
                 color: Colors.white,
               ),
             ),
@@ -1270,10 +1270,10 @@ class _LiveCreatorProfileSheetState
           child: TapBounce(
             onTap: () => _toggleFollow(isFollowing),
             child: Container(
-              height: 48,
+              height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(21),
                 border: Border.all(
                   color: Colors.white,
                   width: 1.5,
@@ -1304,10 +1304,10 @@ class _LiveCreatorProfileSheetState
           child: TapBounce(
             onTap: widget.onOpenMessage,
             child: Container(
-              height: 48,
+              height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(21),
                 border: Border.all(
                   color: Colors.white,
                   width: 1.5,
@@ -1353,8 +1353,8 @@ class _LiveCreatorProfileSheetState
             widget.onOpenBecomeAFan?.call();
           },
           child: Container(
-            width: 48,
-            height: 48,
+            width: 42,
+            height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -1367,12 +1367,12 @@ class _LiveCreatorProfileSheetState
                 ? const Icon(
                     Icons.favorite_rounded,
                     color: Color(0xFFFF4A73),
-                    size: 22,
+                    size: 20,
                   )
                 : const Icon(
                     LucideIcons.heartPlus,
                     color: Colors.white,
-                    size: 22,
+                    size: 20,
                   ),
           ),
         ),
@@ -1382,8 +1382,8 @@ class _LiveCreatorProfileSheetState
         TapBounce(
           onTap: widget.onSendRose,
           child: Container(
-            width: 48,
-            height: 48,
+            width: 42,
+            height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -1394,7 +1394,7 @@ class _LiveCreatorProfileSheetState
             ),
             child: const Icon(
               LucideIcons.gift,
-              size: 22,
+              size: 20,
               color: Colors.white,
             ),
           ),

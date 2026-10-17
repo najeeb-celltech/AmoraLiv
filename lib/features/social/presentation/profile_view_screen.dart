@@ -1255,7 +1255,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: vox.ink.withValues(alpha: 0.65),
+                            color: vox.ink,
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
                             height: 1.4,
@@ -1622,55 +1622,47 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 22,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (isDiamond) ...[
-                  const Text(
-                    '💎',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  const SizedBox(width: 3),
-                ],
-                Flexible(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Roboto',
-                    ),
-                  ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (isDiamond) ...[
+              const Text(
+                '💎',
+                style: TextStyle(fontSize: 12, height: 1.1),
+              ),
+              const SizedBox(width: 3),
+            ],
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 15.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Roboto',
                 ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 16,
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: ink.withValues(alpha: 0.55),
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                fontFamily: 'Roboto',
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: ink.withValues(alpha: 0.55),
+            fontSize: 12,
+            height: 1.15,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'Roboto',
           ),
         ),
       ],
