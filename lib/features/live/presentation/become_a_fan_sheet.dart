@@ -114,11 +114,9 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
         ],
       ),
       padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset + 12),
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
             // Drag handle
             Center(
               child: Container(
@@ -248,7 +246,6 @@ class _BecomeAFanSheetState extends ConsumerState<BecomeAFanSheet> {
             ),
           ],
         ),
-      ),
     );
   }
 

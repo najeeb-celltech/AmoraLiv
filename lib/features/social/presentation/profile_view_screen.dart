@@ -279,12 +279,22 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
 
               // Centered user handle
               Center(
@@ -402,7 +412,6 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -461,7 +470,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -582,10 +591,6 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(25),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      width: 1,
-                    ),
                   ),
                   child: const Text(
                     'Cancel',
@@ -622,7 +627,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -734,10 +739,6 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(25),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      width: 1,
-                    ),
                   ),
                   child: const Text(
                     'Cancel',
@@ -766,7 +767,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2135,50 +2136,35 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      enableDrag: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) > 100) {
-              Navigator.of(sheetContext).pop();
-            }
-          },
-          onVerticalDragUpdate: (details) {
-            if ((details.primaryDelta ?? 0) > 8) {
-              Navigator.of(sheetContext).pop();
-            }
-          },
-          child: Container(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.48,
-            decoration: const BoxDecoration(
-              color: Color(0xFF141218),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border(
-                top: BorderSide(color: Colors.white12, width: 1),
-              ),
+        return Container(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.48,
+          decoration: const BoxDecoration(
+            color: Color(0xFF141218),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(
+              top: BorderSide(color: Colors.white12, width: 1),
             ),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-            child: Column(
-              children: [
-                // Drag handle
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(sheetContext).pop(),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
+              ),
                 const SizedBox(height: 10),
                 // Header
                 Row(
@@ -2310,11 +2296,10 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                 ),
               ],
             ),
-          ),
-        );
-      },
-    );
-  }
+          );
+        },
+      );
+    }
 
   void _openBecomeAFan(String nameToDisplay, String avatarUrl) {
     final fanRoom = LiveRoom(

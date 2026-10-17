@@ -350,6 +350,7 @@ class _ProfilePostViewerScreenState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      enableDrag: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         final authorDisplayName = widget.authorName.isNotEmpty
@@ -358,49 +359,33 @@ class _ProfilePostViewerScreenState
                 ? _currentPost.authorName
                 : 'Creator');
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) > 100) {
-              Navigator.of(sheetContext).pop();
-            }
-          },
-          onVerticalDragUpdate: (details) {
-            if ((details.primaryDelta ?? 0) > 8) {
-              Navigator.of(sheetContext).pop();
-            }
-          },
-          child: Container(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.48,
-            decoration: const BoxDecoration(
-              color: Color(0xFF141218),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border(
-                top: BorderSide(color: Colors.white12, width: 1),
-              ),
+        return Container(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.48,
+          decoration: const BoxDecoration(
+            color: Color(0xFF141218),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(
+              top: BorderSide(color: Colors.white12, width: 1),
             ),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-            child: Column(
-              children: [
-                // Drag handle
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(sheetContext).pop(),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                const SizedBox(height: 10),
+              ),
+              const SizedBox(height: 10),
                 // Header
                 Row(
                   children: [
@@ -542,10 +527,9 @@ class _ProfilePostViewerScreenState
             ),
           ],
         ),
-      ),
-    );
-  },
-);
+      );
+    },
+  );
   }
 
   void _triggerGiftBurst(PostGiftItem gift) {
