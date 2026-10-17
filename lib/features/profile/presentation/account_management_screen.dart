@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import 'connect_phone_screen.dart';
 import 'linked_devices_screen.dart';
-import 'partner_programs_screen.dart';
+import 'join_agency_sheet.dart';
 import 'my_accounts_sheet.dart';
 import 'my_profile_screen.dart';
 
@@ -201,11 +201,7 @@ class AccountManagementScreen extends ConsumerWidget {
             title: 'Join an Agency',
             ink: vox.ink,
             muted: vox.muted,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => PartnerProgramsScreen()),
-              );
-            },
+            onTap: () => showJoinAgencySheet(context),
           ),
           _buildListItem(
             title: 'Linked Devices',

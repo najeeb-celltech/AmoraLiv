@@ -734,51 +734,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  Future<void> _openMatchPreferencesSheet() async {
-    int currentPrice = 3000;
-    final digits = _matchRate.replaceAll(RegExp(r'[^\d]'), '');
-    if (digits.isNotEmpty) {
-      currentPrice = int.tryParse(digits) ?? 3000;
-    }
-    final bool isMatchOn = _matchPreference.contains('On');
-
-    final result = await showModalBottomSheet<
-        ({int coinPrice, bool matchProfileEnabled, Set<String> selectedTags})>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return _WhiteMatchPreferencesModal(
-          initialCoinPrice: currentPrice,
-          initialMatchProfileEnabled: isMatchOn,
-          initialTags: _selectedTags,
-        );
-      },
-    );
-
-    if (result != null) {
-      final pref = result.matchProfileEnabled ? 'Match On' : 'Match Off';
-      final formattedRate = result.coinPrice >= 1000
-          ? '${(result.coinPrice / 1000).toStringAsFixed(result.coinPrice % 1000 == 0 ? 0 : 1)},000/min'
-          : '${result.coinPrice}/min';
-      setState(() {
-        _matchPreference = pref;
-        _matchRate = formattedRate;
-        _selectedTags
-          ..clear()
-          ..addAll(result.selectedTags);
-      });
-      if (sl.isRegistered<ProfileRepository>()) {
-        try {
-          await sl<ProfileRepository>().updateMyProfile(
-            matchPreference: pref,
-            matchRate: formattedRate,
-            interests: result.selectedTags.toList(),
-          );
-        } catch (_) {}
-      }
-    }
-  }
 
   // ─── Shared UI Helpers ──────────────────────────────────────────────────────
 
@@ -1261,15 +1216,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Field 6: Match Preferences (Clickable Row)
-                  _buildListRow(
-                    title: 'Match Preferences',
-                    subtitle: _matchPreference,
-                    trailingText: _matchRate,
-                    isDark: isDark,
-                    onTap: _openMatchPreferencesSheet,
-                  ),
-                  const SizedBox(height: 12),
 
                   // Field 7: My Languages (Clickable Row)
                   _buildListRow(

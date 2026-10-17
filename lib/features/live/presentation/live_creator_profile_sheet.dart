@@ -12,6 +12,7 @@ import '../../profile/data/managed_admins_provider.dart';
 import '../../profile/presentation/profile_post_viewer_screen.dart';
 import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
+import '../../support/presentation/user_report_modal.dart';
 import '../data/live_repository.dart';
 
 enum CreatorMediaType { photo, video }
@@ -1815,7 +1816,7 @@ class _LiveCreatorProfileSheetState
                 textColor: dangerColor,
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _showReportSheet(context, displayName);
+                  _showReportSheet(context, displayName, handle);
                 },
               ),
 
@@ -2215,88 +2216,29 @@ class _LiveCreatorProfileSheetState
 
   // ─── Report Bottom Sheet ──────────────────────────────────────────────────
 
-  void _showReportSheet(BuildContext context, String targetName) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF161524),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top drag handle
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
+  void _showReportSheet(
+    BuildContext context,
+    String targetName, [
+    String? handle,
+  ]) {
+    final hostKey = widget.room.hostId.isNotEmpty
+        ? widget.room.hostId
+        : (widget.room.id.isNotEmpty ? widget.room.id : 'host');
+    final userHandle = handle ?? '@creator';
 
-              // Title: What would you like to report?
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'What would you like to report?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Roboto',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              _buildReportOption(ctx, 'Avatar'),
-              _buildReportOption(ctx, 'Username'),
-              _buildReportOption(ctx, 'Profile description'),
-              _buildReportOption(ctx, 'Live stream content'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReportOption(BuildContext ctx, String option) {
-    return TapBounce(
-      onTap: () {
-        Navigator.of(ctx).pop();
+    UserReportModal.show(
+      context,
+      targetUserId: hostKey,
+      displayName: targetName,
+      handle: userHandle,
+      avatarUrl: _resolveCreatorAvatar(),
+      onBlocked: () {
+        if (widget.onClose != null) {
+          widget.onClose!();
+        } else if (mounted) {
+          Navigator.of(context).maybePop();
+        }
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                option,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Roboto',
-                ),
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white.withValues(alpha: 0.60),
-              size: 22,
-            ),
-          ],
-        ),
-      ),
     );
   }
 

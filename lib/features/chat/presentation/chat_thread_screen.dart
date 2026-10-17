@@ -26,6 +26,7 @@ import '../../live/presentation/live_providers.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../social/presentation/profile_view_screen.dart';
+import '../../support/presentation/user_report_modal.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../data/chat_repository.dart';
 import 'active_chat_registry.dart';
@@ -627,7 +628,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
               textColor: dangerColor,
               onTap: () {
                 Navigator.of(ctx).pop();
-                _showReportSheet(context, widget.otherDisplayName);
+                _showReportSheet(context, widget.otherDisplayName, handle);
               },
             ),
 
@@ -860,87 +861,29 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
 
   // ─── Report Bottom Sheet (Consistent with ProfileViewScreen) ───
 
-  void _showReportSheet(BuildContext context, String targetName) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      enableDrag: true,
-      backgroundColor: const Color(0xFF161524),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildTopDragPill(),
-              const SizedBox(height: 16),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'What would you like to report?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Roboto',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              _buildReportOption(ctx, 'Avatar'),
-              _buildReportOption(ctx, 'Username'),
-              _buildReportOption(ctx, 'Profile description'),
-              _buildReportOption(ctx, 'Inappropriate messages'),
-              _buildReportOption(ctx, 'Harassment or bullying'),
-              _buildReportOption(ctx, 'Inappropriate content'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  void _showReportSheet(
+    BuildContext context,
+    String targetName, [
+    String? handle,
+  ]) {
+    final hostKey = widget.otherAuthId;
+    final rawAvatar = ChatRepository.assetAvatarFor(widget.otherAuthId);
+    final userHandle = handle ??
+        (widget.otherDisplayName.startsWith('@')
+            ? widget.otherDisplayName
+            : '@${widget.otherDisplayName.toLowerCase().replaceAll(' ', '')}');
 
-  Widget _buildReportOption(BuildContext ctx, String option) {
-    return TapBounce(
-      onTap: () {
-        Navigator.of(ctx).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Report submitted for $option. Thank you for keeping AmoraLiv safe.',
-            ),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xFF161524),
-          ),
-        );
+    UserReportModal.show(
+      context,
+      targetUserId: hostKey,
+      displayName: targetName,
+      handle: userHandle,
+      avatarUrl: (rawAvatar != null && rawAvatar.isNotEmpty) ? rawAvatar : null,
+      onBlocked: () {
+        if (mounted) {
+          Navigator.of(context).maybePop();
+        }
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                option,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Roboto',
-                ),
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white.withValues(alpha: 0.60),
-              size: 22,
-            ),
-          ],
-        ),
-      ),
     );
   }
 

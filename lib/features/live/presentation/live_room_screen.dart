@@ -2478,7 +2478,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           child: Align(
             alignment: Alignment.bottomLeft,
             child: FractionallySizedBox(
-              heightFactor: 0.32,
+              heightFactor: 0.46,
               alignment: Alignment.bottomLeft,
               widthFactor: 0.72,
               child: AnimatedOpacity(
@@ -2495,7 +2495,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     itemBuilder: (_, i) {
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 5),
+                        padding: const EdgeInsets.only(bottom: 8),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _openCommenterProfile(c),

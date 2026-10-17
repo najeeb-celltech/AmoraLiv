@@ -1092,7 +1092,7 @@ class _JoinAgencySheetState extends State<_JoinAgencySheet> {
             TextField(
               controller: _codeController,
               decoration: InputDecoration(
-                hintText: 'Enter code',
+                hintText: 'Enter your referral code',
                 hintStyle: TextStyle(
                   color: context.amoraliv.muted,
                   fontFamily: 'Roboto',

@@ -111,7 +111,7 @@ class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
               style: TextStyle(
                 color: Color(0xFF6B7280),
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.normal,
                 fontFamily: 'Roboto',
               ),
             ),

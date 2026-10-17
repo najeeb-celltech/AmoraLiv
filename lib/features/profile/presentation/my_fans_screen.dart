@@ -76,7 +76,7 @@ class _MyFansScreenState extends State<MyFansScreen> {
                       'My Plans',
                       style: TextStyle(
                         color: context.isDark ? Colors.white : Color(0xFF333333),
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: FontWeight.w500,
                         fontFamily: 'Roboto',
                       ),
@@ -247,7 +247,7 @@ class _MyFansScreenState extends State<MyFansScreen> {
             plan.title,
             style: TextStyle(
               color: Colors.white,
-              fontSize: 24,
+              fontSize: 18,
               fontWeight: FontWeight.w500,
               fontFamily: 'Roboto',
             ),
