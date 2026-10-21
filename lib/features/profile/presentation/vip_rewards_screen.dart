@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
+import 'vip_3d_badge.dart';
 
 class VipRewardsScreen extends StatefulWidget {
   const VipRewardsScreen({super.key});
@@ -323,39 +324,16 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   }
 
   Widget _buildTierItem(String name, Color color, bool isActive) {
-    final double size = isActive ? 80.0 : 64.0;
+    final double size = isActive ? 80.0 : 68.0;
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [color.withValues(alpha: 0.7), color],
-            ),
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.4),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
-                    )
-                  ]
-                : [],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.radio_button_unchecked, color: Colors.white, size: isActive ? 24 : 18),
-              SizedBox(height: 2),
-              Icon(Icons.star_rounded, color: Colors.white.withValues(alpha: 0.6), size: isActive ? 20 : 16),
-            ],
-          ),
+        Vip3DBadge(
+          tierName: name,
+          isActive: isActive,
+          size: size,
         ),
-        SizedBox(height: 12),
+        SizedBox(height: 10),
         Text(
           name,
           style: TextStyle(
