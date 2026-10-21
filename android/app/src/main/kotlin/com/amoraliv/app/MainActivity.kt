@@ -54,7 +54,7 @@ class MainActivity : FlutterFragmentActivity() {
                                     packageName
                                 )
                             }
-                            mode == AppOpsManager.MODE_ALLOWED
+                            mode == AppOpsManager.MODE_ALLOWED || mode == AppOpsManager.MODE_DEFAULT
                         } else {
                             true
                         }

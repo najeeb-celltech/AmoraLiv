@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/app_theme.dart';
 import 'dark_mode_screen.dart';
 import '../../../core/theme/theme_mode_provider.dart';
+import '../../live/presentation/pip_permission_service.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   final String? profileDocId;
@@ -13,13 +15,74 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with WidgetsBindingObserver {
+  static const String _pipPrefKey = 'pip_mode_enabled';
+
   bool _pipMode = false;
   bool _oneClickGifting = false;
   bool _incognitoPremium = false;
   bool _effectRecommendations = false;
   bool _isClearingSpace = false;
   bool _isSpaceCleared = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initPipState();
+  }
+
+  Future<void> _initPipState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool(_pipPrefKey);
+      if (saved != null && mounted) {
+        setState(() {
+          _pipMode = saved;
+        });
+      }
+      await _checkPipPermission();
+    } catch (_) {
+      _checkPipPermission();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkPipPermissionWithRetry();
+    }
+  }
+
+  Future<void> _checkPipPermissionWithRetry() async {
+    await _checkPipPermission();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) _checkPipPermission();
+    });
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (mounted) _checkPipPermission();
+    });
+  }
+
+  Future<void> _checkPipPermission() async {
+    try {
+      final granted = await PipPermissionService.isPipPermissionGranted();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_pipPrefKey, granted);
+      if (mounted) {
+        setState(() {
+          _pipMode = granted;
+        });
+      }
+    } catch (_) {}
+  }
 
   Future<void> _freeUpSpace() async {
     if (_isClearingSpace || _isSpaceCleared) return;
@@ -88,7 +151,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildToggleItem(
             title: 'Picture-in-Picture mode',
             value: _pipMode,
-            onChanged: (val) => setState(() => _pipMode = val),
+            onChanged: (val) async {
+              setState(() => _pipMode = val);
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool(_pipPrefKey, val);
+              } catch (_) {}
+              await PipPermissionService.openPipSettings();
+            },
           ),
           _buildToggleItem(
             title: 'One-Click Gifting',
@@ -161,33 +231,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         crossAxisAlignment: subtitle != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                    fontFamily: 'Roboto',
-                    height: 1.15,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  SizedBox(height: 1),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(!value),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    subtitle,
+                    title,
                     style: TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 14,
+                      color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400,
                       fontFamily: 'Roboto',
-                      height: 1.2,
+                      height: 1.15,
                     ),
                   ),
-                ]
-              ],
+                  if (subtitle != null) ...[
+                    SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: Color(0xFF9CA3AF),
+                        fontSize: 14,
+                        fontFamily: 'Roboto',
+                        height: 1.2,
+                      ),
+                    ),
+                  ]
+                ],
+              ),
             ),
           ),
           SizedBox(width: 16),
