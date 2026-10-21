@@ -27,7 +27,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _currentIndex, viewportFraction: 0.38);
+    _pageController = PageController(initialPage: _currentIndex, viewportFraction: 0.42);
   }
 
   @override
@@ -80,7 +80,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 
                 // Tiers Section (Swipeable)
                 SizedBox(
-                  height: 154,
+                  height: 172,
                   child: PageView.builder(
                     controller: _pageController,
                     itemCount: _tiers.length,
@@ -335,7 +335,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   }
 
   Widget _buildTierItem(String name, Color color, bool isActive) {
-    final double badgeSize = isActive ? 104.0 : 86.0;
+    final double badgeSize = isActive ? 122.0 : 96.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
