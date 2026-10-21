@@ -24,6 +24,37 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
     {'name': 'Amora Black', 'color': Color(0xFFA855F7)},
   ];
 
+  final List<Map<String, String>> _benefits = const [
+    {
+      'title': 'Avatar Gift',
+      'subtitle': 'Send a Gift of your VIP Status icon',
+    },
+    {
+      'title': 'Invisible Mode',
+      'subtitle': 'Watch live streams anonymously',
+    },
+    {
+      'title': 'Custom Gift',
+      'subtitle': 'Create your own Gift each month',
+    },
+    {
+      'title': 'Status Gifts',
+      'subtitle': 'Get a free Gift every week',
+    },
+    {
+      'title': 'Coin Coupons',
+      'subtitle': 'Extra Coins on selected offers monthly',
+    },
+    {
+      'title': 'VIP Manager',
+      'subtitle': 'Access personal support anytime',
+    },
+    {
+      'title': 'VIP a Friend',
+      'subtitle': "Upgrade your friend's Status each month",
+    },
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -123,7 +154,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Progress to Next Level',
+                            _currentIndex == 6 ? 'All Benefits Unlocked' : 'Progress to Next Level',
                             style: TextStyle(
                               color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
                               fontSize: 16,
@@ -132,7 +163,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                             ),
                           ),
                           Text(
-                            '0%',
+                            _currentIndex == 6
+                                ? '100%'
+                                : '${((_currentIndex + 1) / _tiers.length * 100).round()}%',
                             style: TextStyle(
                               color: Color(0xFFFDB933),
                               fontSize: 16,
@@ -151,12 +184,13 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: List.generate(_tiers.length, (index) {
-                                final bool isSelected = index == _currentIndex;
-                                return Container(
-                                  width: 8,
-                                  height: 8,
+                                final bool isReached = index <= _currentIndex;
+                                return AnimatedContainer(
+                                  duration: Duration(milliseconds: 200),
+                                  width: isReached ? 9 : 8,
+                                  height: isReached ? 9 : 8,
                                   decoration: BoxDecoration(
-                                    color: isSelected ? Color(0xFFFDB933) : Color(0xFFD1D5DB),
+                                    color: isReached ? Color(0xFFFDB933) : Color(0xFFD1D5DB),
                                     shape: BoxShape.circle,
                                   ),
                                 );
@@ -164,10 +198,11 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                             ),
                           ),
                           SizedBox(width: 16),
-                          Container(
+                          AnimatedContainer(
+                            duration: Duration(milliseconds: 250),
                             padding: EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: Color(0xFF888B94),
+                              color: _currentIndex == 6 ? Color(0xFFFDB933) : Color(0xFF888B94),
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
@@ -177,7 +212,11 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                                 )
                               ],
                             ),
-                            child: Icon(Icons.lock_rounded, color: Colors.white, size: 16),
+                            child: Icon(
+                              _currentIndex == 6 ? Icons.lock_open_rounded : Icons.lock_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
                           ),
                         ],
                       ),
@@ -222,13 +261,12 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                       SizedBox(height: 32),
                       
                       // Benefits List
-                      _buildBenefitItem('Avatar Gift', 'Send a Gift of your VIP Status icon', isUnlocked: true),
-                      _buildBenefitItem('Invisible Mode', 'Watch live streams anonymously', isUnlocked: false),
-                      _buildBenefitItem('Custom Gift', 'Create your own Gift each month', isUnlocked: false),
-                      _buildBenefitItem('Status Gifts', 'Get a free Gift every week', isUnlocked: false),
-                      _buildBenefitItem('Coin Coupons', 'Extra Coins on selected offers monthly', isUnlocked: false),
-                      _buildBenefitItem('VIP Manager', 'Access personal support anytime', isUnlocked: false),
-                      _buildBenefitItem('VIP a Friend', 'Upgrade your friend\'s Status each month', isUnlocked: false),
+                      for (int i = 0; i < _benefits.length; i++)
+                        _buildBenefitItem(
+                          _benefits[i]['title']!,
+                          _benefits[i]['subtitle']!,
+                          isUnlocked: i <= _currentIndex,
+                        ),
                     ],
                   ),
                 ),
@@ -297,9 +335,11 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                    color: isUnlocked
+                        ? (context.isDark ? Colors.white : Color(0xFF1E1E1E))
+                        : (context.isDark ? Colors.white54 : Color(0xFF9CA3AF)),
                     fontSize: 16,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: isUnlocked ? FontWeight.w500 : FontWeight.w400,
                     fontFamily: 'Roboto',
                     height: 1.15,
                   ),
@@ -308,7 +348,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Color(0xFF9CA3AF),
+                    color: isUnlocked
+                        ? (context.isDark ? Color(0xFF9CA3AF) : Color(0xFF6B7280))
+                        : (context.isDark ? Color(0xFF6B7280) : Color(0xFFB0B7C3)),
                     fontSize: 13,
                     fontFamily: 'Roboto',
                     height: 1.2,
@@ -318,10 +360,16 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
             ),
           ),
           SizedBox(width: 16),
-          Icon(
-            isUnlocked ? Icons.star_rounded : Icons.lock_rounded,
-            color: Color(0xFF9CA3AF),
-            size: 20,
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, animation) =>
+                ScaleTransition(scale: animation, child: child),
+            child: Icon(
+              isUnlocked ? Icons.star_rounded : Icons.lock_rounded,
+              key: ValueKey<bool>(isUnlocked),
+              color: isUnlocked ? const Color(0xFFFDB933) : const Color(0xFF9CA3AF),
+              size: 20,
+            ),
           ),
         ],
       ),
