@@ -28,6 +28,7 @@ import '../../social/presentation/profile_view_screen.dart';
 import '../../wallet/presentation/wallet_providers.dart';
 import '../data/live_repository.dart';
 import 'coin_race_board.dart';
+import 'live_battle_bar.dart';
 import 'gift_picker_sheet.dart';
 import 'host_invite_panel.dart';
 import 'live_mini_player_service.dart';
@@ -153,6 +154,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   bool _following = false;
   bool _isCommenting = false;
   CoinRace? _race;
+  int _battleLeftScore = 200;
+  int _battleRightScore = 200;
   String? _giftRacerId;
   String _authId = '';
   String? _myAvatar;
@@ -650,6 +653,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     final next = _withKeptAvatars(race);
     setState(() {
       _race = next;
+      if (next.racers.isNotEmpty) {
+        _battleLeftScore = next.racers[0].coins;
+        if (next.racers.length > 1) {
+          _battleRightScore = next.racers[1].coins;
+        }
+      }
       if (next.isActive) {
         final stillValid =
             _giftRacerId != null &&
@@ -1435,6 +1444,89 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
+  void _openBattleProfile({
+    required String userId,
+    required String name,
+    String? avatar,
+  }) {
+    if (userId.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileViewScreen(
+          authId: userId,
+          displayName: name,
+          avatarUrl: (avatar != null && avatar.isNotEmpty) ? avatar : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBattleBar() {
+    final rawCreatorAvatar = _resolveCreatorAvatar().trim();
+    String hostPhoto;
+    if (rawCreatorAvatar.startsWith('http://') || rawCreatorAvatar.startsWith('https://')) {
+      hostPhoto = rawCreatorAvatar;
+    } else if (rawCreatorAvatar.startsWith('assets/')) {
+      hostPhoto = rawCreatorAvatar;
+    } else if (rawCreatorAvatar.startsWith('/') ||
+        rawCreatorAvatar.contains(r':\') ||
+        File(rawCreatorAvatar).existsSync()) {
+      hostPhoto = rawCreatorAvatar;
+    } else if (rawCreatorAvatar.isNotEmpty) {
+      final url = ref.read(socialRepositoryProvider).avatarUrl(rawCreatorAvatar);
+      hostPhoto = url.isNotEmpty
+          ? url
+          : _realProfileImageFor(
+              _room.hostName.isNotEmpty ? _room.hostName : 'creator',
+            );
+    } else {
+      hostPhoto = _realProfileImageFor(
+        _room.hostName.isNotEmpty ? _room.hostName : 'creator',
+      );
+    }
+
+    String rightId = 'creator_opponent_alex';
+    String rightName = 'Alex Vance';
+    String rightAvatar = 'assets/images/live/battle_opponent_sample.jpg';
+    int leftCoins = _battleLeftScore;
+    int rightCoins = _battleRightScore;
+
+    final race = _race;
+    if (race != null && race.racers.isNotEmpty) {
+      leftCoins = race.racers[0].coins;
+      if (race.racers.length > 1) {
+        rightId = race.racers[1].userId;
+        rightName = race.racers[1].displayName;
+        if (race.racers[1].avatarFileId.isNotEmpty) {
+          rightAvatar = ref
+              .read(liveRepositoryProvider)
+              .avatarUrl(race.racers[1].avatarFileId);
+        }
+        rightCoins = race.racers[1].coins;
+      }
+    } else if (_room.coHostIds.isNotEmpty) {
+      rightId = _room.coHostIds.first;
+      rightName = 'Co-Host';
+    }
+
+    return LiveBattleBar(
+      leftUserId: _room.hostId.isNotEmpty ? _room.hostId : 'host_creator',
+      leftDisplayName: _room.hostName.isNotEmpty ? _room.hostName : 'Host',
+      leftAvatarUrl: hostPhoto.isNotEmpty ? hostPhoto : null,
+      leftScore: leftCoins,
+      rightUserId: rightId,
+      rightDisplayName: rightName,
+      rightAvatarUrl: rightAvatar,
+      rightScore: rightCoins,
+      contributorUserId: 'supporter_lucas_42',
+      contributorDisplayName: 'Lucas',
+      contributorAvatarUrl: 'assets/images/live/live_host_05.jpg',
+      onOpenProfile: ({required userId, required name, avatar}) {
+        _openBattleProfile(userId: userId, name: name, avatar: avatar);
+      },
+    );
+  }
+
   void _openBecomeAFan() {
     _demoVideo?.pause();
     setState(() {
@@ -1611,9 +1703,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _sendGift(LiveGift gift) async {
+    final cost = (gift.coinCost > 0 ? gift.coinCost : 10);
     setState(() {
       _giftPickerOpen = false;
-      _diamondCount += (gift.coinCost > 0 ? gift.coinCost : 10);
+      _diamondCount += cost;
+      _battleLeftScore += cost;
     });
     ref.read(roomDiamondsMapProvider.notifier).update((m) => {...m, _room.id: _diamondCount});
     _showBurst(gift.emoji, gift.name, 'You');
@@ -2305,47 +2399,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           child: IgnorePointer(
             ignoring: _cleanMode,
             child: Padding(
-              padding: const EdgeInsets.only(left: 12, top: 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TapBounce(
-                  onTap: () {
-                    final rose = _gifts.firstWhere(
-                      (g) => g.id == 'g_rose',
-                      orElse: () => LiveGift(
-                        id: 'g_rose',
-                        name: 'Rose',
-                        emoji: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
-                        coinCost: 99,
-                        color: '#FF2D55',
-                      ),
-                    );
-                    _sendGift(rose);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.network(
-                          'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
-                          width: 38,
-                          height: 38,
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Send Rose',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              padding: const EdgeInsets.only(top: 18),
+              child: _buildTopBattleBar(),
             ),
           ),
         ),
