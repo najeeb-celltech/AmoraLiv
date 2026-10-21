@@ -62,12 +62,6 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
         ),
         titleSpacing: 0,
         centerTitle: false,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.help_outline_rounded, color: Colors.white),
-            onPressed: () {},
-          ),
-        ],
       ),
       body: Stack(
         children: [
