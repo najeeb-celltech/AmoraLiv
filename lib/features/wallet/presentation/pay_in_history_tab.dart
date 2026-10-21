@@ -79,16 +79,10 @@ class _PayInHistoryTabState extends ConsumerState<PayInHistoryTab> {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFA22CC).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.inbox_rounded,
-                        color: Color(0xFFFA22CC), size: 20),
+                  const Icon(
+                    Icons.inbox_rounded,
+                    color: Color(0xFFFA22CC),
+                    size: 26,
                   ),
                   const SizedBox(width: 12),
                   Expanded(

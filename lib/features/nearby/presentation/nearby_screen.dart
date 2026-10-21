@@ -119,7 +119,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
       return ListView(children: [
         AmoraLivEmptyState(
           icon: LucideIcons.mapPinOff,
-          color: AppColors.brandPink,
+          color: AppColors.brandPrimary,
           title: 'Location services are off',
           subtitle: 'Enable location on your device to see people around you.',
           actionLabel: 'Open location settings',
@@ -134,7 +134,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
       return ListView(children: [
         AmoraLivEmptyState(
           icon: LucideIcons.mapPin,
-          color: AppColors.brandIndigo,
+          color: AppColors.brandPrimary,
           title: 'Location access needed',
           subtitle: 'AmoraLiv uses your location to find people near you. This never leaves your device except to show you matches.',
           actionLabel: 'Grant access',
@@ -152,7 +152,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
       return ListView(children: [
         AmoraLivEmptyState(
           icon: LucideIcons.circleAlert,
-          color: AppColors.brandPink,
+          color: AppColors.brandPrimary,
           title: 'Something went wrong',
           subtitle: _error,
           actionLabel: 'Try again',
@@ -164,6 +164,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
       return ListView(children: [
         AmoraLivEmptyState(
           icon: LucideIcons.sparkles,
+          color: AppColors.brandPrimary,
           title: 'No one nearby yet',
           subtitle: 'Check back in a moment — new people join AmoraLiv every day.',
         ),

@@ -513,7 +513,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen>
         _historyEmpty(
           icon: LucideIcons.circleAlert,
           title: _loadError!,
-          color: AppColors.brandPink,
+          color: AppColors.brandPrimary,
         ),
       ];
     }
@@ -522,7 +522,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen>
         _historyEmpty(
           icon: LucideIcons.inbox,
           title: 'No payouts yet',
-          color: AppColors.brandIndigo,
+          color: AppColors.brandPrimary,
         ),
       ];
     }
@@ -580,16 +580,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen>
       ),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, color: color, size: 18),
-          ),
+          Icon(icon, color: color, size: 22),
           SizedBox(width: 12),
           Expanded(
             child: Text(

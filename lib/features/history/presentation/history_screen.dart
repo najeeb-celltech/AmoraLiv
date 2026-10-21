@@ -744,7 +744,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       return ListView(children: [
         AmoraLivEmptyState(
           icon: LucideIcons.phoneOff,
-          color: AppColors.brandCyan,
+          color: AppColors.brandPrimary,
           title: 'No calls yet',
           subtitle: 'When you start or receive a call it will show up here.',
         ),

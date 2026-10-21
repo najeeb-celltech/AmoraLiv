@@ -362,7 +362,7 @@ class AmoraLivEmptyState extends StatelessWidget {
     this.subtitle,
     this.actionLabel,
     this.onAction,
-    this.color = AppColors.brandIndigo,
+    this.color = AppColors.brandPrimary,
   });
 
   @override
@@ -370,47 +370,49 @@ class AmoraLivEmptyState extends StatelessWidget {
     final ink = context.amoraliv.ink;
     final subtle = context.amoraliv.subtle;
     return Padding(
-      padding: EdgeInsets.all(32),
+      padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  color.withValues(alpha: 0.16),
-                  color.withValues(alpha: 0.04)
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Icon(icon, size: 44, color: color),
+          Icon(
+            icon,
+            size: 64,
+            color: color,
           ),
-          SizedBox(height: 24),
-          Text(title,
+          const SizedBox(height: 20),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              subtitle!,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: ink,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  fontFamily: 'Roboto')),
-          if (subtitle != null) ...[
-            SizedBox(height: 8),
-            Text(subtitle!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: subtle, fontSize: 14.5, height: 1.4)),
+                color: subtle,
+                fontSize: 14.5,
+                height: 1.4,
+                fontFamily: 'Roboto',
+              ),
+            ),
           ],
           if (actionLabel != null && onAction != null) ...[
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             SizedBox(
               width: 220,
               child: AmoraLivPillButton(
-                  label: actionLabel!, onPressed: onAction, color: color),
+                label: actionLabel!,
+                onPressed: onAction,
+                color: AppColors.brandPrimary,
+              ),
             ),
           ],
         ],

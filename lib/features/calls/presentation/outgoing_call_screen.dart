@@ -367,15 +367,7 @@ class _ErrorCallShell extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Spacer(),
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Icon(LucideIcons.phoneOff, color: Colors.white, size: 40),
-              ),
+              Icon(LucideIcons.phoneOff, color: AppColors.brandPrimary, size: 64),
               SizedBox(height: 20),
               Text(
                 'Call unavailable',

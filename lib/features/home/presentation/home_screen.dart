@@ -361,7 +361,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           _inlineNotice(
             icon: LucideIcons.sparkles,
-            color: AppColors.brandCyan,
+            color: AppColors.brandPrimary,
             title: 'No one nearby yet',
             subtitle: 'Within ~10 km of you. Check Browse all below.',
           ),
@@ -449,7 +449,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (_suggested.isEmpty) {
       return _inlineNotice(
         icon: LucideIcons.sparkles,
-        color: AppColors.brandIndigo,
+        color: AppColors.brandPrimary,
         title: 'No suggestions yet',
         subtitle: 'Pull to refresh for a new random mix.',
       );
@@ -465,7 +465,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (_browse.isEmpty) {
       return _inlineNotice(
         icon: LucideIcons.users,
-        color: AppColors.brandIndigo,
+        color: AppColors.brandPrimary,
         title: _searchCtrl.text.trim().isEmpty
             ? 'No profiles yet'
             : 'No matches',
@@ -608,17 +608,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: AmoraLivCard(
         child: Row(
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, color: color, size: 22),
-            ),
-            SizedBox(width: 12),
+            Icon(icon, color: color, size: 26),
+            SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -643,7 +634,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onPressed: onAction,
                 child: Text(actionLabel,
                     style:
-                        TextStyle(color: color, fontWeight: FontWeight.w800)),
+                        TextStyle(color: AppColors.brandPrimary, fontWeight: FontWeight.w800)),
               ),
             ],
           ],
