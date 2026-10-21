@@ -15,19 +15,19 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   late PageController _pageController;
 
   final List<Map<String, dynamic>> _tiers = [
-    {'name': 'Rookie', 'color': Color(0xFF6B7280)},
-    {'name': 'Bronze', 'color': Color(0xFFC47B54)},
-    {'name': 'Silver', 'color': Color(0xFF888B94)},
-    {'name': 'Gold', 'color': Color(0xFFFDB933)},
-    {'name': 'Platinum', 'color': Color(0xFFE5E4E2)},
-    {'name': 'Diamond', 'color': Color(0xFFB9F2FF)},
-    {'name': 'Amora Black', 'color': Color(0xFF1E1E1E)},
+    {'name': 'Rookie', 'color': Color(0xFFC47B54)},
+    {'name': 'Bronze', 'color': Color(0xFFCD7F32)},
+    {'name': 'Silver', 'color': Color(0xFF94A3B8)},
+    {'name': 'Royal Gold', 'color': Color(0xFFF59E0B)},
+    {'name': 'Imperial Platinum', 'color': Color(0xFF38BDF8)},
+    {'name': 'Diamond', 'color': Color(0xFFE11D48)},
+    {'name': 'Amora Black', 'color': Color(0xFFA855F7)},
   ];
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _currentIndex, viewportFraction: 0.33);
+    _pageController = PageController(initialPage: _currentIndex, viewportFraction: 0.38);
   }
 
   @override
@@ -80,7 +80,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 
                 // Tiers Section (Swipeable)
                 SizedBox(
-                  height: 120,
+                  height: 154,
                   child: PageView.builder(
                     controller: _pageController,
                     itemCount: _tiers.length,
@@ -91,14 +91,25 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                     },
                     itemBuilder: (context, index) {
                       final tier = _tiers[index];
+                      final bool isSelected = index == _currentIndex;
                       return Center(
                         child: AnimatedScale(
                           duration: Duration(milliseconds: 200),
-                          scale: index == _currentIndex ? 1.0 : 0.8, // subtle scale effect
-                          child: _buildTierItem(
-                            tier['name'] as String,
-                            tier['color'] as Color,
-                            index == _currentIndex,
+                          scale: isSelected ? 1.0 : 0.8, // subtle scale effect
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _pageController.animateToPage(
+                                index,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                              );
+                            },
+                            child: _buildTierItem(
+                              tier['name'] as String,
+                              tier['color'] as Color,
+                              isSelected,
+                            ),
                           ),
                         ),
                       );
@@ -324,21 +335,27 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   }
 
   Widget _buildTierItem(String name, Color color, bool isActive) {
-    final double size = isActive ? 80.0 : 68.0;
+    final double badgeSize = isActive ? 104.0 : 86.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Vip3DBadge(
-          tierName: name,
-          isActive: isActive,
-          size: size,
+        SizedBox(
+          width: badgeSize,
+          height: badgeSize,
+          child: Vip3DBadge(
+            tierName: name,
+            isActive: isActive,
+            size: badgeSize,
+          ),
         ),
-        SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(
           name,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: isActive ? (context.isDark ? Colors.white : Color(0xFF1E1E1E)) : Color(0xFF9CA3AF),
-            fontSize: isActive ? 16 : 14,
+            fontSize: isActive ? 15 : 13,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
             fontFamily: 'Roboto',
           ),
