@@ -156,6 +156,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   CoinRace? _race;
   int _battleLeftScore = 200;
   int _battleRightScore = 200;
+  int _battleSecondsRemaining = 300;
   String? _giftRacerId;
   String _authId = '';
   String? _myAvatar;
@@ -476,11 +477,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     _raceTick = Timer.periodic(Duration(seconds: 1), (_) {
       if (!mounted || _leaving) return;
       final race = _race;
-      if (race == null || !race.isActive) return;
-      if (race.remaining() == Duration.zero) {
-        unawaited(_endRaceIfNeeded());
+      if (race != null && race.isActive) {
+        if (race.remaining() == Duration.zero) {
+          unawaited(_endRaceIfNeeded());
+        } else {
+          setState(() {});
+        }
       } else {
-        setState(() {});
+        if (_battleSecondsRemaining > 0) {
+          setState(() {
+            _battleSecondsRemaining--;
+          });
+        }
       }
     });
     await _startEngine(sl<ProfileRepository>().loadMyProfile());
@@ -1510,6 +1518,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     }
 
     return LiveBattleBar(
+      battleTime: _formattedBattleTime(),
       leftUserId: _room.hostId.isNotEmpty ? _room.hostId : 'host_creator',
       leftDisplayName: _room.hostName.isNotEmpty ? _room.hostName : 'Host',
       leftAvatarUrl: hostPhoto.isNotEmpty ? hostPhoto : null,
@@ -1525,6 +1534,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         _openBattleProfile(userId: userId, name: name, avatar: avatar);
       },
     );
+  }
+
+  String _formattedBattleTime() {
+    final race = _race;
+    final int sec;
+    if (race != null && race.isActive) {
+      sec = race.remaining().inSeconds;
+    } else {
+      sec = _battleSecondsRemaining;
+    }
+    final m = (sec ~/ 60).toString().padLeft(2, '0');
+    final s = (sec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
   void _openBecomeAFan() {

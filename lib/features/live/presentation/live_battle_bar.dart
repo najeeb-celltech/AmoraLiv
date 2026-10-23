@@ -26,6 +26,8 @@ class LiveBattleBar extends StatelessWidget {
   final String? contributorDisplayName;
   final String? contributorAvatarUrl;
 
+  final String? battleTime;
+
   final void Function({
     required String userId,
     required String name,
@@ -45,6 +47,7 @@ class LiveBattleBar extends StatelessWidget {
     this.contributorUserId,
     this.contributorDisplayName,
     this.contributorAvatarUrl,
+    this.battleTime,
     this.onOpenProfile,
   });
 
@@ -53,6 +56,10 @@ class LiveBattleBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final timeStr = (battleTime != null && battleTime!.isNotEmpty)
+        ? battleTime!
+        : '05:00';
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
@@ -79,15 +86,23 @@ class LiveBattleBar extends StatelessWidget {
             ],
           ),
 
-          // Horizontal Battle Progress Line
+          // Horizontal Battle Progress Line with Battle Time just above it
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(top: 17.5),
-              child: _BattleLine(
-                leftScore: leftScore,
-                rightScore: rightScore,
-                leftColor: pinkSide,
-                rightColor: blueSide,
+              padding: const EdgeInsets.only(top: 5),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _BattleTimePill(time: timeStr),
+                  const SizedBox(height: 5),
+                  _BattleLine(
+                    leftScore: leftScore,
+                    rightScore: rightScore,
+                    leftColor: pinkSide,
+                    rightColor: blueSide,
+                  ),
+                ],
               ),
             ),
           ),
@@ -223,6 +238,49 @@ class _BattleAvatar extends StatelessWidget {
           color: Colors.white70,
           size: 20,
         ),
+      ),
+    );
+  }
+}
+
+class _BattleTimePill extends StatelessWidget {
+  final String time;
+
+  const _BattleTimePill({required this.time});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.access_time_rounded,
+            size: 11.5,
+            color: Colors.white,
+            shadows: [
+              Shadow(color: Colors.black26, blurRadius: 2),
+            ],
+          ),
+          const SizedBox(width: 3.5),
+          Text(
+            time,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0,
+              shadows: [
+                Shadow(color: Colors.black26, blurRadius: 2),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
