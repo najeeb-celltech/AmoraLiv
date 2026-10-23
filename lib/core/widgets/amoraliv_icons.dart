@@ -108,3 +108,39 @@ class AmoraNotificationIcon extends StatelessWidget {
   }
 }
 
+/// App-wide Gold Coin Icon matching the app's consistent gold coin design.
+class AmoraCoinIcon extends StatelessWidget {
+  final double size;
+
+  const AmoraCoinIcon({
+    super.key,
+    this.size = 15.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final innerSize = (size * 0.4).clamp(3.5, size - 2.0);
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFFFFC700),
+      ),
+      child: Center(
+        child: Container(
+          width: innerSize,
+          height: innerSize,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0xFFE6A800),
+              width: (size * 0.08).clamp(0.6, 1.2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

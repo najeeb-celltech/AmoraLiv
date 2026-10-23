@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'amoraliv_shimmer.dart';
 
 export 'amoraliv_shimmer.dart';
+export 'amoraliv_icons.dart';
 
 bool amoraUsesIosChrome(BuildContext context) {
   final platform = Theme.of(context).platform;

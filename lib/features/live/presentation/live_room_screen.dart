@@ -154,7 +154,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   bool _following = false;
   bool _isCommenting = false;
   CoinRace? _race;
-  int _battleLeftScore = 200;
+  int _battleLeftScore = 100;
   int _battleRightScore = 200;
   int _battleSecondsRemaining = 300;
   String? _giftRacerId;
@@ -3006,12 +3006,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               if (coinCost > 0) ...[
-                const Icon(
-                  Icons.monetization_on,
-                  color: Colors.amber,
-                  size: 11,
-                ),
-                const SizedBox(width: 2),
+                const AmoraCoinIcon(size: 11),
+                const SizedBox(width: 3),
               ],
               Text(
                 price,

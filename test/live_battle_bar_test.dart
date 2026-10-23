@@ -30,4 +30,26 @@ void main() {
     expect(find.text('250'), findsOneWidget);
     expect(find.text('180'), findsOneWidget);
   });
+
+  testWidgets('LiveBattleBar renders 100 vs 200 coins', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: LiveBattleBar(
+            leftUserId: 'u1',
+            leftDisplayName: 'Host',
+            leftScore: 100,
+            rightUserId: 'u2',
+            rightDisplayName: 'Opponent',
+            rightScore: 200,
+            battleTime: '05:00',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('100'), findsOneWidget);
+    expect(find.text('200'), findsOneWidget);
+    expect(find.text('05:00'), findsOneWidget);
+  });
 }

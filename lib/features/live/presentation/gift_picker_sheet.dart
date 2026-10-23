@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/amoraliv_icons.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../data/live_repository.dart';
 
@@ -218,8 +219,8 @@ class GiftPickerPanel extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       if (g.coinCost > 0) ...[
-                                        const Icon(Icons.monetization_on, color: Colors.amber, size: 10),
-                                        const SizedBox(width: 2),
+                                        const AmoraCoinIcon(size: 10),
+                                        const SizedBox(width: 3),
                                       ],
                                       Text(
                                         g.coinCost == 0 ? 'Free' : '${g.coinCost}',
