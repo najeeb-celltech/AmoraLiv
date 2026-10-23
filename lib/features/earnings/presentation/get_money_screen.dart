@@ -1,7 +1,6 @@
 import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../live/presentation/go_live_preparation_screen.dart';
 import '../../../core/widgets/tap_bounce.dart';
@@ -652,6 +651,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                           const SizedBox(height: 10),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Text(
                                 'only ',
@@ -663,14 +663,16 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                                   fontFamily: 'Roboto',
                                 ),
                               ),
-                              const Icon(
-                                LucideIcons.diamond,
-                                size: 14,
-                                color: Color(0xFF00C3FF),
+                              const Text(
+                                '💎',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.1,
+                                ),
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                ' 3,000 left to get',
+                                '3,000 left to get',
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   color: isDark
