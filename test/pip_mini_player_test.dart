@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:amoraliv/features/live/data/live_repository.dart';
 import 'package:amoraliv/features/live/presentation/pip_permission_service.dart';
 import 'package:amoraliv/features/live/presentation/live_mini_player_service.dart';
+import 'package:amoraliv/features/profile/presentation/settings_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +29,8 @@ void main() {
           case 'updatePipState':
             return true;
           case 'enterPip':
+            return true;
+          case 'openPipSettings':
             return true;
           default:
             return null;
@@ -215,5 +219,45 @@ void main() {
     expect(LiveMiniPlayerService.instance.isShowing, isFalse);
     expect(LiveMiniPlayerService.instance.currentRoom, isNull);
     expect(find.byType(LiveFloatingMiniPlayer), findsNothing);
+  });
+
+  testWidgets('SettingsScreen PiP toggle directly opens phone permission without in-app modal on enable and disable', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(PipPermissionService.pipPrefKey, false);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify toggle exists
+    expect(find.text('Picture-in-Picture mode'), findsOneWidget);
+
+    // Tap the toggle to enable
+    await tester.tap(find.text('Picture-in-Picture mode'));
+    await tester.pumpAndSettle();
+
+    // Verify NO modal/AlertDialog was shown in the app
+    expect(find.byType(AlertDialog), findsNothing);
+
+    // Verify phone's permission settings were opened directly
+    final openCalls = channelCalls.where((c) => c.method == 'openPipSettings').toList();
+    expect(openCalls.isNotEmpty, isTrue);
+
+    // Now tap again to disable
+    channelCalls.clear();
+    await tester.tap(find.text('Picture-in-Picture mode'));
+    await tester.pumpAndSettle();
+
+    // Verify NO modal was shown
+    expect(find.byType(AlertDialog), findsNothing);
+
+    // Verify phone's permission settings were opened to disable from phone too
+    final disableCalls = channelCalls.where((c) => c.method == 'openPipSettings').toList();
+    expect(disableCalls.isNotEmpty, isTrue);
   });
 }

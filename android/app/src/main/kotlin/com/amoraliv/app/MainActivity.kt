@@ -84,7 +84,7 @@ class MainActivity : FlutterFragmentActivity() {
                         packageName
                     )
                 }
-                mode == AppOpsManager.MODE_ALLOWED || mode == AppOpsManager.MODE_DEFAULT
+                mode == AppOpsManager.MODE_ALLOWED
             } else {
                 true
             }
@@ -147,9 +147,16 @@ class MainActivity : FlutterFragmentActivity() {
             return false
         }
 
-        // 1. Direct system Picture-in-Picture intent WITHOUT data URI
-        // Passing data=Uri.parse("package:...") causes Android Intent Resolver to match AppInfo
-        // instead of PictureInPictureSettings. Passing package as extras keeps it on the PiP screen!
+        // 1. Direct app-specific Picture-in-Picture screen with package URI
+        try {
+            val appPipUriIntent = Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", Uri.parse("package:$packageName")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(appPipUriIntent)
+            return true
+        } catch (_: Exception) {}
+
+        // 2. Direct system Picture-in-Picture intent with package extras
         try {
             val pipIntent = Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS").apply {
                 putExtra(Intent.EXTRA_PACKAGE_NAME, packageName)

@@ -29,13 +29,15 @@ class PipPermissionService {
     });
   }
 
-  /// Checks whether Picture-in-Picture mode is enabled in the app settings.
+  /// Checks whether Picture-in-Picture mode is enabled in the app settings and granted on phone.
   static Future<bool> isPipModeEnabled() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(pipPrefKey) ?? true;
+      final userPref = prefs.getBool(pipPrefKey) ?? false;
+      if (!userPref) return false;
+      return await isPipPermissionGranted();
     } catch (_) {
-      return true;
+      return false;
     }
   }
 
@@ -96,7 +98,7 @@ class PipPermissionService {
 
   /// Opens the phone's Picture-in-Picture permission screen directly for AmoraLiv.
   static Future<void> openPipSettings() async {
-    if (Platform.isAndroid) {
+    if (_isAndroidOrTest) {
       try {
         final success = await _channel.invokeMethod<bool>('openPipSettings');
         if (success == true) return;
@@ -113,14 +115,10 @@ class PipPermissionService {
   }
 
   /// Prompts the user with a permission dialog for Picture-in-Picture.
-  /// If the user confirms, takes them directly to the phone's PiP settings.
-  static Future<void> showPipPermissionDialog(BuildContext context) async {
-    bool isGranted = false;
-    try {
-      isGranted = await isPipPermissionGranted();
-    } catch (_) {}
-
-    if (!context.mounted) return;
+  /// If the user confirms, opens the phone's Picture-in-Picture settings so the phone
+  /// asks permission to turn on the PiP feature.
+  static Future<bool> showPipPermissionDialog(BuildContext context) async {
+    if (!context.mounted) return false;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -164,48 +162,16 @@ class PipPermissionService {
             ),
           ],
         ),
-        content: Column(
+        content: const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              isGranted
-                  ? 'Picture-in-Picture is currently allowed on your phone. You can manage or disable this anytime in your phone settings.'
-                  : 'Allow AmoraLiv to use Picture-in-Picture mode on your phone? This lets live streams keep playing in a floating window while using other apps.',
+              'Allow AmoraLiv to use Picture-in-Picture mode on your phone? This lets live streams keep playing in a floating window while using other apps.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.82),
+                color: Color(0xFFD1D5DB),
                 fontSize: 13.5,
                 height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isGranted ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                    size: 15,
-                    color: isGranted ? const Color(0xFF34C759) : const Color(0xFFFF9500),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    isGranted ? 'Permission currently active' : 'Special App Access required',
-                    style: TextStyle(
-                      color: isGranted ? const Color(0xFF34C759) : const Color(0xFFFF9500),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
               ),
             ),
           ],
@@ -244,7 +210,7 @@ class PipPermissionService {
                   ),
                   onPressed: () => Navigator.of(ctx).pop(true),
                   child: const Text(
-                    'Open Settings',
+                    'Allow',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -261,6 +227,8 @@ class PipPermissionService {
 
     if (confirmed == true) {
       await openPipSettings();
+      return true;
     }
+    return false;
   }
 }

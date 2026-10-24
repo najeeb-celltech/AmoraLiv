@@ -36,11 +36,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _initPipState() async {
     try {
+      final granted = await PipPermissionService.isPipPermissionGranted();
       final prefs = await SharedPreferences.getInstance();
-      final userPref = prefs.getBool(_pipPrefKey) ?? true;
+      final userPref = prefs.getBool(_pipPrefKey) ?? false;
+      final effective = userPref && granted;
       if (mounted) {
         setState(() {
-          _pipMode = userPref;
+          _pipMode = effective;
         });
       }
     } catch (_) {}
@@ -71,13 +73,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _checkPipPermission() async {
     try {
+      final granted = await PipPermissionService.isPipPermissionGranted();
       final prefs = await SharedPreferences.getInstance();
-      final userPref = prefs.getBool(_pipPrefKey) ?? true;
+      final userPref = prefs.getBool(_pipPrefKey) ?? false;
+      final effective = userPref && granted;
       if (mounted) {
         setState(() {
-          _pipMode = userPref;
+          _pipMode = effective;
         });
       }
+      await prefs.setBool(_pipPrefKey, effective);
       await PipPermissionService.updateNativePipState();
     } catch (_) {}
   }
@@ -150,21 +155,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             title: 'Picture-in-Picture mode',
             value: _pipMode,
             onChanged: (val) async {
-              setState(() => _pipMode = val);
-              try {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setBool(_pipPrefKey, val);
-              } catch (_) {}
-
               if (val) {
-                final granted = await PipPermissionService.isPipPermissionGranted();
-                if (!granted) {
-                  await PipPermissionService.openPipSettings();
-                }
+                // When enabling: no in-app modal! Directly goes to the phone's default permission screen
+                // so users can enable the permission from there
+                setState(() => _pipMode = true);
+                try {
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool(_pipPrefKey, true);
+                } catch (_) {}
+                await PipPermissionService.updateNativePipState();
+                await PipPermissionService.openPipSettings();
               } else {
+                // When disabling: directly off in app, closes mini player, disables from phone,
+                // and opens phone's permission screen so user can disable the permission from the phone too
+                setState(() => _pipMode = false);
+                try {
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool(_pipPrefKey, false);
+                } catch (_) {}
                 LiveMiniPlayerService.instance.close();
+                await PipPermissionService.updateNativePipState();
+                await PipPermissionService.openPipSettings();
               }
-              await PipPermissionService.updateNativePipState();
             },
           ),
           _buildToggleItem(
