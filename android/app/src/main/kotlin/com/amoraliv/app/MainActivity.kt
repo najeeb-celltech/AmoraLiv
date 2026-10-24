@@ -1,15 +1,18 @@
 package com.amoraliv.app
 
 import android.app.AppOpsManager
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -22,11 +25,15 @@ import io.flutter.plugin.common.MethodChannel
 // alone makes the native checkout return PAYMENT_ERROR ("Payment failed").
 class MainActivity : FlutterFragmentActivity() {
     private val pipChannel = "com.amoraliv.app/pip"
+    private var pipMethodChannel: MethodChannel? = null
+    private var isPipEligible = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pipChannel).setMethodCallHandler { call, result ->
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pipChannel)
+        pipMethodChannel = channel
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "openPipSettings" -> {
                     val opened = openPipPermissionSettings()
@@ -38,44 +45,101 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
                 "isPipPermissionGranted" -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
-                        val isAllowed = if (appOps != null) {
-                            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                appOps.unsafeCheckOpNoThrow(
-                                    AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
-                                    Process.myUid(),
-                                    packageName
-                                )
-                            } else {
-                                appOps.checkOpNoThrow(
-                                    AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
-                                    Process.myUid(),
-                                    packageName
-                                )
-                            }
-                            mode == AppOpsManager.MODE_ALLOWED || mode == AppOpsManager.MODE_DEFAULT
-                        } else {
-                            true
-                        }
-                        result.success(isAllowed)
-                    } else {
-                        result.success(false)
-                    }
+                    result.success(checkPipPermission())
                 }
                 "isPipSupported" -> {
-                    val supported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-                    } else {
-                        false
-                    }
-                    result.success(supported)
+                    result.success(checkPipSupported())
+                }
+                "updatePipState" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    isPipEligible = enabled
+                    updateAutoPipParams(enabled)
+                    result.success(true)
+                }
+                "enterPip" -> {
+                    val entered = enterPip()
+                    result.success(entered)
                 }
                 else -> {
                     result.notImplemented()
                 }
             }
         }
+    }
+
+    private fun checkPipPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+            return if (appOps != null) {
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    appOps.unsafeCheckOpNoThrow(
+                        AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                        Process.myUid(),
+                        packageName
+                    )
+                } else {
+                    appOps.checkOpNoThrow(
+                        AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                        Process.myUid(),
+                        packageName
+                    )
+                }
+                mode == AppOpsManager.MODE_ALLOWED || mode == AppOpsManager.MODE_DEFAULT
+            } else {
+                true
+            }
+        }
+        return false
+    }
+
+    private fun checkPipSupported(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        } else {
+            false
+        }
+    }
+
+    private fun updateAutoPipParams(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                val paramsBuilder = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(9, 16))
+                    .setAutoEnterEnabled(enabled && checkPipPermission())
+                setPictureInPictureParams(paramsBuilder.build())
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun enterPip(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && checkPipSupported() && checkPipPermission()) {
+            return try {
+                val paramsBuilder = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(9, 16))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    paramsBuilder.setAutoEnterEnabled(isPipEligible)
+                }
+                enterPictureInPictureMode(paramsBuilder.build())
+            } catch (_: Exception) {
+                false
+            }
+        }
+        return false
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (isPipEligible && checkPipPermission() && checkPipSupported()) {
+            enterPip()
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipMethodChannel?.invokeMethod("onPipModeChanged", isInPictureInPictureMode)
     }
 
     private fun openPipPermissionSettings(): Boolean {

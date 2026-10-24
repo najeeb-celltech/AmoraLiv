@@ -32,6 +32,7 @@ import 'live_battle_bar.dart';
 import 'gift_picker_sheet.dart';
 import 'host_invite_panel.dart';
 import 'live_mini_player_service.dart';
+import 'pip_permission_service.dart';
 import 'live_providers.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../chat/data/chat_repository.dart';
@@ -401,6 +402,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     // Held directly so teardown paths can still reach the backend.
     _liveRepo = ref.read(liveRepositoryProvider);
     _room = widget.room;
+    LiveMiniPlayerService.instance.registerActiveLiveStream(
+      room: _room,
+      rooms: [_room],
+      currentIndex: 0,
+    );
     _diamondCount = ref.read(roomDiamondsMapProvider)[_room.id] ??
         (_room.diamondCount ?? _room.effectiveDiamonds);
     _onStage = widget.isHost;
@@ -1934,6 +1940,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
 
   @override
   void dispose() {
+    LiveMiniPlayerService.instance.unregisterActiveLiveStream();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_keepScreenAwake(false));
     _simChatTimer?.cancel();
@@ -1972,17 +1979,23 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
+      onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
           if (widget.onBack != null) {
             widget.onBack!();
           } else {
-            LiveMiniPlayerService.instance.showMiniPlayer(
-              context: context,
-              room: _room,
-              rooms: [_room],
-              currentIndex: 0,
-            );
+            final isPipOn = await PipPermissionService.isPipModeEnabled();
+            if (isPipOn && context.mounted) {
+              LiveMiniPlayerService.instance.showMiniPlayer(
+                context: context,
+                room: _room,
+                rooms: [_room],
+                currentIndex: 0,
+              );
+            } else if (context.mounted) {
+              LiveMiniPlayerService.instance.close();
+              Navigator.of(context).pop();
+            }
           }
         }
       },
@@ -2021,113 +2034,214 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             fit: StackFit.expand,
             children: [
               _stage(),
-              const IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0x66000000),
-                        Color(0x00000000),
-                        Color(0xCC000000),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (!_creatorProfileOpen) ...[
-              SafeArea(child: _overlay()),
-              Positioned(
-                right: 16,
-                bottom: 80,
-                width: 100,
-                height: 400,
-              child: IgnorePointer(
-                child: Stack(
-                  alignment: Alignment.bottomCenter,
-                  children: [
-                    for (final heart in _hearts)
-                      _FloatingHeartItem(
-                        heart: heart,
-                        onEnd: () {
-                          if (mounted) {
-                            setState(() {
-                              _hearts.removeWhere((h) => h.key == heart.key);
-                            });
-                          }
-                        },
+              ValueListenableBuilder<bool>(
+                valueListenable: PipPermissionService.isInNativePipMode,
+                builder: (context, inNativePip, _) {
+                  if (inNativePip) {
+                    return _buildNativePipOverlay();
+                  }
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0x66000000),
+                                Color(0x00000000),
+                                Color(0xCC000000),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
+                      if (!_creatorProfileOpen) ...[
+                        SafeArea(child: _overlay()),
+                        Positioned(
+                          right: 16,
+                          bottom: 80,
+                          width: 100,
+                          height: 400,
+                          child: IgnorePointer(
+                            child: Stack(
+                              alignment: Alignment.bottomCenter,
+                              children: [
+                                for (final heart in _hearts)
+                                  _FloatingHeartItem(
+                                    heart: heart,
+                                    onEnd: () {
+                                      if (mounted) {
+                                        setState(() {
+                                          _hearts.removeWhere((h) => h.key == heart.key);
+                                        });
+                                      }
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        IgnorePointer(
+                          child: Stack(
+                            children: [
+                              for (final item in _tapHearts)
+                                _TapHeartWidget(
+                                  key: item.key,
+                                  heart: item,
+                                  onEnd: () {
+                                    if (mounted) {
+                                      setState(() {
+                                        _tapHearts.removeWhere((h) => h.key == item.key);
+                                      });
+                                    }
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (_burst != null) _giftOverlay(),
+                      ],
+                      if (_giftPickerOpen)
+                        GiftPickerPanel(
+                          gifts: _gifts,
+                          racers: _race?.isActive == true ? _race!.racers : [],
+                          selectedRacerId: _giftRacerId,
+                          myUserId: _authId,
+                          onSelectRacer: (id) => setState(() => _giftRacerId = id),
+                          onPick: _sendGift,
+                          onClose: () => setState(() => _giftPickerOpen = false),
+                        ),
+                      if (_racePanelOpen)
+                        CoinRaceStartPanel(
+                          onClose: () => setState(() => _racePanelOpen = false),
+                          onStart: _startRace,
+                        ),
+                      if (_invitePanelOpen)
+                        HostInvitePanel(
+                          repo: ref.read(liveRepositoryProvider),
+                          roomId: _room.id,
+                          alreadyOnStage: {_room.hostId, ..._room.coHostIds},
+                          onInvited: _onHostInvitedUser,
+                          onClose: () => setState(() => _invitePanelOpen = false),
+                        ),
+                      if (!_ready)
+                        ColoredBox(
+                          color: Color(0xCC0B0A14),
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(color: Colors.white),
+                                SizedBox(height: 16),
+                                Text(
+                                  'Connecting to live...',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNativePipOverlay() {
+    return Positioned.fill(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 60,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.8),
                   ],
                 ),
               ),
             ),
-            IgnorePointer(
-                child: Stack(
-                  children: [
-                    for (final item in _tapHearts)
-                      _TapHeartWidget(
-                        key: item.key,
-                        heart: item,
-                        onEnd: () {
-                          if (mounted) {
-                            setState(() {
-                              _tapHearts.removeWhere((h) => h.key == item.key);
-                            });
-                          }
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              if (_burst != null) _giftOverlay(),
-            ],
-            if (_giftPickerOpen)
-              GiftPickerPanel(
-                gifts: _gifts,
-                racers: _race?.isActive == true ? _race!.racers : [],
-                selectedRacerId: _giftRacerId,
-                myUserId: _authId,
-                onSelectRacer: (id) => setState(() => _giftRacerId = id),
-                onPick: _sendGift,
-                onClose: () => setState(() => _giftPickerOpen = false),
-              ),
-            if (_racePanelOpen)
-              CoinRaceStartPanel(
-                onClose: () => setState(() => _racePanelOpen = false),
-                onStart: _startRace,
-              ),
-            if (_invitePanelOpen)
-              HostInvitePanel(
-                repo: ref.read(liveRepositoryProvider),
-                roomId: _room.id,
-                alreadyOnStage: {_room.hostId, ..._room.coHostIds},
-                onInvited: _onHostInvitedUser,
-                onClose: () => setState(() => _invitePanelOpen = false),
-              ),
-            if (!_ready)
-              ColoredBox(
-                color: Color(0xCC0B0A14),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(color: Colors.white),
-                      SizedBox(height: 16),
-                      Text(
-                        'Connecting to live...',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+          ),
+          Positioned(
+            bottom: 8,
+            left: 8,
+            right: 8,
+            child: Row(
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.2),
+                  ),
+                  child: ClipOval(
+                    child: (_room.avatarAsset != null && _room.avatarAsset!.isNotEmpty)
+                        ? Image.asset(_room.avatarAsset!, fit: BoxFit.cover)
+                        : Container(
+                            color: const Color(0xFF2C2C2E),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _room.hostName.isNotEmpty ? _room.hostName[0].toUpperCase() : 'A',
+                              style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                            ),
+                          ),
                   ),
                 ),
-              ),
-          ],
-        ),
-      ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    _room.hostName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF2D55),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'LIVE',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2304,16 +2418,22 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       TapBounce(
-                        onTap: () {
+                        onTap: () async {
                           if (widget.onBack != null) {
                             widget.onBack!();
                           } else {
-                            LiveMiniPlayerService.instance.showMiniPlayer(
-                              context: context,
-                              room: _room,
-                              rooms: [_room],
-                              currentIndex: 0,
-                            );
+                            final isPipOn = await PipPermissionService.isPipModeEnabled();
+                            if (isPipOn && mounted) {
+                              LiveMiniPlayerService.instance.showMiniPlayer(
+                                context: context,
+                                room: _room,
+                                rooms: [_room],
+                                currentIndex: 0,
+                              );
+                            } else if (mounted) {
+                              LiveMiniPlayerService.instance.close();
+                              Navigator.of(context).pop();
+                            }
                           }
                         },
                         child: Container(

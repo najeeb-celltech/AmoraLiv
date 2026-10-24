@@ -18,34 +18,89 @@ class LiveMiniPlayerService {
   List<LiveRoom> _rooms = [];
   int _currentIndex = 0;
 
-  bool get isShowing => _overlayEntry != null;
+  LiveRoom? _activeRoom;
+  List<LiveRoom> _activeRooms = [];
+  int _activeCurrentIndex = 0;
 
-  void showMiniPlayer({
-    required BuildContext context,
+  bool get isShowing => _overlayEntry != null;
+  LiveRoom? get currentRoom => _currentRoom;
+  LiveRoom? get activeRoom => _activeRoom ?? _currentRoom;
+  List<LiveRoom> get activeRooms => _activeRooms.isNotEmpty ? _activeRooms : _rooms;
+  int get activeCurrentIndex => _activeCurrentIndex;
+  bool get hasActiveLiveStream => activeRoom != null;
+
+  void registerActiveLiveStream({
     required LiveRoom room,
     List<LiveRoom>? rooms,
     int currentIndex = 0,
   }) {
+    _activeRoom = room;
+    _activeRooms = (rooms != null && rooms.isNotEmpty) ? rooms : [room];
+    _activeCurrentIndex = currentIndex.clamp(0, _activeRooms.length - 1);
+    PipPermissionService.updateNativePipState();
+  }
+
+  void unregisterActiveLiveStream() {
+    if (!isShowing) {
+      _activeRoom = null;
+      _activeRooms = [];
+      _activeCurrentIndex = 0;
+      PipPermissionService.updateNativePipState();
+    }
+  }
+
+  void _removeExistingOverlay() {
+    try {
+      if (_overlayEntry != null) {
+        _overlayEntry?.remove();
+      }
+    } catch (_) {}
+    _overlayEntry = null;
+  }
+
+  Future<void> showMiniPlayer({
+    required BuildContext context,
+    required LiveRoom room,
+    List<LiveRoom>? rooms,
+    int currentIndex = 0,
+  }) async {
+    final isPipOn = await PipPermissionService.isPipModeEnabled();
+    if (!isPipOn) {
+      // Picture-in-Picture mode is OFF: the mini player must not work!
+      close();
+      if (context.mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+
     _currentRoom = room;
     _rooms = (rooms != null && rooms.isNotEmpty) ? rooms : [room];
     _currentIndex = currentIndex.clamp(0, _rooms.length - 1);
+
+    _activeRoom = room;
+    _activeRooms = _rooms;
+    _activeCurrentIndex = _currentIndex;
+
+    if (!context.mounted) return;
+    _showOverlay(context: context);
+    PipPermissionService.updateNativePipState();
 
     // Pop the current full-screen live view
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
-
-    _showOverlay();
   }
 
-  void _showOverlay() {
-    close();
+  void _showOverlay({BuildContext? context}) {
+    _removeExistingOverlay();
 
-    final overlayState = navigatorKey.currentState?.overlay;
+    final overlayState = navigatorKey.currentState?.overlay ??
+        (context != null ? Overlay.maybeOf(context) : null);
     if (overlayState == null || _currentRoom == null) return;
 
     _overlayEntry = OverlayEntry(
-      builder: (context) => LiveFloatingMiniPlayer(
+      builder: (ctx) => LiveFloatingMiniPlayer(
         room: _currentRoom!,
         onMaximize: maximize,
         onClose: close,
@@ -56,8 +111,8 @@ class LiveMiniPlayerService {
   }
 
   void maximize() {
-    final room = _currentRoom;
-    final rooms = List<LiveRoom>.from(_rooms);
+    final room = _currentRoom ?? _activeRoom;
+    final rooms = List<LiveRoom>.from(_rooms.isNotEmpty ? _rooms : _activeRooms);
     final index = _currentIndex;
 
     close();
@@ -75,12 +130,13 @@ class LiveMiniPlayerService {
   }
 
   void close() {
-    try {
-      if (_overlayEntry != null) {
-        _overlayEntry?.remove();
-      }
-    } catch (_) {}
-    _overlayEntry = null;
+    _removeExistingOverlay();
+    _currentRoom = null;
+    _activeRoom = null;
+    _rooms = [];
+    _activeRooms = [];
+    _activeCurrentIndex = 0;
+    PipPermissionService.updateNativePipState();
   }
 }
 
@@ -195,276 +251,311 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
             ? widget.room.avatarAsset!
             : 'assets/images/live/explore_lake.jpg');
 
-    return Positioned(
-      left: _x,
-      top: _y,
-      child: GestureDetector(
-        onPanStart: (_) => _isDragging = true,
-        onPanUpdate: (details) {
-          setState(() {
-            _x = (_x! + details.delta.dx).clamp(8.0, size.width - _cardWidth - 8.0);
-            _y = (_y! + details.delta.dy).clamp(padding.top + 8.0, size.height - _cardHeight - 20.0);
-          });
-        },
-        onPanEnd: (_) {
-          Future.delayed(const Duration(milliseconds: 150), () {
-            if (mounted) _isDragging = false;
-          });
-        },
-        onTap: () {
-          if (_isDragging) return;
-          _onMiniPlayerTap();
-        },
-        onDoubleTap: () {
-          if (_isDragging) return;
-          widget.onMaximize();
-        },
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            width: _cardWidth,
-            height: _cardHeight,
-            decoration: BoxDecoration(
+    return ValueListenableBuilder<bool>(
+      valueListenable: PipPermissionService.isInNativePipMode,
+      builder: (context, inNativePip, _) {
+        if (inNativePip) {
+          return Positioned.fill(
+            child: Material(
               color: const Color(0xFF0B0A14),
-              borderRadius: BorderRadius.circular(2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.65),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 1. Live stream background image (always visible as base so NEVER a black box)
-                  Image.asset(
-                    fallbackAsset,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Image.asset(
-                      'assets/images/live/explore_lake.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF14121F)),
+                  _buildStreamVisual(fallbackAsset),
+                  _buildBottomGradient(),
+                  _buildBottomInfoPill(),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Positioned(
+          left: _x,
+          top: _y,
+          child: GestureDetector(
+            onPanStart: (_) => _isDragging = true,
+            onPanUpdate: (details) {
+              setState(() {
+                _x = (_x! + details.delta.dx).clamp(8.0, size.width - _cardWidth - 8.0);
+                _y = (_y! + details.delta.dy).clamp(padding.top + 8.0, size.height - _cardHeight - 20.0);
+              });
+            },
+            onPanEnd: (_) {
+              Future.delayed(const Duration(milliseconds: 150), () {
+                if (mounted) _isDragging = false;
+              });
+            },
+            onTap: () {
+              if (_isDragging) return;
+              _onMiniPlayerTap();
+            },
+            onDoubleTap: () {
+              if (_isDragging) return;
+              widget.onMaximize();
+            },
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: _cardWidth,
+                height: _cardHeight,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0B0A14),
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildStreamVisual(fallbackAsset),
+                      _buildBottomGradient(),
+                      _buildBottomInfoPill(),
+                      _buildControlsOverlay(),
+                    ],
                   ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
-                  // 2. Live video stream (smoothly playing on top when ready)
-                  if (_controller != null && _isVideoInitialized && _controller!.value.isInitialized)
-                    SizedBox.expand(
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: _controller!.value.size.width,
-                          height: _controller!.value.size.height,
-                          child: VideoPlayer(_controller!),
-                        ),
-                      ),
-                    ),
+  Widget _buildStreamVisual(String fallbackAsset) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 1. Live stream background image (always visible as base so NEVER a black box)
+        Image.asset(
+          fallbackAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => Image.asset(
+            'assets/images/live/explore_lake.jpg',
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF14121F)),
+          ),
+        ),
 
-                  // 3. Subtle gradient overlay at bottom for creator pill contrast
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 60,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.8),
+        // 2. Live video stream (smoothly playing on top when ready)
+        if (_controller != null && _isVideoInitialized && _controller!.value.isInitialized)
+          SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _controller!.value.size.width,
+                height: _controller!.value.size.height,
+                child: VideoPlayer(_controller!),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBottomGradient() {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 60,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.transparent,
+              Colors.black.withValues(alpha: 0.8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomInfoPill() {
+    return Positioned(
+      bottom: 8,
+      left: 8,
+      right: 8,
+      child: Row(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 1.2),
+            ),
+            child: ClipOval(
+              child: (widget.room.avatarAsset != null && widget.room.avatarAsset!.isNotEmpty)
+                  ? Image.asset(
+                      widget.room.avatarAsset!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
+                    )
+                  : ((widget.room.assetFallback != null && widget.room.assetFallback!.isNotEmpty)
+                      ? Image.asset(
+                          widget.room.assetFallback!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
+                        )
+                      : _buildAvatarPlaceholder()),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              widget.room.hostName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10.5,
+                fontWeight: FontWeight.bold,
+                shadows: [
+                  Shadow(color: Colors.black, blurRadius: 4),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFF2D55),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: const Text(
+              'LIVE',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 7.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildControlsOverlay() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: !_showControls,
+        child: AnimatedOpacity(
+          opacity: _showControls ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 220),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Scrim - tapping dismisses controls
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _hideControlsTimer?.cancel();
+                  setState(() {
+                    _showControls = false;
+                  });
+                },
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.45),
+                ),
+              ),
+
+              // Top Bar: Small Settings Icon (left) and Close Icon (right) placed freely without circles
+              Positioned(
+                top: 6,
+                left: 6,
+                right: 6,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Small Settings Icon (Picture-in-Picture system settings)
+                    TapBounce(
+                      onTap: _onSettingsTap,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          Icons.settings_outlined,
+                          color: Colors.white,
+                          size: 20,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black,
+                              blurRadius: 8,
+                            ),
+                            Shadow(
+                              color: Colors.black87,
+                              blurRadius: 3,
+                            ),
                           ],
                         ),
                       ),
                     ),
-                  ),
 
-                  // 4. Bottom Info Pill: Creator Avatar + Name + LIVE badge
-                  Positioned(
-                    bottom: 8,
-                    left: 8,
-                    right: 8,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.2),
-                          ),
-                          child: ClipOval(
-                            child: (widget.room.avatarAsset != null && widget.room.avatarAsset!.isNotEmpty)
-                                ? Image.asset(
-                                    widget.room.avatarAsset!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
-                                  )
-                                : ((widget.room.assetFallback != null && widget.room.assetFallback!.isNotEmpty)
-                                    ? Image.asset(
-                                        widget.room.assetFallback!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
-                                      )
-                                    : _buildAvatarPlaceholder()),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            widget.room.hostName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              shadows: [
-                                Shadow(color: Colors.black, blurRadius: 4),
-                              ],
+                    // Close (X) Icon placed freely without circle background
+                    TapBounce(
+                      onTap: widget.onClose,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: Colors.white,
+                          size: 22,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black,
+                              blurRadius: 8,
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFF2D55),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'LIVE',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 7.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
+                            Shadow(
+                              color: Colors.black87,
+                              blurRadius: 3,
                             ),
-                          ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Center: Maximize / Fullscreen Icon placed freely without circle background
+              Center(
+                child: TapBounce(
+                  onTap: widget.onMaximize,
+                  child: const Padding(
+                    padding: EdgeInsets.all(10.0),
+                    child: Icon(
+                      Icons.fullscreen_rounded,
+                      color: Colors.white,
+                      size: 38,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black,
+                          blurRadius: 10,
+                        ),
+                        Shadow(
+                          color: Colors.black87,
+                          blurRadius: 4,
                         ),
                       ],
                     ),
                   ),
-
-                  // 5. Controls Overlay (Close + Small Settings + Maximize + Scrim)
-                  // HELD INVISIBLE WHILE IDLE, SHOWN WHEN USER TAPS
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      ignoring: !_showControls,
-                      child: AnimatedOpacity(
-                        opacity: _showControls ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 220),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            // Scrim - tapping dismisses controls
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                _hideControlsTimer?.cancel();
-                                setState(() {
-                                  _showControls = false;
-                                });
-                              },
-                              child: Container(
-                                color: Colors.black.withValues(alpha: 0.45),
-                              ),
-                            ),
-
-                            // Top Bar: Small Settings Icon (left) and Close Icon (right) placed freely without circles
-                            Positioned(
-                              top: 6,
-                              left: 6,
-                              right: 6,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  // Small Settings Icon (Picture-in-Picture system settings)
-                                  TapBounce(
-                                    onTap: _onSettingsTap,
-                                    child: const Padding(
-                                      padding: EdgeInsets.all(6.0),
-                                      child: Icon(
-                                        Icons.settings_outlined,
-                                        color: Colors.white,
-                                        size: 20,
-                                        shadows: [
-                                          Shadow(
-                                            color: Colors.black,
-                                            blurRadius: 8,
-                                          ),
-                                          Shadow(
-                                            color: Colors.black87,
-                                            blurRadius: 3,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-
-                                  // Close (X) Icon placed freely without circle background
-                                  TapBounce(
-                                    onTap: widget.onClose,
-                                    child: const Padding(
-                                      padding: EdgeInsets.all(6.0),
-                                      child: Icon(
-                                        Icons.close_rounded,
-                                        color: Colors.white,
-                                        size: 22,
-                                        shadows: [
-                                          Shadow(
-                                            color: Colors.black,
-                                            blurRadius: 8,
-                                          ),
-                                          Shadow(
-                                            color: Colors.black87,
-                                            blurRadius: 3,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Center: Maximize / Fullscreen Icon placed freely without circle background
-                            Center(
-                              child: TapBounce(
-                                onTap: widget.onMaximize,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(10.0),
-                                  child: Icon(
-                                    Icons.fullscreen_rounded,
-                                    color: Colors.white,
-                                    size: 38,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black,
-                                        blurRadius: 10,
-                                      ),
-                                      Shadow(
-                                        color: Colors.black87,
-                                        blurRadius: 4,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

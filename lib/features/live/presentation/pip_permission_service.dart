@@ -2,16 +2,75 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'live_mini_player_service.dart';
 
 /// Service for managing device Picture-in-Picture (PiP) permissions and settings.
 class PipPermissionService {
   PipPermissionService._();
 
+  static const String pipPrefKey = 'pip_mode_enabled';
   static const MethodChannel _channel = MethodChannel('com.amoraliv.app/pip');
+
+  /// Notifies whether Android native activity is currently in Picture-in-Picture mode.
+  static final ValueNotifier<bool> isInNativePipMode = ValueNotifier<bool>(false);
+
+  static bool _initialized = false;
+
+  /// Initializes listening to native Android PiP mode change callbacks.
+  static void initialize() {
+    if (_initialized) return;
+    _initialized = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onPipModeChanged') {
+        final inPip = call.arguments as bool? ?? false;
+        isInNativePipMode.value = inPip;
+      }
+    });
+  }
+
+  /// Checks whether Picture-in-Picture mode is enabled in the app settings.
+  static Future<bool> isPipModeEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(pipPrefKey) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static bool get _isAndroidOrTest =>
+      Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Informs Android native layer whether a live stream is currently active and PiP is enabled,
+  /// enabling seamless transition to floating background mini player on app exit/home gesture.
+  static Future<void> updateNativePipState() async {
+    if (!_isAndroidOrTest) return;
+    try {
+      final bool isLiveActive = LiveMiniPlayerService.instance.hasActiveLiveStream;
+      final bool isEnabled = isLiveActive && await isPipModeEnabled();
+      final bool hasPermission = !Platform.isAndroid || await isPipPermissionGranted();
+      await _channel.invokeMethod('updatePipState', {'enabled': isEnabled && hasPermission});
+    } catch (e) {
+      debugPrint('PipPermissionService updateNativePipState error: $e');
+    }
+  }
+
+  /// Manually requests Android to enter native Picture-in-Picture mode.
+  static Future<bool> enterNativePip() async {
+    if (!_isAndroidOrTest) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>('enterPip');
+      return res ?? false;
+    } catch (e) {
+      debugPrint('PipPermissionService enterNativePip error: $e');
+      return false;
+    }
+  }
 
   /// Checks if the device supports Picture-in-Picture.
   static Future<bool> isPipSupported() async {
-    if (!Platform.isAndroid) {
+    if (!_isAndroidOrTest) {
       return true;
     }
     try {
@@ -24,7 +83,7 @@ class PipPermissionService {
 
   /// Checks whether Picture-in-Picture permission is granted for the app.
   static Future<bool> isPipPermissionGranted() async {
-    if (!Platform.isAndroid) {
+    if (!_isAndroidOrTest) {
       return true;
     }
     try {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/live_repository.dart';
 import 'live_mini_player_service.dart';
 import 'live_room_screen.dart';
+import 'pip_permission_service.dart';
 
 class LiveSwipeScreen extends StatefulWidget {
   final List<LiveRoom> rooms;
@@ -27,26 +28,46 @@ class _LiveSwipeScreenState extends State<LiveSwipeScreen> {
     LiveMiniPlayerService.instance.close();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
+    if (widget.rooms.isNotEmpty) {
+      final room = widget.rooms[_currentIndex.clamp(0, widget.rooms.length - 1)];
+      LiveMiniPlayerService.instance.registerActiveLiveStream(
+        room: room,
+        rooms: widget.rooms,
+        currentIndex: _currentIndex,
+      );
+    }
   }
 
   @override
   void dispose() {
+    LiveMiniPlayerService.instance.unregisterActiveLiveStream();
     _pageController.dispose();
     super.dispose();
   }
 
-  void _minimize() {
+  bool _isMinimizing = false;
+
+  Future<void> _minimize() async {
+    if (_isMinimizing) return;
+    _isMinimizing = true;
     if (widget.rooms.isEmpty) {
-      Navigator.of(context).pop();
+      LiveMiniPlayerService.instance.close();
+      if (mounted) Navigator.of(context).pop();
       return;
     }
-    final room = widget.rooms[_currentIndex.clamp(0, widget.rooms.length - 1)];
-    LiveMiniPlayerService.instance.showMiniPlayer(
-      context: context,
-      room: room,
-      rooms: widget.rooms,
-      currentIndex: _currentIndex,
-    );
+    final isPipOn = await PipPermissionService.isPipModeEnabled();
+    if (isPipOn && mounted) {
+      final room = widget.rooms[_currentIndex.clamp(0, widget.rooms.length - 1)];
+      await LiveMiniPlayerService.instance.showMiniPlayer(
+        context: context,
+        room: room,
+        rooms: widget.rooms,
+        currentIndex: _currentIndex,
+      );
+    } else if (mounted) {
+      LiveMiniPlayerService.instance.close();
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -63,7 +84,17 @@ class _LiveSwipeScreenState extends State<LiveSwipeScreen> {
         body: PageView.builder(
           controller: _pageController,
           scrollDirection: Axis.vertical,
-          onPageChanged: (idx) => _currentIndex = idx,
+          onPageChanged: (idx) {
+            _currentIndex = idx;
+            if (widget.rooms.isNotEmpty) {
+              final room = widget.rooms[idx.clamp(0, widget.rooms.length - 1)];
+              LiveMiniPlayerService.instance.registerActiveLiveStream(
+                room: room,
+                rooms: widget.rooms,
+                currentIndex: idx,
+              );
+            }
+          },
           itemCount: widget.rooms.length,
           itemBuilder: (context, index) {
             return LiveRoomScreen(

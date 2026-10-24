@@ -12,6 +12,7 @@ import 'core/push/firebase_background.dart';
 import 'core/push/push_service.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'features/calls/data/callkit_service.dart';
+import 'features/live/presentation/pip_permission_service.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -26,6 +27,7 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PipPermissionService.initialize();
   // Boost image cache capacity for zero-jank, smooth scrolling across media & avatar lists
   PaintingBinding.instance.imageCache.maximumSize = 1000;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 300 << 20;

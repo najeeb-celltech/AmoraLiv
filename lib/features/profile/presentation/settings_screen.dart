@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import 'dark_mode_screen.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../live/presentation/pip_permission_service.dart';
+import '../../live/presentation/live_mini_player_service.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   final String? profileDocId;
@@ -36,16 +37,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _initPipState() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getBool(_pipPrefKey);
-      if (saved != null && mounted) {
+      final userPref = prefs.getBool(_pipPrefKey) ?? true;
+      if (mounted) {
         setState(() {
-          _pipMode = saved;
+          _pipMode = userPref;
         });
       }
-      await _checkPipPermission();
-    } catch (_) {
-      _checkPipPermission();
-    }
+    } catch (_) {}
   }
 
   @override
@@ -73,14 +71,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _checkPipPermission() async {
     try {
-      final granted = await PipPermissionService.isPipPermissionGranted();
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_pipPrefKey, granted);
+      final userPref = prefs.getBool(_pipPrefKey) ?? true;
       if (mounted) {
         setState(() {
-          _pipMode = granted;
+          _pipMode = userPref;
         });
       }
+      await PipPermissionService.updateNativePipState();
     } catch (_) {}
   }
 
@@ -157,7 +155,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 final prefs = await SharedPreferences.getInstance();
                 await prefs.setBool(_pipPrefKey, val);
               } catch (_) {}
-              await PipPermissionService.openPipSettings();
+
+              if (val) {
+                final granted = await PipPermissionService.isPipPermissionGranted();
+                if (!granted) {
+                  await PipPermissionService.openPipSettings();
+                }
+              } else {
+                LiveMiniPlayerService.instance.close();
+              }
+              await PipPermissionService.updateNativePipState();
             },
           ),
           _buildToggleItem(
