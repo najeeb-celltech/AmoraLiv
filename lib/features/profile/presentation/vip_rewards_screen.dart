@@ -457,15 +457,25 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: progress,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color(0xFFFA22CC),
-                          Color(0xFFFDB933),
-                        ],
-                      ),
-                    ),
+                  child: AnimatedBuilder(
+                    animation: _pageController,
+                    builder: (context, _) {
+                      final double page = (_pageController.hasClients &&
+                              _pageController.position.haveDimensions)
+                          ? (_pageController.page ?? _currentIndex.toDouble())
+                          : _currentIndex.toDouble();
+                      final Color tierColor = _tierColorAt(page);
+                      return Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              tierColor,
+                              Color.lerp(tierColor, Colors.white, 0.25) ?? tierColor,
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
