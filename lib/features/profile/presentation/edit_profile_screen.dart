@@ -1090,7 +1090,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       fontFamily: 'Roboto',
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 2),
                   TextFormField(
                     controller: _nameCtrl,
                     style: TextStyle(
@@ -1100,9 +1100,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       fontFamily: 'Roboto',
                     ),
                     decoration: InputDecoration(
+                      isDense: true,
                       filled: false,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 8,
+                      contentPadding: const EdgeInsets.only(
+                        top: 2,
+                        bottom: 8,
                       ),
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
@@ -1132,7 +1134,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       fontFamily: 'Roboto',
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 2),
                   TextFormField(
                     controller: _bioCtrl,
                     minLines: 1,
@@ -1167,9 +1169,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             : const Color(0xFFB0B0BA),
                         fontSize: 14.5,
                       ),
+                      isDense: true,
                       filled: false,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 8,
+                      contentPadding: const EdgeInsets.only(
+                        top: 2,
+                        bottom: 8,
                       ),
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
