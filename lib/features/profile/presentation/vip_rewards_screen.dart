@@ -85,6 +85,16 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
     );
   }
 
+  Color _tierColorAt(double page) {
+    if (_tiers.isEmpty) return const Color(0xFFFA22CC);
+    final int index1 = page.floor().clamp(0, _tiers.length - 1);
+    final int index2 = page.ceil().clamp(0, _tiers.length - 1);
+    final double t = (page - index1).clamp(0.0, 1.0);
+    final Color c1 = _tiers[index1]['color'] as Color;
+    final Color c2 = _tiers[index2]['color'] as Color;
+    return Color.lerp(c1, c2, t) ?? c1;
+  }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -120,6 +130,60 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
       ),
       body: Stack(
         children: [
+          // Tier-based gradient glow at the top (smoothly blends while swiping)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 340,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _pageController,
+                builder: (context, _) {
+                  final double page = (_pageController.hasClients &&
+                          _pageController.position.haveDimensions)
+                      ? (_pageController.page ?? _currentIndex.toDouble())
+                      : _currentIndex.toDouble();
+                  final Color tierColor = _tierColorAt(page);
+                  final bool isDark = context.isDark;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Vertical wash fading into the page background
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              tierColor.withValues(alpha: isDark ? 0.45 : 0.32),
+                              tierColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                              tierColor.withValues(alpha: 0.0),
+                            ],
+                            stops: const [0.0, 0.5, 1.0],
+                          ),
+                        ),
+                      ),
+                      // Soft radial glow behind the centered badge
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0.0, -0.32),
+                            radius: 0.85,
+                            colors: [
+                              tierColor.withValues(alpha: isDark ? 0.40 : 0.28),
+                              tierColor.withValues(alpha: 0.0),
+                            ],
+                            stops: const [0.0, 1.0],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
           SingleChildScrollView(
             padding: EdgeInsets.only(bottom: 120),
             child: Column(
