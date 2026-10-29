@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
+import '../../wallet/data/wallet_repository.dart';
 import 'vip_3d_badge.dart';
 
 class VipRewardsScreen extends StatefulWidget {
@@ -12,16 +14,17 @@ class VipRewardsScreen extends StatefulWidget {
 
 class _VipRewardsScreenState extends State<VipRewardsScreen> {
   int _currentIndex = 0;
+  int _userCoins = 0;
   late PageController _pageController;
 
   final List<Map<String, dynamic>> _tiers = [
-    {'name': 'Rookie', 'color': Color(0xFFC47B54)},
-    {'name': 'Bronze', 'color': Color(0xFFCD7F32)},
-    {'name': 'Silver', 'color': Color(0xFF94A3B8)},
-    {'name': 'Royal Gold', 'color': Color(0xFFF59E0B)},
-    {'name': 'Imperial Platinum', 'color': Color(0xFF38BDF8)},
-    {'name': 'Diamond', 'color': Color(0xFFE11D48)},
-    {'name': 'Amora Black', 'color': Color(0xFFA855F7)},
+    {'name': 'Rookie', 'color': Color(0xFFC47B54), 'requiredCoins': 0},
+    {'name': 'Bronze', 'color': Color(0xFFCD7F32), 'requiredCoins': 10000},
+    {'name': 'Silver', 'color': Color(0xFF94A3B8), 'requiredCoins': 50000},
+    {'name': 'Royal Gold', 'color': Color(0xFFF59E0B), 'requiredCoins': 150000},
+    {'name': 'Imperial Platinum', 'color': Color(0xFF38BDF8), 'requiredCoins': 500000},
+    {'name': 'Diamond', 'color': Color(0xFFE11D48), 'requiredCoins': 1500000},
+    {'name': 'Amora Black', 'color': Color(0xFFA855F7), 'requiredCoins': 5000000},
   ];
 
   final List<Map<String, String>> _benefits = const [
@@ -59,6 +62,27 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _currentIndex, viewportFraction: 0.42);
+    _loadUserCoins();
+  }
+
+  Future<void> _loadUserCoins() async {
+    try {
+      if (sl.isRegistered<WalletRepository>()) {
+        final wallet = await sl<WalletRepository>().loadWallet();
+        if (mounted) {
+          setState(() {
+            _userCoins = wallet.coinBalance;
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  String _formatCoins(int amount) {
+    return amount.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]},',
+    );
   }
 
   @override
@@ -118,22 +142,26 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                       final tier = _tiers[index];
                       final bool isSelected = index == _currentIndex;
                       return Center(
-                        child: AnimatedScale(
-                          duration: Duration(milliseconds: 200),
-                          scale: isSelected ? 1.0 : 0.8, // subtle scale effect
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              _pageController.animateToPage(
-                                index,
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut,
-                              );
-                            },
-                            child: _buildTierItem(
-                              tier['name'] as String,
-                              tier['color'] as Color,
-                              isSelected,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 200),
+                          opacity: isSelected ? 1.0 : 0.35,
+                          child: AnimatedScale(
+                            duration: const Duration(milliseconds: 200),
+                            scale: isSelected ? 1.0 : 0.8, // subtle scale effect
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                _pageController.animateToPage(
+                                  index,
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
+                                );
+                              },
+                              child: _buildTierItem(
+                                tier['name'] as String,
+                                tier['color'] as Color,
+                                isSelected,
+                              ),
                             ),
                           ),
                         ),
@@ -146,82 +174,12 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 
                 // Progress Section
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            _currentIndex == 6 ? 'All Benefits Unlocked' : 'Progress to Next Level',
-                            style: TextStyle(
-                              color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Roboto',
-                            ),
-                          ),
-                          Text(
-                            _currentIndex == 6
-                                ? '100%'
-                                : '${((_currentIndex + 1) / _tiers.length * 100).round()}%',
-                            style: TextStyle(
-                              color: Color(0xFFFDB933),
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Roboto',
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 24),
-                      
-                      // Progress Dots & Lock
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: List.generate(_tiers.length, (index) {
-                                final bool isReached = index <= _currentIndex;
-                                return AnimatedContainer(
-                                  duration: Duration(milliseconds: 200),
-                                  width: isReached ? 9 : 8,
-                                  height: isReached ? 9 : 8,
-                                  decoration: BoxDecoration(
-                                    color: isReached ? Color(0xFFFDB933) : Color(0xFFD1D5DB),
-                                    shape: BoxShape.circle,
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
-                          SizedBox(width: 16),
-                          AnimatedContainer(
-                            duration: Duration(milliseconds: 250),
-                            padding: EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: _currentIndex == 6 ? Color(0xFFFDB933) : Color(0xFF888B94),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: context.amoraliv.ink.withValues(alpha: 0.15),
-                                  blurRadius: 8,
-                                  offset: Offset(0, 4),
-                                )
-                              ],
-                            ),
-                            child: Icon(
-                              _currentIndex == 6 ? Icons.lock_open_rounded : Icons.lock_rounded,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                      
-                      SizedBox(height: 24),
+                      _buildProgressContent(context.isDark),
+                      const SizedBox(height: 24),
                       Divider(color: context.isDark ? Color(0xFF2A2740) : Color(0xFFE5E7EB), thickness: 1),
                       SizedBox(height: 24),
                       
@@ -377,7 +335,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   }
 
   Widget _buildTierItem(String name, Color color, bool isActive) {
-    final double badgeSize = isActive ? 122.0 : 96.0;
+    const double badgeSize = 122.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -396,13 +354,230 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
           name,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: isActive ? (context.isDark ? Colors.white : Color(0xFF1E1E1E)) : Color(0xFF9CA3AF),
+            color: isActive ? (context.isDark ? Colors.white : const Color(0xFF1E1E1E)) : const Color(0xFF9CA3AF),
             fontSize: isActive ? 15 : 13,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
             fontFamily: 'Roboto',
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildProgressContent(bool isDark) {
+    final bool isMaxTier = _currentIndex >= _tiers.length - 1;
+    final Map<String, dynamic> nextTier = isMaxTier
+        ? _tiers.last
+        : _tiers[_currentIndex + 1];
+    final String nextTierName = nextTier['name'] as String;
+    final int targetCoins = nextTier['requiredCoins'] as int;
+    final int neededCoins = (targetCoins - _userCoins).clamp(0, targetCoins);
+    final double progress = targetCoins > 0
+        ? (_userCoins / targetCoins).clamp(0.0, 1.0)
+        : 1.0;
+    final int progressPercent = (progress * 100).round();
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1A2E) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark
+              ? const Color(0xFF2E2A42)
+              : const Color(0xFFE5E7EB),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Row: Title + Target Coins Pill
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isMaxTier ? 'Royalty Level' : 'Next Title to Unlock',
+                      style: TextStyle(
+                        color: isDark
+                            ? const Color(0xFF9CA3AF)
+                            : const Color(0xFF6B7280),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Roboto',
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isMaxTier ? 'All Titles Unlocked' : nextTierName,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Roboto',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDB933).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFFFDB933).withValues(alpha: 0.4),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.monetization_on_rounded,
+                      size: 15,
+                      color: Color(0xFFFDB933),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${_formatCoins(targetCoins)} Coins',
+                      style: const TextStyle(
+                        color: Color(0xFFFDB933),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Roboto',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Progress Bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 8,
+              child: Stack(
+                children: [
+                  Container(
+                    color: isDark
+                        ? const Color(0xFF2A2740)
+                        : const Color(0xFFE5E7EB),
+                  ),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: progress,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFFFA22CC),
+                            Color(0xFFFDB933),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Bottom Info Row: Coins needed + Percentage
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  isMaxTier
+                      ? 'Supreme VIP Status • Max privileges'
+                      : (neededCoins > 0
+                          ? '${_formatCoins(neededCoins)} coins needed to unlock'
+                          : '$nextTierName unlocked!'),
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFF9CA3AF)
+                        : const Color(0xFF6B7280),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              Text(
+                '$progressPercent%',
+                style: const TextStyle(
+                  color: Color(0xFFFDB933),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Tier Milestone Dots & Lock Icon
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: List.generate(_tiers.length, (index) {
+                    final bool isReached = index <= _currentIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: isReached ? 9 : 8,
+                      height: isReached ? 9 : 8,
+                      decoration: BoxDecoration(
+                        color: isReached
+                            ? const Color(0xFFFDB933)
+                            : (isDark
+                                ? const Color(0xFF3A364E)
+                                : const Color(0xFFD1D5DB)),
+                        shape: BoxShape.circle,
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(width: 14),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: isMaxTier
+                      ? const Color(0xFFFDB933)
+                      : const Color(0xFF888B94),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isMaxTier
+                      ? Icons.lock_open_rounded
+                      : Icons.lock_rounded,
+                  color: Colors.white,
+                  size: 14,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

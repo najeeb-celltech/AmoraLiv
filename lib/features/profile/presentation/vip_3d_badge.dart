@@ -15,7 +15,7 @@ enum VipTierType {
   silver(
     displayName: 'Silver',
     assetPath: 'assets/images/vip_badge_silver.png',
-    glowColor: Color(0xFF93C5FD),
+    glowColor: Color(0xFF94A3B8),
   ),
   royalGold(
     displayName: 'Royal Gold',
@@ -172,7 +172,7 @@ class _Vip3DBadgeState extends State<Vip3DBadge>
                             stops: const [0.0, 0.40, 0.50, 0.60, 1.0],
                           ).createShader(bounds);
                         },
-                        blendMode: BlendMode.srcATop,
+                        blendMode: BlendMode.srcIn,
                         child: Image.asset(
                           tier.assetPath,
                           width: widget.size,
