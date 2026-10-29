@@ -377,207 +377,112 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
         : 1.0;
     final int progressPercent = (progress * 100).round();
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1A2E) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFF2E2A42)
-              : const Color(0xFFE5E7EB),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Row: Title + Target Coins Pill
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isMaxTier ? 'Royalty Level' : 'Next Title to Unlock',
-                      style: TextStyle(
-                        color: isDark
-                            ? const Color(0xFF9CA3AF)
-                            : const Color(0xFF6B7280),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Roboto',
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isMaxTier ? 'All Titles Unlocked' : nextTierName,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF1E1E1E),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Roboto',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFDB933).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFFFDB933).withValues(alpha: 0.4),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.monetization_on_rounded,
-                      size: 15,
-                      color: Color(0xFFFDB933),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '${_formatCoins(targetCoins)} Coins',
-                      style: const TextStyle(
-                        color: Color(0xFFFDB933),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Roboto',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Progress Bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              height: 8,
-              child: Stack(
-                children: [
-                  Container(
-                    color: isDark
-                        ? const Color(0xFF2A2740)
-                        : const Color(0xFFE5E7EB),
-                  ),
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: progress,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(0xFFFA22CC),
-                            Color(0xFFFDB933),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Bottom Info Row: Coins needed + Percentage
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  isMaxTier
-                      ? 'Supreme VIP Status • Max privileges'
-                      : (neededCoins > 0
-                          ? '${_formatCoins(neededCoins)} coins needed to unlock'
-                          : '$nextTierName unlocked!'),
-                  style: TextStyle(
-                    color: isDark
-                        ? const Color(0xFF9CA3AF)
-                        : const Color(0xFF6B7280),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: 'Roboto',
-                  ),
-                ),
-              ),
-              Text(
-                '$progressPercent%',
-                style: const TextStyle(
-                  color: Color(0xFFFDB933),
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Title Row: Next Title + Target Coins
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                isMaxTier ? 'All Titles Unlocked' : 'Progress to $nextTierName',
+                style: TextStyle(
+                  color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   fontFamily: 'Roboto',
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.monetization_on_rounded,
+                  size: 16,
+                  color: Color(0xFFFDB933),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  isMaxTier ? 'Max Level' : '${_formatCoins(targetCoins)} Coins',
+                  style: const TextStyle(
+                    color: Color(0xFFFDB933),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
 
-          // Tier Milestone Dots & Lock Icon
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(_tiers.length, (index) {
-                    final bool isReached = index <= _currentIndex;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: isReached ? 9 : 8,
-                      height: isReached ? 9 : 8,
-                      decoration: BoxDecoration(
-                        color: isReached
-                            ? const Color(0xFFFDB933)
-                            : (isDark
-                                ? const Color(0xFF3A364E)
-                                : const Color(0xFFD1D5DB)),
-                        shape: BoxShape.circle,
+        // Clean Progress Bar
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            height: 6,
+            child: Stack(
+              children: [
+                Container(
+                  color: isDark
+                      ? const Color(0xFF2A2740)
+                      : const Color(0xFFE5E7EB),
+                ),
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: progress,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0xFFFA22CC),
+                          Color(0xFFFDB933),
+                        ],
                       ),
-                    );
-                  }),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: isMaxTier
-                      ? const Color(0xFFFDB933)
-                      : const Color(0xFF888B94),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isMaxTier
-                      ? Icons.lock_open_rounded
-                      : Icons.lock_rounded,
-                  color: Colors.white,
-                  size: 14,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+
+        // Subtext Row: Coins Needed + Percentage
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                isMaxTier
+                    ? 'Supreme VIP status achieved'
+                    : '${_formatCoins(neededCoins)} coins needed to unlock',
+                style: TextStyle(
+                  color: isDark
+                      ? const Color(0xFF9CA3AF)
+                      : const Color(0xFF6B7280),
+                  fontSize: 13,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+            ),
+            Text(
+              '$progressPercent%',
+              style: TextStyle(
+                color: isDark
+                    ? const Color(0xFF9CA3AF)
+                    : const Color(0xFF6B7280),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Roboto',
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
