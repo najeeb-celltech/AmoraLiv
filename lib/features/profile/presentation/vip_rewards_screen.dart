@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/amoraliv_icons.dart';
 import 'package:flutter/services.dart';
 import '../../wallet/data/wallet_repository.dart';
 import 'vip_3d_badge.dart';
@@ -232,36 +233,14 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                       SizedBox(height: 24),
                       
                       // Benefits Header
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Benefits',
-                            style: TextStyle(
-                              color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Roboto',
-                            ),
-                          ),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: context.isDark ? Color(0xFF3A3A3C) : Color(0xFFE5E7EB)),
-                            ),
-                            child: Text(
-                              'View All',
-                              style: TextStyle(
-                                color: Color(0xFF6B7280),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Roboto',
-                              ),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Benefits',
+                        style: TextStyle(
+                          color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Roboto',
+                        ),
                       ),
                       
                       SizedBox(height: 32),
@@ -446,12 +425,8 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.monetization_on_rounded,
-                  size: 16,
-                  color: Color(0xFFFDB933),
-                ),
-                const SizedBox(width: 4),
+                const AmoraCoinIcon(size: 16),
+                const SizedBox(width: 5),
                 Text(
                   isMaxTier ? 'Max Level' : '${_formatCoins(targetCoins)} Coins',
                   style: const TextStyle(
