@@ -122,16 +122,39 @@ class AccountSettingsScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                CurrentUserAvatar(
-                  size: 56,
-                  showBorder: false,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => MyProfileScreen(profile: liveProfile),
+                SizedBox(
+                  width: 64,
+                  height: 77.5,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned(
+                        top: 1.45,
+                        left: 1.45,
+                        child: CurrentUserAvatar(
+                          size: 61.1,
+                          showBorder: false,
+                          profile: liveProfile,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => MyProfileScreen(profile: liveProfile),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    );
-                  },
+                      IgnorePointer(
+                        child: Image.asset(
+                          'assets/images/vip_avatar_frame_rookie.png',
+                          width: 64,
+                          height: 77.5,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 SizedBox(width: 16),
                 Expanded(
