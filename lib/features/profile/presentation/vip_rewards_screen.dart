@@ -23,36 +23,29 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
     {'name': 'Bronze', 'color': Color(0xFFCD7F32), 'requiredCoins': 10000},
     {'name': 'Silver', 'color': Color(0xFF94A3B8), 'requiredCoins': 50000},
     {'name': 'Royal Gold', 'color': Color(0xFFF59E0B), 'requiredCoins': 150000},
-    {'name': 'Imperial Platinum', 'color': Color(0xFF38BDF8), 'requiredCoins': 500000},
+    {
+      'name': 'Imperial Platinum',
+      'color': Color(0xFF38BDF8),
+      'requiredCoins': 500000,
+    },
     {'name': 'Diamond', 'color': Color(0xFFE11D48), 'requiredCoins': 1500000},
-    {'name': 'Amora Black', 'color': Color(0xFFA855F7), 'requiredCoins': 5000000},
+    {
+      'name': 'Amora Black',
+      'color': Color(0xFFA855F7),
+      'requiredCoins': 5000000,
+    },
   ];
 
   final List<Map<String, String>> _benefits = const [
-    {
-      'title': 'Avatar Gift',
-      'subtitle': 'Send a Gift of your VIP Status icon',
-    },
-    {
-      'title': 'Invisible Mode',
-      'subtitle': 'Watch live streams anonymously',
-    },
-    {
-      'title': 'Custom Gift',
-      'subtitle': 'Create your own Gift each month',
-    },
-    {
-      'title': 'Status Gifts',
-      'subtitle': 'Get a free Gift every week',
-    },
+    {'title': 'Avatar Gift', 'subtitle': 'Send a Gift of your VIP Status icon'},
+    {'title': 'Invisible Mode', 'subtitle': 'Watch live streams anonymously'},
+    {'title': 'Custom Gift', 'subtitle': 'Create your own Gift each month'},
+    {'title': 'Status Gifts', 'subtitle': 'Get a free Gift every week'},
     {
       'title': 'Coin Coupons',
       'subtitle': 'Extra Coins on selected offers monthly',
     },
-    {
-      'title': 'VIP Manager',
-      'subtitle': 'Access personal support anytime',
-    },
+    {'title': 'VIP Manager', 'subtitle': 'Access personal support anytime'},
     {
       'title': 'VIP a Friend',
       'subtitle': "Upgrade your friend's Status each month",
@@ -62,7 +55,10 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _currentIndex, viewportFraction: 0.42);
+    _pageController = PageController(
+      initialPage: _currentIndex,
+      viewportFraction: 0.42,
+    );
     _loadUserCoins();
   }
 
@@ -105,7 +101,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.isDark ? Theme.of(context).scaffoldBackgroundColor : Color(0xFFF9FAFB),
+      backgroundColor: context.isDark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : Color(0xFFF9FAFB),
       appBar: AppBar(
         backgroundColor: Color(0xFFFA22CC),
         elevation: 0,
@@ -114,7 +112,11 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -141,7 +143,8 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
               child: AnimatedBuilder(
                 animation: _pageController,
                 builder: (context, _) {
-                  final double page = (_pageController.hasClients &&
+                  final double page =
+                      (_pageController.hasClients &&
                           _pageController.position.haveDimensions)
                       ? (_pageController.page ?? _currentIndex.toDouble())
                       : _currentIndex.toDouble();
@@ -175,7 +178,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(height: 32),
-                
+
                 // Tiers Section (Swipeable)
                 SizedBox(
                   height: 172,
@@ -196,7 +199,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                           opacity: isSelected ? 1.0 : 0.35,
                           child: AnimatedScale(
                             duration: const Duration(milliseconds: 200),
-                            scale: isSelected ? 1.0 : 0.8, // subtle scale effect
+                            scale: isSelected
+                                ? 1.0
+                                : 0.8, // subtle scale effect
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () {
@@ -218,9 +223,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                     },
                   ),
                 ),
-                
+
                 SizedBox(height: 48),
-                
+
                 // Progress Section
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -229,22 +234,29 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                     children: [
                       _buildProgressContent(context.isDark),
                       const SizedBox(height: 24),
-                      Divider(color: context.isDark ? Color(0xFF2A2740) : Color(0xFFE5E7EB), thickness: 1),
+                      Divider(
+                        color: context.isDark
+                            ? Color(0xFF2A2740)
+                            : Color(0xFFE5E7EB),
+                        thickness: 1,
+                      ),
                       SizedBox(height: 24),
-                      
+
                       // Benefits Header
                       Text(
                         'Benefits',
                         style: TextStyle(
-                          color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                          color: context.isDark
+                              ? Colors.white
+                              : Color(0xFF1E1E1E),
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Roboto',
                         ),
                       ),
-                      
+
                       SizedBox(height: 32),
-                      
+
                       // Benefits List
                       for (int i = 0; i < _benefits.length; i++)
                         _buildBenefitItem(
@@ -258,7 +270,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
               ],
             ),
           ),
-          
+
           // Floating Bottom Button
           Positioned(
             left: 20,
@@ -269,7 +281,11 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                  colors: [
+                    Color(0xFFFA22CC),
+                    Color(0xFF936CE0),
+                    Color(0xFF34ACEA),
+                  ],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
@@ -306,7 +322,11 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
     );
   }
 
-  Widget _buildBenefitItem(String title, String subtitle, {required bool isUnlocked}) {
+  Widget _buildBenefitItem(
+    String title,
+    String subtitle, {
+    required bool isUnlocked,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: 32),
       child: Row(
@@ -334,8 +354,12 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                   subtitle,
                   style: TextStyle(
                     color: isUnlocked
-                        ? (context.isDark ? Color(0xFF9CA3AF) : Color(0xFF6B7280))
-                        : (context.isDark ? Color(0xFF6B7280) : Color(0xFFB0B7C3)),
+                        ? (context.isDark
+                              ? Color(0xFF9CA3AF)
+                              : Color(0xFF6B7280))
+                        : (context.isDark
+                              ? Color(0xFF6B7280)
+                              : Color(0xFFB0B7C3)),
                     fontSize: 13,
                     fontFamily: 'Roboto',
                     height: 1.2,
@@ -352,7 +376,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
             child: Icon(
               isUnlocked ? Icons.star_rounded : Icons.lock_rounded,
               key: ValueKey<bool>(isUnlocked),
-              color: isUnlocked ? const Color(0xFFFDB933) : const Color(0xFF9CA3AF),
+              color: isUnlocked
+                  ? const Color(0xFFFDB933)
+                  : const Color(0xFF9CA3AF),
               size: 20,
             ),
           ),
@@ -381,7 +407,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
           name,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: isActive ? (context.isDark ? Colors.white : const Color(0xFF1E1E1E)) : const Color(0xFF9CA3AF),
+            color: isActive
+                ? (context.isDark ? Colors.white : const Color(0xFF1E1E1E))
+                : const Color(0xFF9CA3AF),
             fontSize: isActive ? 15 : 13,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
             fontFamily: 'Roboto',
@@ -428,7 +456,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                 const AmoraCoinIcon(size: 16),
                 const SizedBox(width: 5),
                 Text(
-                  isMaxTier ? 'Max Level' : '${_formatCoins(targetCoins)} Coins',
+                  isMaxTier
+                      ? 'Max Level'
+                      : '${_formatCoins(targetCoins)} Coins',
                   style: const TextStyle(
                     color: Color(0xFFFDB933),
                     fontSize: 15,
@@ -460,7 +490,8 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                   child: AnimatedBuilder(
                     animation: _pageController,
                     builder: (context, _) {
-                      final double page = (_pageController.hasClients &&
+                      final double page =
+                          (_pageController.hasClients &&
                               _pageController.position.haveDimensions)
                           ? (_pageController.page ?? _currentIndex.toDouble())
                           : _currentIndex.toDouble();
@@ -470,7 +501,8 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                           gradient: LinearGradient(
                             colors: [
                               tierColor,
-                              Color.lerp(tierColor, Colors.white, 0.25) ?? tierColor,
+                              Color.lerp(tierColor, Colors.white, 0.25) ??
+                                  tierColor,
                             ],
                           ),
                         ),

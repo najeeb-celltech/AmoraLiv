@@ -50,13 +50,6 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
           icon: Icon(Icons.arrow_back, color: context.amoraliv.ink),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.help_outline_rounded, color: context.amoraliv.ink),
-            onPressed: () {},
-          ),
-          SizedBox(width: 8),
-        ],
       ),
       body: Padding(
         padding: EdgeInsets.symmetric(horizontal: 24.0),
