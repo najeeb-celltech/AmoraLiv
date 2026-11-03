@@ -46,6 +46,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
   final LiveRoom room;
   final bool isHost;
   final bool hostInvited;
+  final bool isResumingFromPip;
   final VoidCallback? onBack;
 
   const LiveRoomScreen({
@@ -53,6 +54,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
     required this.room,
     required this.isHost,
     this.hostInvited = false,
+    this.isResumingFromPip = false,
     this.onBack,
   });
 
@@ -60,24 +62,23 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
 
   static void show(BuildContext context, {required LiveRoom room, required bool isHost, bool hostInvited = false}) {
     LiveMiniPlayerService.instance.close();
-    if (_overlayEntry != null) {
-      _overlayEntry!.remove();
-      _overlayEntry = null;
-    }
-    _overlayEntry = OverlayEntry(
-      builder: (ctx) => LiveRoomScreen(
-        room: room,
-        isHost: isHost,
-        hostInvited: hostInvited,
-        onBack: () => closeOverlay(),
+    closeOverlay();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LiveRoomScreen(
+          room: room,
+          isHost: isHost,
+          hostInvited: hostInvited,
+        ),
       ),
     );
-    Overlay.of(context).insert(_overlayEntry!);
   }
 
   static void closeOverlay() {
     if (_overlayEntry != null) {
-      _overlayEntry!.remove();
+      try {
+        _overlayEntry!.remove();
+      } catch (_) {}
       _overlayEntry = null;
     }
   }
@@ -138,6 +139,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   late LiveRoom _room;
   late int _diamondCount;
   bool _ready = false;
+  bool _isTransitioningToPip = false;
   bool _leaving = false;
   bool _joinFailed = false;
   bool _muted = false;
@@ -412,6 +414,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     _onStage = widget.isHost;
     _invitedByHost = widget.hostInvited && !widget.isHost;
     _viewers = _room.viewerCount.clamp(1, 1 << 20);
+    if (widget.isResumingFromPip) {
+      _ready = true;
+    }
     _burstAnim = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: 1600),
@@ -432,6 +437,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _myAvatar = initialAvatar;
     } else {
       _myAvatar = _realProfileImageFor(initialMe?.data['displayName'] as String? ?? 'me');
+    }
+    final myAuth = (initialMe?.data['authId'] as String?)?.trim();
+    if (myAuth != null && myAuth.isNotEmpty) {
+      _authId = myAuth;
+      _zegoUserId = sanitizeZegoUserId(myAuth);
     }
     _bootstrap();
     _fetchHostProfileIfNeeded();
@@ -466,7 +476,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _bootstrap() async {
-    _seedDemoComments();
+    if (!widget.isResumingFromPip) {
+      _seedDemoComments();
+    }
     final hostKey = _room.hostId.isNotEmpty
         ? _room.hostId
         : (_room.id.isNotEmpty ? _room.id : 'host');
@@ -835,8 +847,117 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     Navigator.pop(context);
   }
 
+  void _bindZegoListeners() {
+    final appSign = AppEnv.zegoAppSign.trim().toLowerCase();
+    final useAppSign = RegExp(r'^[0-9a-f]{64}$').hasMatch(appSign);
+
+    ZegoExpressEngine.onDebugError = (code, fn, info) {
+      debugPrint('ZEGO live debug $code $fn $info');
+    };
+    ZegoExpressEngine.onPublisherStateUpdate = (streamID, state, errorCode, _) {
+      debugPrint('ZEGO live publish $state err=$errorCode stream=$streamID');
+      if (errorCode != 0 &&
+          state == ZegoPublisherState.NoPublish &&
+          mounted &&
+          !_leaving) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Live stream error ($errorCode).')),
+        );
+      }
+    };
+    ZegoExpressEngine.onRoomTokenWillExpire = (roomID, _) async {
+      if (_leaving || roomID != _room.zegoRoomId) return;
+      if (useAppSign) return;
+      try {
+        final next = await sl<CallsRepository>().tokenForRoom(
+          roomId: _room.zegoRoomId,
+          kind: 'video',
+        );
+        await ZegoExpressEngine.instance.renewToken(
+          _room.zegoRoomId,
+          next.token,
+        );
+      } catch (e) {
+        debugPrint('ZEGO live renewToken failed: $e');
+      }
+    };
+
+    ZegoExpressEngine.onRoomStreamUpdate = (roomID, updateType, streamList, _) {
+      if (_leaving || roomID != _room.zegoRoomId) return;
+      if (updateType == ZegoUpdateType.Add) {
+        for (final s in streamList) {
+          if (s.streamID == _selfStreamId) continue;
+          if (!_remoteStreams.contains(s.streamID)) {
+            _remoteStreams.add(s.streamID);
+          }
+          _playRemote(s.streamID);
+        }
+        if (mounted) setState(() {});
+      } else {
+        for (final s in streamList) {
+          _remoteStreams.remove(s.streamID);
+          ZegoExpressEngine.instance.stopPlayingStream(s.streamID);
+        }
+        if (_featuredSlot != null && !_stageSlots.contains(_featuredSlot)) {
+          _featuredSlot = null;
+        }
+        if (mounted) setState(() {});
+      }
+    };
+
+    ZegoExpressEngine.onRoomUserUpdate = (roomID, updateType, userList) {
+      if (_leaving || roomID != _room.zegoRoomId) return;
+      final delta = userList.length;
+      if (updateType == ZegoUpdateType.Add) {
+        _viewers += delta;
+      } else {
+        _viewers = (_viewers - delta).clamp(1, 1 << 20);
+      }
+      if (mounted) setState(() {});
+    };
+
+    ZegoExpressEngine.onIMRecvBarrageMessage = (roomID, messages) {
+      if (_leaving || roomID != _room.zegoRoomId) return;
+      for (final m in messages) {
+        _handlePayload(m.message, m.fromUser.userName);
+      }
+    };
+
+    ZegoExpressEngine.onIMRecvCustomCommand = (roomID, fromUser, command) {
+      if (_leaving || roomID != _room.zegoRoomId) return;
+      _handleCommand(command, fromUser.userID, fromUser.userName);
+    };
+
+    ZegoExpressEngine.onRoomStateChanged =
+        (roomID, reason, errorCode, _) async {
+      if (_leaving || roomID != _room.zegoRoomId) return;
+      debugPrint('ZEGO live room $reason err=$errorCode');
+      if (reason == ZegoRoomStateChangedReason.Logined ||
+          reason == ZegoRoomStateChangedReason.Reconnected) {
+        await _configureMedia();
+        if (_canPublish && _localViewId != -1) await _publish();
+        _joinTimeout?.cancel();
+        if (mounted) setState(() => _ready = true);
+      } else if (reason == ZegoRoomStateChangedReason.LoginFailed ||
+          reason == ZegoRoomStateChangedReason.KickOut) {
+        await _failJoin(_loginError(errorCode));
+      }
+    };
+  }
+
   Future<void> _startEngine([Future<dynamic>? profileF]) async {
     try {
+      if (widget.isResumingFromPip) {
+        _bindZegoListeners();
+        _joinTimeout?.cancel();
+        _startHeartbeat();
+        if (mounted) setState(() => _ready = true);
+        if (_canPublish && _localViewId != -1) {
+          await _publish();
+        }
+        return;
+      }
+
       if (_canPublish) {
         final granted = await _requestMedia();
         if (!granted) {
@@ -868,6 +989,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         } catch (_) {}
       }
 
+      final appSign = AppEnv.zegoAppSign.trim().toLowerCase();
+      final useAppSign = RegExp(r'^[0-9a-f]{64}$').hasMatch(appSign);
+
       ZegoRoomCredentials creds;
       try {
         creds = await sl<CallsRepository>().tokenForRoom(
@@ -875,14 +999,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           kind: 'video',
         );
       } catch (e) {
-        if (!widget.isHost) {
+        if (useAppSign) {
+          debugPrint('ZEGO token fetch failed, using AppSign direct auth: $e');
+          final myId = _authId.isNotEmpty
+              ? sanitizeZegoUserId(_authId)
+              : 'host_${DateTime.now().millisecondsSinceEpoch % 1000000}';
+          creds = ZegoRoomCredentials(
+            token: '',
+            appId: AppEnv.zegoAppId,
+            userId: myId,
+          );
+        } else if (!widget.isHost) {
           debugPrint('Viewer ZEGO token fallback: $e');
           _joinTimeout?.cancel();
           if (mounted) setState(() => _ready = true);
           _startHeartbeat();
           return;
+        } else {
+          rethrow;
         }
-        rethrow;
       }
 
       _zegoUserId = creds.userId;
@@ -900,12 +1035,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         );
         return;
       }
-      final appSign = AppEnv.zegoAppSign.trim().toLowerCase();
-      final useAppSign = RegExp(r'^[0-9a-f]{64}$').hasMatch(appSign);
-
       try {
         await ZegoExpressEngine.destroyEngine();
       } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 150));
 
       await ZegoExpressEngine.createEngineWithProfile(
         ZegoEngineProfile(
@@ -916,99 +1049,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         ),
       );
 
-      ZegoExpressEngine.onDebugError = (code, fn, info) {
-        debugPrint('ZEGO live debug   ');
-      };
-      ZegoExpressEngine
-          .onPublisherStateUpdate = (streamID, state, errorCode, _) {
-        debugPrint('ZEGO live publish  err= stream=');
-        if (errorCode != 0 &&
-            state == ZegoPublisherState.NoPublish &&
-            mounted &&
-            !_leaving) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Live stream error ().')),
-          );
-        }
-      };
-      ZegoExpressEngine.onRoomTokenWillExpire = (roomID, _) async {
-        if (_leaving || roomID != _room.zegoRoomId) return;
-        try {
-          final next = await sl<CallsRepository>().tokenForRoom(
-            roomId: _room.zegoRoomId,
-            kind: 'video',
-          );
-          await ZegoExpressEngine.instance.renewToken(
-            _room.zegoRoomId,
-            next.token,
-          );
-        } catch (e) {
-          debugPrint('ZEGO live renewToken failed: ');
-        }
-      };
-
-      ZegoExpressEngine
-          .onRoomStreamUpdate = (roomID, updateType, streamList, _) {
-        if (_leaving || roomID != _room.zegoRoomId) return;
-        if (updateType == ZegoUpdateType.Add) {
-          for (final s in streamList) {
-            if (s.streamID == _selfStreamId) continue;
-            if (!_remoteStreams.contains(s.streamID)) {
-              _remoteStreams.add(s.streamID);
-            }
-            _playRemote(s.streamID);
-          }
-          if (mounted) setState(() {});
-        } else {
-          for (final s in streamList) {
-            _remoteStreams.remove(s.streamID);
-            ZegoExpressEngine.instance.stopPlayingStream(s.streamID);
-          }
-          if (_featuredSlot != null && !_stageSlots.contains(_featuredSlot)) {
-            _featuredSlot = null;
-          }
-          if (mounted) setState(() {});
-        }
-      };
-
-      ZegoExpressEngine.onRoomUserUpdate = (roomID, updateType, userList) {
-        if (_leaving || roomID != _room.zegoRoomId) return;
-        final delta = userList.length;
-        if (updateType == ZegoUpdateType.Add) {
-          _viewers += delta;
-        } else {
-          _viewers = (_viewers - delta).clamp(1, 1 << 20);
-        }
-        if (mounted) setState(() {});
-      };
-
-      ZegoExpressEngine.onIMRecvBarrageMessage = (roomID, messages) {
-        if (_leaving || roomID != _room.zegoRoomId) return;
-        for (final m in messages) {
-          _handlePayload(m.message, m.fromUser.userName);
-        }
-      };
-
-      ZegoExpressEngine.onIMRecvCustomCommand = (roomID, fromUser, command) {
-        if (_leaving || roomID != _room.zegoRoomId) return;
-        _handleCommand(command, fromUser.userID, fromUser.userName);
-      };
-
-      ZegoExpressEngine.onRoomStateChanged =
-          (roomID, reason, errorCode, _) async {
-            if (_leaving || roomID != _room.zegoRoomId) return;
-            debugPrint('ZEGO live room $reason err=$errorCode');
-            if (reason == ZegoRoomStateChangedReason.Logined ||
-                reason == ZegoRoomStateChangedReason.Reconnected) {
-              await _configureMedia();
-              if (_canPublish && _localViewId != -1) await _publish();
-              _joinTimeout?.cancel();
-              if (mounted) setState(() => _ready = true);
-            } else if (reason == ZegoRoomStateChangedReason.LoginFailed ||
-                reason == ZegoRoomStateChangedReason.KickOut) {
-              await _failJoin(_loginError(errorCode));
-            }
-          };
+      _bindZegoListeners();
 
       final user = ZegoUser(
         _zegoUserId,
@@ -1918,6 +1959,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     try {
       await ZegoExpressEngine.instance.stopPreview();
     } catch (_) {}
+    if (_localViewId != -1) {
+      try {
+        await ZegoExpressEngine.instance.destroyCanvasView(_localViewId);
+      } catch (_) {}
+      _localViewId = -1;
+    }
+    for (final viewId in _remoteViews.values) {
+      try {
+        await ZegoExpressEngine.instance.destroyCanvasView(viewId);
+      } catch (_) {}
+    }
+    _remoteViews.clear();
     for (final streamId in List<String>.from(_remoteStreams)) {
       try {
         await ZegoExpressEngine.instance.stopPlayingStream(streamId);
@@ -1932,15 +1985,40 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     if (mounted) {
       if (widget.onBack != null) {
         widget.onBack!();
-      } else {
+      } else if (Navigator.of(context).canPop()) {
         Navigator.pop(context);
       }
     }
   }
 
+  Future<void> _handleBack() async {
+    final isPipOn = await PipPermissionService.isPipModeEnabled();
+    if (isPipOn && mounted) {
+      _isTransitioningToPip = true;
+      await LiveMiniPlayerService.instance.showMiniPlayer(
+        context: context,
+        room: _room,
+        rooms: [_room],
+        currentIndex: 0,
+        isHost: widget.isHost,
+        popCurrentRoute: false,
+      );
+      if (widget.onBack != null) {
+        widget.onBack!();
+      } else if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } else {
+      LiveMiniPlayerService.instance.close();
+      await _leave();
+    }
+  }
+
   @override
   void dispose() {
-    LiveMiniPlayerService.instance.unregisterActiveLiveStream();
+    if (!_isTransitioningToPip) {
+      LiveMiniPlayerService.instance.unregisterActiveLiveStream();
+    }
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_keepScreenAwake(false));
     _simChatTimer?.cancel();
@@ -1961,7 +2039,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     ZegoExpressEngine.onPublisherStateUpdate = null;
     ZegoExpressEngine.onRoomTokenWillExpire = null;
     ZegoExpressEngine.onDebugError = null;
-    if (!_leaving) {
+    if (!_leaving && !_isTransitioningToPip) {
       if (widget.isHost) unawaited(_endRoomQuietly());
       unawaited(() async {
         try {
@@ -1981,22 +2059,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
-          if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            final isPipOn = await PipPermissionService.isPipModeEnabled();
-            if (isPipOn && context.mounted) {
-              LiveMiniPlayerService.instance.showMiniPlayer(
-                context: context,
-                room: _room,
-                rooms: [_room],
-                currentIndex: 0,
-              );
-            } else if (context.mounted) {
-              LiveMiniPlayerService.instance.close();
-              Navigator.of(context).pop();
-            }
-          }
+          await _handleBack();
         }
       },
       child: Scaffold(
@@ -2418,24 +2481,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       TapBounce(
-                        onTap: () async {
-                          if (widget.onBack != null) {
-                            widget.onBack!();
-                          } else {
-                            final isPipOn = await PipPermissionService.isPipModeEnabled();
-                            if (isPipOn && mounted) {
-                              LiveMiniPlayerService.instance.showMiniPlayer(
-                                context: context,
-                                room: _room,
-                                rooms: [_room],
-                                currentIndex: 0,
-                              );
-                            } else if (mounted) {
-                              LiveMiniPlayerService.instance.close();
-                              Navigator.of(context).pop();
-                            }
-                          }
-                        },
+                        onTap: () => _handleBack(),
                         child: Container(
                           width: 36,
                           height: 36,
@@ -3028,10 +3074,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.08),
                                         shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.28),
-                                          width: 1.0,
-                                        ),
                                       ),
                                       child: Icon(_muted ? Iconsax.microphone_slash : Iconsax.microphone, color: Colors.white, size: 24),
                                     ),
@@ -3051,10 +3093,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.08),
                                         shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.28),
-                                          width: 1.0,
-                                        ),
                                       ),
                                       child: Icon(_cameraOn ? Iconsax.video : Iconsax.video_slash_copy, color: Colors.white, size: 24),
                                     ),
@@ -3529,7 +3567,10 @@ class _ZegoCanvasState extends State<_ZegoCanvas> {
   @override
   void dispose() {
     if (_viewId != null) {
-      ZegoExpressEngine.instance.destroyCanvasView(_viewId!);
+      try {
+        ZegoExpressEngine.instance.destroyCanvasView(_viewId!);
+      } catch (_) {}
+      _viewId = null;
     }
     super.dispose();
   }

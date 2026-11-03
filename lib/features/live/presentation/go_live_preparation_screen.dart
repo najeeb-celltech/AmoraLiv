@@ -48,8 +48,11 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   @override
   void dispose() {
     if (_localViewId != null) {
-      ZegoExpressEngine.instance.stopPreview();
-      ZegoExpressEngine.instance.destroyCanvasView(_localViewId!);
+      try {
+        ZegoExpressEngine.instance.stopPreview();
+        ZegoExpressEngine.instance.destroyCanvasView(_localViewId!);
+      } catch (_) {}
+      _localViewId = null;
     }
     super.dispose();
   }
@@ -60,9 +63,18 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     final useAppSign = RegExp(r'^[0-9a-f]{64}$').hasMatch(appSign);
 
     try {
+      if (_localViewId != null) {
+        try {
+          await ZegoExpressEngine.instance.stopPreview();
+          await ZegoExpressEngine.instance.destroyCanvasView(_localViewId!);
+        } catch (_) {}
+        _localViewId = null;
+      }
       try {
         await ZegoExpressEngine.destroyEngine();
       } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
       await ZegoExpressEngine.createEngineWithProfile(
         ZegoEngineProfile(
           appId,
@@ -394,15 +406,16 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       final myName = (initialMe?.data['displayName'] as String?)?.trim() ?? 'Me';
 
       // Fallback to local room if backend fails
+      final now = DateTime.now().millisecondsSinceEpoch;
       room = LiveRoom(
-        id: 'local_live_01',
+        id: 'local_live_$now',
         hostId: initialMe?.$id ?? 'my_id',
         hostName: myName,
         hostAvatarFileId: myAvatar,
         title: _description,
         mode: liveMode,
         status: 'live',
-        zegoRoomId: 'room_local',
+        zegoRoomId: 'room_local_$now',
         viewerCount: 0,
         coHostIds: [],
         startedAt: DateTime.now().toIso8601String(),
@@ -410,9 +423,23 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       );
     }
 
+    if (_localViewId != null) {
+      try {
+        await ZegoExpressEngine.instance.stopPreview();
+        await ZegoExpressEngine.instance.destroyCanvasView(_localViewId!);
+        _localViewId = null;
+      } catch (_) {}
+    }
+
     if (!mounted) return;
-    Navigator.pop(context); // close the prep screen
-    LiveRoomScreen.show(context, room: room, isHost: true);
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => LiveRoomScreen(
+          room: room!,
+          isHost: true,
+        ),
+      ),
+    );
   }
 
   @override

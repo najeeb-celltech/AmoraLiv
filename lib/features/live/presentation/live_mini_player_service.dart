@@ -5,6 +5,9 @@ import 'package:video_player/video_player.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../../main.dart' show navigatorKey;
 import '../data/live_repository.dart';
+import 'package:zego_express_engine/zego_express_engine.dart';
+import '../../../core/di/injector.dart';
+import 'live_room_screen.dart';
 import 'live_swipe_screen.dart';
 import 'pip_permission_service.dart';
 
@@ -21,6 +24,7 @@ class LiveMiniPlayerService {
   LiveRoom? _activeRoom;
   List<LiveRoom> _activeRooms = [];
   int _activeCurrentIndex = 0;
+  bool _isHost = false;
 
   bool get isShowing => _overlayEntry != null;
   LiveRoom? get currentRoom => _currentRoom;
@@ -28,6 +32,7 @@ class LiveMiniPlayerService {
   List<LiveRoom> get activeRooms => _activeRooms.isNotEmpty ? _activeRooms : _rooms;
   int get activeCurrentIndex => _activeCurrentIndex;
   bool get hasActiveLiveStream => activeRoom != null;
+  bool get isHost => _isHost;
 
   void registerActiveLiveStream({
     required LiveRoom room,
@@ -63,17 +68,20 @@ class LiveMiniPlayerService {
     required LiveRoom room,
     List<LiveRoom>? rooms,
     int currentIndex = 0,
+    bool isHost = false,
+    bool popCurrentRoute = true,
   }) async {
     final isPipOn = await PipPermissionService.isPipModeEnabled();
     if (!isPipOn) {
       // Picture-in-Picture mode is OFF: the mini player must not work!
       close();
-      if (context.mounted && Navigator.of(context).canPop()) {
+      if (popCurrentRoute && context.mounted && Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
       return;
     }
 
+    _isHost = isHost;
     _currentRoom = room;
     _rooms = (rooms != null && rooms.isNotEmpty) ? rooms : [room];
     _currentIndex = currentIndex.clamp(0, _rooms.length - 1);
@@ -86,8 +94,8 @@ class LiveMiniPlayerService {
     _showOverlay(context: context);
     PipPermissionService.updateNativePipState();
 
-    // Pop the current full-screen live view
-    if (Navigator.of(context).canPop()) {
+    // Pop the current full-screen live view if requested
+    if (popCurrentRoute && Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
   }
@@ -102,6 +110,7 @@ class LiveMiniPlayerService {
     _overlayEntry = OverlayEntry(
       builder: (ctx) => LiveFloatingMiniPlayer(
         room: _currentRoom!,
+        isHost: _isHost,
         onMaximize: maximize,
         onClose: close,
       ),
@@ -114,28 +123,63 @@ class LiveMiniPlayerService {
     final room = _currentRoom ?? _activeRoom;
     final rooms = List<LiveRoom>.from(_rooms.isNotEmpty ? _rooms : _activeRooms);
     final index = _currentIndex;
+    final wasHost = _isHost;
 
-    close();
-
-    if (room != null) {
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => LiveSwipeScreen(
-            rooms: rooms.isNotEmpty ? rooms : [room],
-            initialIndex: index,
-          ),
-        ),
-      );
-    }
-  }
-
-  void close() {
     _removeExistingOverlay();
     _currentRoom = null;
     _activeRoom = null;
     _rooms = [];
     _activeRooms = [];
     _activeCurrentIndex = 0;
+    _isHost = false;
+    PipPermissionService.updateNativePipState();
+
+    if (room != null) {
+      if (wasHost) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => LiveRoomScreen(
+              room: room,
+              isHost: true,
+              isResumingFromPip: true,
+            ),
+          ),
+        );
+      } else {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => LiveSwipeScreen(
+              rooms: rooms.isNotEmpty ? rooms : [room],
+              initialIndex: index,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  void close() {
+    if (_isHost && _currentRoom != null) {
+      final hostRoom = _currentRoom!;
+      try {
+        if (sl.isRegistered<LiveRepository>()) {
+          sl<LiveRepository>().endRoom(hostRoom.id);
+        }
+      } catch (_) {}
+      try {
+        ZegoExpressEngine.instance.stopPublishingStream();
+        ZegoExpressEngine.instance.stopPreview();
+        ZegoExpressEngine.instance.logoutRoom(hostRoom.zegoRoomId);
+        ZegoExpressEngine.destroyEngine();
+      } catch (_) {}
+    }
+    _removeExistingOverlay();
+    _currentRoom = null;
+    _activeRoom = null;
+    _rooms = [];
+    _activeRooms = [];
+    _activeCurrentIndex = 0;
+    _isHost = false;
     PipPermissionService.updateNativePipState();
   }
 }
@@ -143,12 +187,14 @@ class LiveMiniPlayerService {
 /// Tango-style floating miniplayer widget with Dragging, Close icon, Maximize icon, and live playback.
 class LiveFloatingMiniPlayer extends StatefulWidget {
   final LiveRoom room;
+  final bool isHost;
   final VoidCallback onMaximize;
   final VoidCallback onClose;
 
   const LiveFloatingMiniPlayer({
     super.key,
     required this.room,
+    this.isHost = false,
     required this.onMaximize,
     required this.onClose,
   });
@@ -207,14 +253,6 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
     }
   }
 
-  Future<void> _onSettingsTap() async {
-    _hideControlsTimer?.cancel();
-    setState(() {
-      _showControls = false;
-    });
-    await PipPermissionService.openPipSettings();
-  }
-
   void _showControlsOverlay() {
     _hideControlsTimer?.cancel();
     setState(() {
@@ -227,6 +265,14 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
         });
       }
     });
+  }
+
+  Future<void> _onSettingsTap() async {
+    _hideControlsTimer?.cancel();
+    setState(() {
+      _showControls = false;
+    });
+    await PipPermissionService.openPipSettings();
   }
 
   @override
@@ -289,10 +335,6 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
             onTap: () {
               if (_isDragging) return;
               _onMiniPlayerTap();
-            },
-            onDoubleTap: () {
-              if (_isDragging) return;
-              widget.onMaximize();
             },
             child: Material(
               color: Colors.transparent,
@@ -474,7 +516,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                 ),
               ),
 
-              // Top Bar: Small Settings Icon (left) and Close Icon (right) placed freely without circles
+              // Top Bar: Setting Icon (left) and Cross (Close) Icon (right)
               Positioned(
                 top: 6,
                 left: 6,
@@ -482,7 +524,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Small Settings Icon (Picture-in-Picture system settings)
+                    // Setting Icon
                     TapBounce(
                       onTap: _onSettingsTap,
                       child: const Padding(
@@ -492,20 +534,14 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                           color: Colors.white,
                           size: 20,
                           shadows: [
-                            Shadow(
-                              color: Colors.black,
-                              blurRadius: 8,
-                            ),
-                            Shadow(
-                              color: Colors.black87,
-                              blurRadius: 3,
-                            ),
+                            Shadow(color: Colors.black, blurRadius: 8),
+                            Shadow(color: Colors.black87, blurRadius: 3),
                           ],
                         ),
                       ),
                     ),
 
-                    // Close (X) Icon placed freely without circle background
+                    // Cross (Close) Icon
                     TapBounce(
                       onTap: widget.onClose,
                       child: const Padding(
@@ -515,14 +551,8 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                           color: Colors.white,
                           size: 22,
                           shadows: [
-                            Shadow(
-                              color: Colors.black,
-                              blurRadius: 8,
-                            ),
-                            Shadow(
-                              color: Colors.black87,
-                              blurRadius: 3,
-                            ),
+                            Shadow(color: Colors.black, blurRadius: 8),
+                            Shadow(color: Colors.black87, blurRadius: 3),
                           ],
                         ),
                       ),
@@ -531,7 +561,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                 ),
               ),
 
-              // Center: Maximize / Fullscreen Icon placed freely without circle background
+              // Center: Make Big Screen (Fullscreen / Maximize) Icon
               Center(
                 child: TapBounce(
                   onTap: widget.onMaximize,
@@ -542,14 +572,8 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
                       color: Colors.white,
                       size: 38,
                       shadows: [
-                        Shadow(
-                          color: Colors.black,
-                          blurRadius: 10,
-                        ),
-                        Shadow(
-                          color: Colors.black87,
-                          blurRadius: 4,
-                        ),
+                        Shadow(color: Colors.black, blurRadius: 10),
+                        Shadow(color: Colors.black87, blurRadius: 4),
                       ],
                     ),
                   ),

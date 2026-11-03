@@ -23,11 +23,11 @@ class AppEnv {
 
   static const zegoAppId = int.fromEnvironment(
     'ZEGO_APP_ID',
-    defaultValue: 1408592766,
+    defaultValue: 1385153762,
   );
   static const zegoAppSign = String.fromEnvironment(
     'ZEGO_APP_SIGN',
-    defaultValue: 'YOUR_ZEGO_APP_SIGN',
+    defaultValue: '370a28d350da58bdefa971fae3d9e347bdf4eff2bca9693f591fcb1922d92e6b',
   );
 
   static const razorpayKeyId = String.fromEnvironment(
