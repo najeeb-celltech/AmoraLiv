@@ -539,7 +539,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         child: Row(
           children: [
             // Profile avatar
-            const CurrentUserAvatar(),
+            const CurrentUserAvatar(showBadge: true),
             const SizedBox(width: 8),
 
             // Coin balance pill [🟡 balance +]

@@ -290,7 +290,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 child: Row(
                   children: [
                     // 1. User profile avatar (tapping opens Profile screen)
-                    const CurrentUserAvatar(),
+                    const CurrentUserAvatar(showBadge: true),
                     const SizedBox(width: 8),
 
                     // 2. Coin Balance Pill matching reference

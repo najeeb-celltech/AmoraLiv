@@ -890,7 +890,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
       child: Row(
         children: [
           // 1. User profile avatar (tapping opens Profile screen)
-          CurrentUserAvatar(onTap: _openMyProfile),
+          CurrentUserAvatar(showBadge: true, onTap: _openMyProfile),
 
           const SizedBox(width: 8),
 

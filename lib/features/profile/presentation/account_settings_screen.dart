@@ -123,16 +123,16 @@ class AccountSettingsScreen extends ConsumerWidget {
               child: Row(
                 children: [
                 SizedBox(
-                  width: 64,
-                  height: 77.5,
+                  width: 68,
+                  height: 74.5,
                   child: Stack(
                     alignment: Alignment.topCenter,
                     children: [
                       Positioned(
-                        top: 1.45,
-                        left: 1.45,
+                        top: 3.15,
+                        left: 3.15,
                         child: CurrentUserAvatar(
-                          size: 61.1,
+                          size: 61.7,
                           showBorder: false,
                           profile: liveProfile,
                           onTap: () {
@@ -147,8 +147,8 @@ class AccountSettingsScreen extends ConsumerWidget {
                       IgnorePointer(
                         child: Image.asset(
                           'assets/images/vip_avatar_frame_rookie.png',
-                          width: 64,
-                          height: 77.5,
+                          width: 68,
+                          height: 74.5,
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
                         ),

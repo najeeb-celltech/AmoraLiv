@@ -634,7 +634,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                   child: Row(
                     children: [
                       // 1. User profile avatar (tapping opens Profile screen)
-                      CurrentUserAvatar(onTap: _openProfile),
+                      CurrentUserAvatar(showBadge: true, onTap: _openProfile),
                       const SizedBox(width: 8),
 
                       // 2. Coin Balance Pill matching For You

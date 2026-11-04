@@ -22,6 +22,7 @@ class CurrentUserAvatar extends ConsumerWidget {
   final Color? borderColor;
   final String fallbackAsset;
   final models.Document? profile;
+  final bool showBadge;
 
   const CurrentUserAvatar({
     super.key,
@@ -31,6 +32,7 @@ class CurrentUserAvatar extends ConsumerWidget {
     this.borderColor,
     this.fallbackAsset = 'assets/images/koala_profile_cover.jpg',
     this.profile,
+    this.showBadge = false,
   });
 
   @override
@@ -42,6 +44,7 @@ class CurrentUserAvatar extends ConsumerWidget {
         profile;
 
     final rawAvatar = (activeProfile?.data['avatarFileId'] as String?)?.trim() ?? '';
+    final imageSize = showBadge ? (size * (784.0 / 864.0)) : size;
 
     Widget avatarImage;
     if (rawAvatar.isNotEmpty) {
@@ -50,8 +53,8 @@ class CurrentUserAvatar extends ConsumerWidget {
           File(rawAvatar).existsSync()) {
         avatarImage = Image.file(
           File(rawAvatar),
-          width: size,
-          height: size,
+          width: imageSize,
+          height: imageSize,
           fit: BoxFit.cover,
         );
       } else if (rawAvatar == 'assets/images/koala_profile_cover.jpg' ||
@@ -59,22 +62,22 @@ class CurrentUserAvatar extends ConsumerWidget {
           rawAvatar.startsWith('assets/')) {
         avatarImage = Image.asset(
           fallbackAsset,
-          width: size,
-          height: size,
+          width: imageSize,
+          height: imageSize,
           fit: BoxFit.cover,
         );
       } else if (rawAvatar.startsWith('http://') ||
           rawAvatar.startsWith('https://')) {
         avatarImage = CachedNetworkImage(
           imageUrl: rawAvatar,
-          width: size,
-          height: size,
+          width: imageSize,
+          height: imageSize,
           fit: BoxFit.cover,
           placeholder: (_, _) => Container(color: const Color(0xFFE0E0E0)),
           errorWidget: (_, _, _) => Image.asset(
             fallbackAsset,
-            width: size,
-            height: size,
+            width: imageSize,
+            height: imageSize,
             fit: BoxFit.cover,
           ),
         );
@@ -85,22 +88,22 @@ class CurrentUserAvatar extends ConsumerWidget {
         if (avatarUrl.isNotEmpty) {
           avatarImage = CachedNetworkImage(
             imageUrl: avatarUrl,
-            width: size,
-            height: size,
+            width: imageSize,
+            height: imageSize,
             fit: BoxFit.cover,
             placeholder: (_, _) => Container(color: const Color(0xFFE0E0E0)),
             errorWidget: (_, _, _) => Image.asset(
               fallbackAsset,
-              width: size,
-              height: size,
+              width: imageSize,
+              height: imageSize,
               fit: BoxFit.cover,
             ),
           );
         } else {
           avatarImage = Image.asset(
             fallbackAsset,
-            width: size,
-            height: size,
+            width: imageSize,
+            height: imageSize,
             fit: BoxFit.cover,
           );
         }
@@ -108,35 +111,70 @@ class CurrentUserAvatar extends ConsumerWidget {
     } else {
       avatarImage = Image.asset(
         fallbackAsset,
-        width: size,
-        height: size,
+        width: imageSize,
+        height: imageSize,
         fit: BoxFit.cover,
       );
     }
 
-    final container = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: showBorder
-            ? Border.all(
-                color: borderColor ?? Colors.white,
-                width: 1.6,
-              )
-            : null,
-        boxShadow: showBorder
-            ? [
-                BoxShadow(
-                  color: context.amoraliv.ink.withValues(alpha: 0.08),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1.5),
-                ),
-              ]
-            : null,
-      ),
-      child: ClipOval(child: avatarImage),
-    );
+    final Widget content;
+    if (showBadge) {
+      final frameWidth = size;
+      final frameHeight = size * (944.0 / 864.0);
+      final offset = (frameWidth - imageSize) / 2.0;
+
+      content = SizedBox(
+        width: frameWidth,
+        height: frameHeight,
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: offset,
+              left: offset,
+              child: SizedBox(
+                width: imageSize,
+                height: imageSize,
+                child: ClipOval(child: avatarImage),
+              ),
+            ),
+            IgnorePointer(
+              child: Image.asset(
+                'assets/images/vip_avatar_frame_rookie.png',
+                width: frameWidth,
+                height: frameHeight,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      content = Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: showBorder
+              ? Border.all(
+                  color: borderColor ?? Colors.white,
+                  width: 1.6,
+                )
+              : null,
+          boxShadow: showBorder
+              ? [
+                  BoxShadow(
+                    color: context.amoraliv.ink.withValues(alpha: 0.08),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1.5),
+                  ),
+                ]
+              : null,
+        ),
+        child: ClipOval(child: avatarImage),
+      );
+    }
 
     return TapBounce(
       onTap: onTap ??
@@ -151,7 +189,7 @@ class CurrentUserAvatar extends ConsumerWidget {
               ),
             );
           },
-      child: container,
+      child: content,
     );
   }
 }
