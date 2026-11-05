@@ -100,86 +100,67 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : Color(0xFFF9FAFB),
-      appBar: AppBar(
-        backgroundColor: Color(0xFFFA22CC),
-        elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-        ),
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          'VIP Royalty Rewards',
-          style: TextStyle(
-            color: Colors.white,
-            fontFamily: 'Roboto',
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        titleSpacing: 0,
-        centerTitle: false,
+    final bool isDark = context.isDark;
+    final double statusBarHeight = MediaQuery.of(context).padding.top;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
-      body: Stack(
-        children: [
-          // Tier-based seamless gradient glow at the top (smoothly blends while swiping)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 256,
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _pageController,
-                builder: (context, _) {
-                  final double page =
-                      (_pageController.hasClients &&
-                          _pageController.position.haveDimensions)
-                      ? (_pageController.page ?? _currentIndex.toDouble())
-                      : _currentIndex.toDouble();
-                  final Color tierColor = _tierColorAt(page);
-                  final bool isDark = context.isDark;
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          tierColor.withValues(alpha: isDark ? 0.38 : 0.26),
-                          tierColor.withValues(alpha: isDark ? 0.32 : 0.22),
-                          tierColor.withValues(alpha: isDark ? 0.24 : 0.16),
-                          tierColor.withValues(alpha: isDark ? 0.15 : 0.10),
-                          tierColor.withValues(alpha: isDark ? 0.08 : 0.05),
-                          tierColor.withValues(alpha: isDark ? 0.02 : 0.012),
-                          tierColor.withValues(alpha: 0.0),
-                        ],
-                        stops: const [0.0, 0.18, 0.38, 0.58, 0.76, 0.90, 1.0],
+      child: Scaffold(
+        backgroundColor: isDark
+            ? Theme.of(context).scaffoldBackgroundColor
+            : const Color(0xFFF9FAFB),
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              child: Stack(
+                children: [
+                  // Rookie Background Effect (scrolls with the page)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: _pageController,
+                        builder: (context, _) {
+                          final double page = (_pageController.hasClients &&
+                                  _pageController.position.haveDimensions)
+                              ? (_pageController.page ?? _currentIndex.toDouble())
+                              : _currentIndex.toDouble();
+
+                          // Smooth fade: 1.0 on Rookie (page 0), smoothly fades to 0.0 at page 1 (Bronze)
+                          final double progress =
+                              (1.0 - page.abs()).clamp(0.0, 1.0);
+                          final double opacity =
+                              Curves.easeInOutCubic.transform(progress);
+
+                          if (opacity <= 0.001) return const SizedBox.shrink();
+
+                          return Opacity(
+                            opacity: opacity,
+                            child: Image.asset(
+                              'assets/images/vip_bg_rookie.png',
+                              fit: BoxFit.fitWidth,
+                              alignment: Alignment.topCenter,
+                              filterQuality: FilterQuality.high,
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: 120),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 32),
-
-                // Tiers Section (Swipeable)
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: statusBarHeight + 16.0,
+                      bottom: 120,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                  // Tiers Section (Swipeable)
                 SizedBox(
                   height: 172,
                   child: PageView.builder(
@@ -192,33 +173,50 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                     },
                     itemBuilder: (context, index) {
                       final tier = _tiers[index];
-                      final bool isSelected = index == _currentIndex;
-                      return Center(
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: isSelected ? 1.0 : 0.35,
-                          child: AnimatedScale(
-                            duration: const Duration(milliseconds: 200),
-                            scale: isSelected
-                                ? 1.0
-                                : 0.8, // subtle scale effect
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                _pageController.animateToPage(
-                                  index,
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                );
-                              },
-                              child: _buildTierItem(
-                                tier['name'] as String,
-                                tier['color'] as Color,
-                                isSelected,
+                      return AnimatedBuilder(
+                        animation: _pageController,
+                        builder: (context, _) {
+                          final double page = (_pageController.hasClients &&
+                                  _pageController.position.haveDimensions)
+                              ? (_pageController.page ??
+                                  _currentIndex.toDouble())
+                              : _currentIndex.toDouble();
+
+                          final double dist =
+                              (page - index).abs().clamp(0.0, 1.0);
+
+                          // Smooth continuous transition:
+                          // Active center badge (dist == 0): scale = 1.0, opacity = 1.0
+                          // Side badges (dist == 1): scale = 0.52 (very small), opacity = 0.18 (less visible)
+                          final double scale = 1.0 - (0.48 * dist);
+                          final double opacity = 1.0 - (0.82 * dist);
+                          final bool isSelected = index == _currentIndex;
+
+                          return Center(
+                            child: Opacity(
+                              opacity: opacity.clamp(0.0, 1.0),
+                              child: Transform.scale(
+                                scale: scale,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    _pageController.animateToPage(
+                                      index,
+                                      duration:
+                                          const Duration(milliseconds: 300),
+                                      curve: Curves.easeInOut,
+                                    );
+                                  },
+                                  child: _buildTierItem(
+                                    tier['name'] as String,
+                                    tier['color'] as Color,
+                                    isSelected,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       );
                     },
                   ),
@@ -270,6 +268,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    ),
 
           // Floating Bottom Button
           Positioned(
@@ -319,8 +320,9 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildBenefitItem(
     String title,
