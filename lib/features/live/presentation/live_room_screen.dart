@@ -11,6 +11,7 @@ import '../../../core/widgets/amoraliv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -147,6 +148,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   bool _creatorProfileOpen = false;
   String? _creatorAvatar;
   bool _cameraOn = true;
+  bool _isFrontCamera = true;
   bool _onStage = false;
   bool _joiningStage = false;
   bool _giftPickerOpen = false;
@@ -2190,26 +2192,51 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onInvited: _onHostInvitedUser,
                           onClose: () => setState(() => _invitePanelOpen = false),
                         ),
-                      if (!_ready)
-                        ColoredBox(
-                          color: Color(0xCC0B0A14),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircularProgressIndicator(color: Colors.white),
-                                SizedBox(height: 16),
-                                Text(
-                                  'Connecting to live...',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontWeight: FontWeight.w600,
+                      IgnorePointer(
+                        ignoring: _ready,
+                        child: AnimatedOpacity(
+                          opacity: _ready ? 0.0 : 1.0,
+                          duration: const Duration(milliseconds: 600),
+                          curve: Curves.easeInOutCubic,
+                          child: Container(
+                            color: const Color(0xEE0B0A14),
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 44,
+                                    height: 44,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 3.2,
+                                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                      backgroundColor: Colors.white.withValues(alpha: 0.15),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 20),
+                                  const Text(
+                                    'Connecting to live...',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'Roboto',
+                                      letterSpacing: 0.2,
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.black45,
+                                          blurRadius: 8,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
+                      ),
                     ],
                   );
                 },
@@ -2463,7 +2490,822 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
+  Future<void> _flipCamera() async {
+    _isFrontCamera = !_isFrontCamera;
+    try {
+      await ZegoExpressEngine.instance.useFrontCamera(_isFrontCamera);
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('Flip camera error: $e');
+    }
+  }
+
+  void _showHostMoreModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        decoration: const BoxDecoration(
+          color: Color(0xFF1E1E2C),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Host Controls',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildModalAction(
+                    icon: _muted ? LucideIcons.micOff : LucideIcons.mic,
+                    label: _muted ? 'Unmute' : 'Mute',
+                    color: _muted ? Colors.redAccent : Colors.white,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _toggleMute();
+                    },
+                  ),
+                  _buildModalAction(
+                    icon: _cameraOn ? LucideIcons.video : LucideIcons.videoOff,
+                    label: _cameraOn ? 'Camera Off' : 'Camera On',
+                    color: !_cameraOn ? Colors.redAccent : Colors.white,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _toggleCamera();
+                    },
+                  ),
+                  _buildModalAction(
+                    icon: Icons.flip_camera_ios_rounded,
+                    label: 'Flip Camera',
+                    color: Colors.white,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _flipCamera();
+                    },
+                  ),
+                  _buildModalAction(
+                    icon: LucideIcons.power,
+                    label: 'End Live',
+                    color: const Color(0xFFFF2D55),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _handleBack();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModalAction({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return TapBounce(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Roboto',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showHostStickersModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        decoration: const BoxDecoration(
+          color: Color(0xFF1E1E2C),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Live Stickers & Effects',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+              const SizedBox(height: 16),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    for (final sticker in [
+                      '✨ Glow',
+                      '👑 Crown',
+                      '💖 Hearts',
+                      '🌟 Starry',
+                      '🎉 Party',
+                      '🔥 Fire',
+                      '🕶️ Cool'
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: TapBounce(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('$sticker effect applied'),
+                                duration: const Duration(seconds: 1),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              sticker,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _overlay() {
+    if (widget.isHost) {
+      return _buildHostOverlay();
+    }
+    return _buildViewerOverlay();
+  }
+
+  Widget _buildHostOverlay() {
+    return Column(
+      children: [
+        AnimatedOpacity(
+          opacity: _cleanMode ? 0.0 : 1.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: _cleanMode,
+            child: _buildHostTopBar(),
+          ),
+        ),
+        AnimatedOpacity(
+          opacity: _cleanMode ? 0.0 : 1.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: _cleanMode,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: _buildTopBattleBar(),
+            ),
+          ),
+        ),
+        if (_race != null && (_race!.isActive || _race!.isEnded))
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                child: Row(
+                  children: [
+                    CoinRaceBoard(
+                      race: _race!,
+                      myUserId: _authId,
+                      onStage: _canPublish,
+                      joining: _joiningRace,
+                      avatarUrl: (id) =>
+                          ref.read(liveRepositoryProvider).avatarUrl(id),
+                      hostAvatarFileId: _room.hostAvatarFileId,
+                      hostId: _room.hostId,
+                      onJoin: _joinRace,
+                      onStartNew: _canPublish
+                          ? () => setState(() => _racePanelOpen = true)
+                          : null,
+                      onGiftRacer: (r) => _openGifts(racerId: r.userId),
+                      onOpenProfile: (r) {
+                        if (r.userId.isEmpty) return;
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ProfileViewScreen(
+                              authId: r.userId,
+                              displayName: r.displayName,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (_pendingAsks.isNotEmpty)
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Column(
+                  children: [
+                    for (final ask in _pendingAsks.take(3))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: const Color(0xCC1C1A2A),
+                          borderRadius: BorderRadius.circular(16),
+                          child: ListTile(
+                            dense: true,
+                            title: Text(
+                              '${ask.name} wants to join the stage',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextButton(
+                                  onPressed: () => unawaited(_declineAsk(ask)),
+                                  child: const Text('Decline'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => unawaited(_acceptAsk(ask)),
+                                  child: const Text('Accept'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Expanded(
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: FractionallySizedBox(
+              heightFactor: 0.46,
+              alignment: Alignment.bottomLeft,
+              widthFactor: 0.72,
+              child: AnimatedOpacity(
+                opacity: _cleanMode ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                child: IgnorePointer(
+                  ignoring: _cleanMode,
+                  child: ListView.builder(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
+                    reverse: true,
+                    itemCount: _comments.length,
+                    itemBuilder: (_, i) {
+                      final c = _comments[_comments.length - 1 - i];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _openCommenterProfile(c),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildCommentAvatar(c, size: 18),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      c.from,
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.70),
+                                        fontWeight: FontWeight.w400,
+                                        fontSize: 13,
+                                        height: 1.15,
+                                        shadows: const [
+                                          Shadow(
+                                            color: Colors.black54,
+                                            blurRadius: 4,
+                                            offset: Offset(0, 1),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    Text(
+                                      c.isSafety
+                                          ? c.text.replaceFirst(
+                                              '[AmoraLiv Safety] ',
+                                              '',
+                                            )
+                                          : c.text,
+                                      style: TextStyle(
+                                        color: c.isSafety
+                                            ? const Color(0xFFFBBF24)
+                                            : Colors.white,
+                                        fontSize: 13,
+                                        height: 1.15,
+                                        fontWeight: FontWeight.w400,
+                                        shadows: const [
+                                          Shadow(
+                                            color: Colors.black54,
+                                            blurRadius: 4,
+                                            offset: Offset(0, 1),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (c.pending && !c.isSafety)
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 2),
+                                        child: AiFilteringLabel(onDark: true),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        _buildHostBottomBar(),
+      ],
+    );
+  }
+
+  Widget _buildHostTopBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TapBounce(
+            onTap: _openGiftersAndViewers,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Iconsax.eye,
+                      size: 15,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$_viewers',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        fontFamily: 'Roboto',
+                        shadows: [
+                          Shadow(
+                            color: Colors.black54,
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('💎', style: TextStyle(fontSize: 12)),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$_diamondCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        fontFamily: 'Roboto',
+                        shadows: [
+                          Shadow(
+                            color: Colors.black54,
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: Colors.white70,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFF2D55),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0xFFFF2D55),
+                            blurRadius: 4,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        fontFamily: 'Roboto',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              TapBounce(
+                onTap: _toggleMute,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  child: Icon(
+                    _muted ? LucideIcons.micOff : LucideIcons.mic,
+                    color: Colors.white,
+                    size: 21,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TapBounce(
+                onTap: _flipCamera,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.flip_camera_ios_rounded,
+                    color: Colors.white,
+                    size: 21,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TapBounce(
+                onTap: () => _handleBack(),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHostBottomBar() {
+    return AnimatedCrossFade(
+      crossFadeState:
+          _cleanMode ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+      duration: const Duration(milliseconds: 250),
+      firstChild: Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          0,
+          12,
+          12 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: (_isCommenting || _commentFocus.hasFocus)
+            ? Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xE614121F),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.28),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: TextField(
+                        controller: _commentCtrl,
+                        focusNode: _commentFocus,
+                        autofocus: true,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) {
+                          unawaited(_sendComment());
+                        },
+                        keyboardType: TextInputType.text,
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 14),
+                        decoration: InputDecoration(
+                          hintText: 'Say something in live...',
+                          hintStyle: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            fontSize: 14,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TapBounce(
+                    onTap: _sendComment,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.brandPrimary,
+                            AppColors.brandSecondary,
+                            AppColors.brandAccent,
+                          ],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Iconsax.send_2,
+                          color: Colors.white, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  TapBounce(
+                    onTap: _closeCommentInput,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: const Icon(Icons.close,
+                          color: Colors.white, size: 20),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 12),
+                    child: TapBounce(
+                      onTap: _openCommentInput,
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(19),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.15),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.messageSquare,
+                              size: 15,
+                              color: Colors.white70,
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Say something...',
+                              style: TextStyle(
+                                color: Colors.white60,
+                                fontSize: 13,
+                                fontFamily: 'Roboto',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildHostActionButton(
+                        icon: LucideIcons.userPlus,
+                        label: 'Invite',
+                        onTap: () {
+                          setState(() => _invitePanelOpen = true);
+                        },
+                      ),
+                      _buildHostActionButton(
+                        icon: LucideIcons.smile,
+                        label: 'Stickers',
+                        onTap: _showHostStickersModal,
+                      ),
+                      _buildHostActionButton(
+                        icon: LucideIcons.swords,
+                        label: 'Battle',
+                        onTap: () {
+                          setState(() => _racePanelOpen = true);
+                        },
+                      ),
+                      _buildHostActionButton(
+                        icon: LucideIcons.share2,
+                        label: 'Share',
+                        onTap: _shareLiveRoom,
+                      ),
+                      _buildHostActionButton(
+                        icon: LucideIcons.messageSquare,
+                        label: 'Chats',
+                        onTap: _openCommentInput,
+                      ),
+                      _buildHostActionButton(
+                        icon: LucideIcons.ellipsis,
+                        label: 'More',
+                        onTap: _showHostMoreModal,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+      ),
+      secondChild: SizedBox(
+        height: 12 + MediaQuery.paddingOf(context).bottom,
+      ),
+    );
+  }
+
+  Widget _buildHostActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: TapBounce(
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 24,
+              color: Colors.white,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Roboto',
+                height: 1.1,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewerOverlay() {
     return Column(
       children: [
         AnimatedOpacity(

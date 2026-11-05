@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,13 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   String _description = "I'm going LIVE now!";
   String _selectedMode = 'Go Live';
 
+  bool _isStartingLive = false;
+  bool _isConnecting = false;
+  int _countdown = 3;
+  Timer? _countdownTimer;
+  Future<LiveRoom>? _roomCreationFuture;
+  bool _isNavigatingToLive = false;
+
   int? _localViewId;
   Widget? _cameraView;
 
@@ -47,6 +55,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     if (_localViewId != null) {
       try {
         ZegoExpressEngine.instance.stopPreview();
@@ -371,11 +380,61 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     );
   }
 
-  Future<void> _startLive({bool isPremium = false, LiveGift? entryGift}) async {
-    LiveRoom? room;
+  void _startLive({bool isPremium = false, LiveGift? entryGift}) {
+    if (_isStartingLive || _isNavigatingToLive) return;
+
+    setState(() {
+      _isStartingLive = true;
+      _isConnecting = false;
+      _countdown = 3;
+    });
+
+    // Start backend room creation in parallel during countdown
+    _roomCreationFuture = _createRoom(isPremium: isPremium, entryGift: entryGift);
+
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_countdown > 1) {
+        setState(() {
+          _countdown--;
+        });
+      } else {
+        timer.cancel();
+        setState(() {
+          _isConnecting = true;
+        });
+        _proceedToLiveRoom();
+      }
+    });
+  }
+
+  void _skipCountdown() {
+    if (!_isStartingLive || _isNavigatingToLive) return;
+    _countdownTimer?.cancel();
+    setState(() {
+      _isConnecting = true;
+    });
+    _proceedToLiveRoom();
+  }
+
+  void _cancelCountdown() {
+    _countdownTimer?.cancel();
+    setState(() {
+      _isStartingLive = false;
+      _isConnecting = false;
+      _countdown = 3;
+      _roomCreationFuture = null;
+    });
+  }
+
+  Future<LiveRoom> _createRoom({bool isPremium = false, LiveGift? entryGift}) async {
     final liveMode = isPremium ? 'premium' : (_selectedMode == 'Premium' ? 'premium' : 'solo');
     try {
-      room = await ref.read(liveRepositoryProvider).startRoom(
+      var room = await ref.read(liveRepositoryProvider).startRoom(
             mode: liveMode,
             title: _description,
           );
@@ -398,6 +457,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
           entryGift: entryGift,
         );
       }
+      return room;
     } catch (e) {
       final initialMe = sl.isRegistered<ProfileRepository>()
           ? sl<ProfileRepository>().peekMine()
@@ -407,7 +467,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
 
       // Fallback to local room if backend fails
       final now = DateTime.now().millisecondsSinceEpoch;
-      room = LiveRoom(
+      return LiveRoom(
         id: 'local_live_$now',
         hostId: initialMe?.$id ?? 'my_id',
         hostName: myName,
@@ -422,6 +482,39 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
         entryGift: entryGift,
       );
     }
+  }
+
+  Future<void> _proceedToLiveRoom() async {
+    if (_isNavigatingToLive) return;
+    _isNavigatingToLive = true;
+
+    LiveRoom? room;
+    try {
+      if (_roomCreationFuture != null) {
+        room = await _roomCreationFuture!;
+      }
+    } catch (_) {}
+
+    // Fallback if needed
+    if (room == null) {
+      final initialMe = sl.isRegistered<ProfileRepository>()
+          ? sl<ProfileRepository>().peekMine()
+          : null;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      room = LiveRoom(
+        id: 'local_live_$now',
+        hostId: initialMe?.$id ?? 'my_id',
+        hostName: (initialMe?.data['displayName'] as String?)?.trim() ?? 'Me',
+        hostAvatarFileId: (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '',
+        title: _description,
+        mode: _selectedMode == 'Premium' ? 'premium' : 'solo',
+        status: 'live',
+        zegoRoomId: 'room_local_$now',
+        viewerCount: 0,
+        coHostIds: [],
+        startedAt: DateTime.now().toIso8601String(),
+      );
+    }
 
     if (_localViewId != null) {
       try {
@@ -433,10 +526,155 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
 
     if (!mounted) return;
     await Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => LiveRoomScreen(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => LiveRoomScreen(
           room: room!,
           isHost: true,
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeInOutCubic,
+            ),
+            child: child,
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 350),
+      ),
+    );
+  }
+
+  Widget _buildCountdownOverlay() {
+    return Container(
+      color: Colors.black.withValues(alpha: 0.38),
+      child: Center(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) {
+            return FadeTransition(
+              opacity: animation,
+              child: child,
+            );
+          },
+          child: _isConnecting
+              ? Column(
+                  key: const ValueKey<String>('connecting'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3.2,
+                        valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Connecting to live...',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Roboto',
+                        letterSpacing: 0.2,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black45,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  key: const ValueKey<String>('countdown'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Starting Live',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Roboto',
+                        letterSpacing: -0.2,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black45,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 36),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      transitionBuilder: (child, animation) {
+                        return ScaleTransition(
+                          scale: Tween<double>(begin: 1.25, end: 1.0).animate(
+                            CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            ),
+                          ),
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Text(
+                        '$_countdown',
+                        key: ValueKey<int>(_countdown),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 92,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Roboto',
+                          shadows: [
+                            Shadow(
+                              color: Colors.black45,
+                              blurRadius: 16,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 36),
+                    TapBounce(
+                      onTap: _skipCountdown,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0x55000000),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Text(
+                          'Skip',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'Roboto',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
@@ -453,34 +691,42 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       );
     }
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Camera Preview
-            if (_cameraView != null)
-              Positioned.fill(child: _cameraView!)
-            else
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFF333333),
-                      Color(0xFF111111),
-                    ],
+    return PopScope(
+      canPop: !_isStartingLive,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _isStartingLive) {
+          _cancelCountdown();
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Camera Preview
+              if (_cameraView != null)
+                Positioned.fill(child: _cameraView!)
+              else
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFF333333),
+                        Color(0xFF111111),
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-            SafeArea(
-              child: Column(
-                children: [
-                  // Top Bar
+              if (!_isStartingLive)
+                SafeArea(
+                  child: Column(
+                    children: [
+                      // Top Bar
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                     child: Row(
@@ -658,11 +904,18 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                 ],
               ),
             ),
+
+            // Countdown Overlay
+            if (_isStartingLive)
+              Positioned.fill(
+                child: _buildCountdownOverlay(),
+              ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildRightIcon(IconData icon) {
     return Icon(
