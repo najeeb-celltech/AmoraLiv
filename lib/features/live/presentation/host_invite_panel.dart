@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/widgets/tap_bounce.dart';
 import '../data/live_repository.dart';
+import 'live_discover_screen.dart';
 
 class _InviteCreatorItem {
   final String id;
@@ -13,6 +14,7 @@ class _InviteCreatorItem {
   final String avatarUrl;
   final String? assetFallback;
   final String? avatarAsset;
+  final String country;
   final int viewers;
   final int diamonds;
   final bool isSample;
@@ -23,6 +25,7 @@ class _InviteCreatorItem {
     required this.avatarUrl,
     this.assetFallback,
     this.avatarAsset,
+    this.country = 'United States',
     required this.viewers,
     required this.diamonds,
     this.isSample = false,
@@ -37,6 +40,7 @@ const _sampleFollowingCreators = [
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/live_host_01.jpg',
     avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'United States',
     viewers: 350,
     diamonds: 1500,
     isSample: true,
@@ -48,6 +52,7 @@ const _sampleFollowingCreators = [
         'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/live_host_02.jpg',
     avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'United Kingdom',
     viewers: 580,
     diamonds: 2300,
     isSample: true,
@@ -59,6 +64,7 @@ const _sampleFollowingCreators = [
         'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/live_host_03.jpg',
     avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'Canada',
     viewers: 210,
     diamonds: 980,
     isSample: true,
@@ -70,6 +76,7 @@ const _sampleFollowingCreators = [
         'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/live_host_04.jpg',
     avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'Japan',
     viewers: 920,
     diamonds: 3450,
     isSample: true,
@@ -81,6 +88,7 @@ const _sampleFollowingCreators = [
         'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/live_host_05.jpg',
     avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'United States',
     viewers: 440,
     diamonds: 1820,
     isSample: true,
@@ -92,6 +100,7 @@ const _sampleFollowingCreators = [
         'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/live_host_06.jpg',
     avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'Germany',
     viewers: 670,
     diamonds: 2900,
     isSample: true,
@@ -106,6 +115,7 @@ const _sampleForYouCreators = [
         'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/creator_media_01.jpg',
     avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'Mexico',
     viewers: 820,
     diamonds: 4120,
     isSample: true,
@@ -117,6 +127,7 @@ const _sampleForYouCreators = [
         'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/creator_media_02.jpg',
     avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'Italy',
     viewers: 650,
     diamonds: 2890,
     isSample: true,
@@ -128,6 +139,7 @@ const _sampleForYouCreators = [
         'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/creator_media_03.jpg',
     avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'United States',
     viewers: 490,
     diamonds: 1940,
     isSample: true,
@@ -139,8 +151,81 @@ const _sampleForYouCreators = [
         'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80',
     assetFallback: 'assets/images/live/creator_media_04.jpg',
     avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'United Kingdom',
     viewers: 370,
     diamonds: 1610,
+    isSample: true,
+  ),
+  _InviteCreatorItem(
+    id: 'sample_clara',
+    name: 'Clara Dubois',
+    avatarUrl:
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
+    assetFallback: 'assets/images/live/creator_media_05.jpg',
+    avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'France',
+    viewers: 530,
+    diamonds: 2200,
+    isSample: true,
+  ),
+  _InviteCreatorItem(
+    id: 'sample_kenji',
+    name: 'Kenji Sato',
+    avatarUrl:
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
+    assetFallback: 'assets/images/live/creator_media_06.jpg',
+    avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'Japan',
+    viewers: 710,
+    diamonds: 3100,
+    isSample: true,
+  ),
+  _InviteCreatorItem(
+    id: 'sample_aarav',
+    name: 'Aarav Patel',
+    avatarUrl:
+        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+    assetFallback: 'assets/images/live/creator_media_07.jpg',
+    avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'India',
+    viewers: 940,
+    diamonds: 3890,
+    isSample: true,
+  ),
+  _InviteCreatorItem(
+    id: 'sample_mateo',
+    name: 'Mateo Silva',
+    avatarUrl:
+        'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=600&q=80',
+    assetFallback: 'assets/images/live/creator_media_08.jpg',
+    avatarAsset: 'assets/images/live/avatar_paul.jpg',
+    country: 'Brazil',
+    viewers: 460,
+    diamonds: 1750,
+    isSample: true,
+  ),
+  _InviteCreatorItem(
+    id: 'sample_greta',
+    name: 'Greta Weber',
+    avatarUrl:
+        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80',
+    assetFallback: 'assets/images/live/creator_media_09.jpg',
+    avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'Germany',
+    viewers: 620,
+    diamonds: 2740,
+    isSample: true,
+  ),
+  _InviteCreatorItem(
+    id: 'sample_chloe_ca',
+    name: 'Chloe Bennett',
+    avatarUrl:
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+    assetFallback: 'assets/images/live/creator_exclusive_01.jpg',
+    avatarAsset: 'assets/images/live/avatar_diana.jpg',
+    country: 'Canada',
+    viewers: 440,
+    diamonds: 1820,
     isSample: true,
   ),
 ];
@@ -169,12 +254,26 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
   Timer? _debounce;
-  bool _loading = false;
-  String? _error;
   String _invitingId = '';
   final Set<String> _invitedIds = {};
+  final Set<String> _selectedIds = {};
   String _selectedTab = 'Following';
   bool _isSearching = false;
+  String _searchQuery = '';
+
+  Set<String> _selectedCountries = {'Worldwide'};
+
+  String get _countryLabel {
+    if (_selectedCountries.isEmpty ||
+        _selectedCountries.contains('Worldwide') ||
+        _selectedCountries.contains('All Countries')) {
+      return 'Worldwide';
+    }
+    if (_selectedCountries.length == 1) {
+      return _selectedCountries.first;
+    }
+    return 'Countries (${_selectedCountries.length})';
+  }
 
   List<_InviteCreatorItem> _followingList = _sampleFollowingCreators;
   List<_InviteCreatorItem> _forYouList = _sampleForYouCreators;
@@ -209,6 +308,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                     : '',
                 assetFallback: 'assets/images/live/explore_lake.jpg',
                 avatarAsset: 'assets/images/live/avatar_paul.jpg',
+                country: 'Worldwide',
                 viewers: r.viewerCount,
                 diamonds: r.diamondCount ?? 0,
               ))
@@ -234,33 +334,40 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
   void _onQueryChanged(String raw) {
     _debounce?.cancel();
     final q = raw.trim();
+    setState(() {
+      _searchQuery = q;
+    });
     if (q.isEmpty) {
       setState(() {
         _hits = const [];
-        _error = null;
-        _loading = false;
       });
       return;
     }
-    setState(() => _loading = true);
-    _debounce = Timer(const Duration(milliseconds: 280), () => _search(q));
+    _debounce = Timer(const Duration(milliseconds: 250), () => _search(q));
   }
 
   Future<void> _search(String q) async {
     try {
       final hits = await widget.repo.searchUsers(q);
-      if (!mounted || _ctrl.text.trim() != q) return;
+      if (!mounted || _searchQuery.toLowerCase() != q.toLowerCase()) return;
       setState(() {
         _hits = hits;
-        _error = null;
-        _loading = false;
       });
-    } catch (_) {
-      if (!mounted || _ctrl.text.trim() != q) return;
+    } catch (_) {}
+  }
+
+  void _toggleSelect(_InviteCreatorItem creator) {
+    if (widget.alreadyOnStage.contains(creator.id)) return;
+
+    if (_selectedIds.contains(creator.id)) {
       setState(() {
-        _error = 'Could not search people.';
-        _loading = false;
+        _selectedIds.remove(creator.id);
       });
+    } else {
+      setState(() {
+        _selectedIds.add(creator.id);
+      });
+      _inviteItem(creator);
     }
   }
 
@@ -272,6 +379,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     setState(() {
       _invitingId = u.id;
       _invitedIds.add(u.id);
+      _selectedIds.add(u.id);
     });
 
     try {
@@ -286,16 +394,13 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
           avatarFileId: u.avatarUrl,
         ),
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Invited ${u.name} to live'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
     } catch (e) {
       if (!mounted) return;
       final msg = e.toString();
-      setState(() => _invitedIds.remove(u.id));
+      setState(() {
+        _invitedIds.remove(u.id);
+        _selectedIds.remove(u.id);
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -310,35 +415,265 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     }
   }
 
+  void _showCountryPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF161522),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        const countries = [
+          ('Worldwide', '🌐'),
+          ('Italy', '🇮🇹'),
+          ('Mexico', '🇲🇽'),
+          ('United States', '🇺🇸'),
+          ('Canada', '🇨🇦'),
+          ('United Kingdom', '🇬🇧'),
+          ('India', '🇮🇳'),
+          ('Brazil', '🇧🇷'),
+          ('Japan', '🇯🇵'),
+          ('Germany', '🇩🇪'),
+          ('France', '🇫🇷'),
+        ];
+        final tempSelected = Set<String>.from(_selectedCountries);
+
+        return StatefulBuilder(
+          builder: (sheetCtx, setModalState) {
+            return SafeArea(
+              top: false,
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.75,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Select Country',
+                                style: TextStyle(
+                                  fontFamily: 'Roboto',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (!tempSelected.contains('Worldwide') &&
+                                  !tempSelected.contains('All Countries') &&
+                                  tempSelected.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                CountryBadgesWidget(selectedCountries: tempSelected),
+                              ],
+                            ],
+                          ),
+                          if (!tempSelected.contains('Worldwide') &&
+                              !tempSelected.contains('All Countries') &&
+                              tempSelected.isNotEmpty)
+                            TapBounce(
+                              onTap: () {
+                                setModalState(() {
+                                  tempSelected.clear();
+                                  tempSelected.add('Worldwide');
+                                });
+                              },
+                              child: const Text(
+                                'Reset',
+                                style: TextStyle(
+                                  fontFamily: 'Roboto',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFFA22CC),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: countries.length,
+                        itemBuilder: (ctx, i) {
+                          final item = countries[i];
+                          final isSelected = tempSelected.contains(item.$1) ||
+                              (item.$1 == 'Worldwide' &&
+                                  (tempSelected.contains('All Countries') ||
+                                      tempSelected.contains('Worldwide') ||
+                                      tempSelected.isEmpty));
+                          return ListTile(
+                            leading: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFF2C2C2E),
+                              ),
+                              alignment: Alignment.center,
+                              child: item.$1 == 'Worldwide'
+                                  ? Icon(
+                                      Icons.public_rounded,
+                                      size: 20,
+                                      color: isSelected
+                                          ? const Color(0xFFFA22CC)
+                                          : Colors.white70,
+                                    )
+                                  : Text(
+                                      item.$2,
+                                      style: const TextStyle(fontSize: 20),
+                                    ),
+                            ),
+                            title: Text(
+                              item.$1,
+                              style: TextStyle(
+                                fontFamily: 'Roboto',
+                                fontSize: 15,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? const Color(0xFFFA22CC)
+                                    : Colors.white,
+                              ),
+                            ),
+                            trailing: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isSelected
+                                    ? const Color(0xFFFA22CC)
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? const Color(0xFFFA22CC)
+                                      : const Color(0xFF48484A),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: isSelected
+                                  ? const Center(
+                                      child: Icon(Icons.check_rounded,
+                                          size: 16, color: Colors.white),
+                                    )
+                                  : null,
+                            ),
+                            onTap: () {
+                              setModalState(() {
+                                if (item.$1 == 'Worldwide') {
+                                  tempSelected.clear();
+                                  tempSelected.add('Worldwide');
+                                } else {
+                                  tempSelected.remove('Worldwide');
+                                  tempSelected.remove('All Countries');
+                                  if (tempSelected.contains(item.$1)) {
+                                    tempSelected.remove(item.$1);
+                                    if (tempSelected.isEmpty) {
+                                      tempSelected.add('Worldwide');
+                                    }
+                                  } else {
+                                    tempSelected.add(item.$1);
+                                  }
+                                }
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                      child: TapBounce(
+                        onTap: () {
+                          setState(() {
+                            _selectedCountries = Set.from(tempSelected);
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(25),
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFFA22CC),
+                                Color(0xFF936CE0),
+                                Color(0xFF34ACEA)
+                              ],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            tempSelected.contains('Worldwide') ||
+                                    tempSelected.contains('All Countries') ||
+                                    tempSelected.isEmpty
+                                ? 'Apply Worldwide'
+                                : 'Apply (${tempSelected.length})',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Roboto',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final double sheetHeight = MediaQuery.sizeOf(context).height * 0.72;
 
     return Material(
       color: Colors.transparent,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: widget.onClose,
-              behavior: HitTestBehavior.opaque,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          Container(
-            height: sheetHeight,
-            padding: const EdgeInsets.fromLTRB(3, 10, 3, 0),
-            decoration: const BoxDecoration(
-              color: Color(0xFF0F0E17),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            ),
-            child: Column(
-              children: [
-                // 1. Drag handle
-                Center(
-                  child: GestureDetector(
-                    onTap: widget.onClose,
+      child: Container(
+        height: sheetHeight,
+        padding: const EdgeInsets.fromLTRB(3, 10, 3, 0),
+        decoration: const BoxDecoration(
+          color: Color(0xFF0F0E17),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              // 1. Drag handle
+              Center(
+                child: TapBounce(
+                  onTap: widget.onClose,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Container(
                       width: 42,
                       height: 4.5,
@@ -349,12 +684,13 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+              ),
+              const SizedBox(height: 12),
 
-                // 2. Top Header Bar: Following and For You placed horizontally on top of container sections
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
+              // 2. Top Header Bar: Following and For You placed horizontally on top of container sections
+              Stack(
+                alignment: Alignment.center,
+                children: [
                     Row(
                       children: [
                         Expanded(
@@ -419,6 +755,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                               _focus.requestFocus();
                             } else {
                               _ctrl.clear();
+                              _searchQuery = '';
                               _hits = const [];
                             }
                           });
@@ -440,18 +777,66 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                   ],
                 ),
 
+                // Country Selector free text with black & white earth icon (active on For You tab)
+                if (_selectedTab == 'For You' && !_isSearching) ...[
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TapBounce(
+                          onTap: _showCountryPicker,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 3),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  LucideIcons.globe,
+                                  size: 15,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _countryLabel,
+                                  style: const TextStyle(
+                                    fontFamily: 'Roboto',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    letterSpacing: -0.1,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                  color: Colors.white70,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
                 // Search field (if search is active)
                 if (_isSearching) ...[
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Container(
-                      height: 42,
+                      height: 44,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: const Color(0xFF1E1C2B),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.15),
+                          color: Colors.white.withValues(alpha: 0.18),
                           width: 1,
                         ),
                       ),
@@ -459,22 +844,31 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                         controller: _ctrl,
                         focusNode: _focus,
                         onChanged: _onQueryChanged,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        cursorColor: const Color(0xFFFA22CC),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Roboto',
+                        ),
                         decoration: InputDecoration(
+                          filled: false,
+                          isDense: true,
                           hintText: 'Search people to invite...',
                           hintStyle: TextStyle(
                             color: Colors.white.withValues(alpha: 0.45),
                             fontSize: 14,
+                            fontFamily: 'Roboto',
                           ),
                           prefixIcon: const Icon(
                             LucideIcons.search,
                             size: 18,
-                            color: Colors.white54,
+                            color: Colors.white70,
                           ),
                           suffixIcon: _ctrl.text.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded,
-                                      size: 18, color: Colors.white54),
+                                      size: 18, color: Colors.white70),
                                   onPressed: () {
                                     _ctrl.clear();
                                     _onQueryChanged('');
@@ -482,15 +876,17 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                                 )
                               : null,
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
+                              horizontal: 12, vertical: 12),
                         ),
                       ),
                     ),
                   ),
                 ],
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
 
                 // Creator Grid (Consistent Homepage Container Box Reference: childAspectRatio 0.65, tight spacing)
                 Expanded(
@@ -499,49 +895,58 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGridContent() {
-    if (_isSearching && _ctrl.text.trim().isNotEmpty) {
-      if (_loading) {
-        return const Center(
-          child: CircularProgressIndicator(
-            color: Color(0xFFFA22CC),
-          ),
-        );
-      }
-      if (_error != null) {
-        return Center(
-          child: Text(
-            _error!,
-            style: const TextStyle(color: Colors.white60),
-          ),
-        );
-      }
-      if (_hits.isEmpty) {
-        return const Center(
-          child: Text(
-            'No people match that name.',
-            style: TextStyle(color: Colors.white60),
-          ),
-        );
-      }
-      return GridView.builder(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(2, 0, 2, 16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 3,
-          mainAxisSpacing: 3,
-          childAspectRatio: 0.65,
         ),
-        itemCount: _hits.length,
-        itemBuilder: (context, i) {
-          final u = _hits[i];
-          final item = _InviteCreatorItem(
+      );
+    }
+
+  List<_InviteCreatorItem> _getFilteredCreators() {
+    final activeList =
+        _selectedTab == 'Following' ? _followingList : _forYouList;
+
+    if (_searchQuery.isEmpty) {
+      if (_selectedTab == 'Following') {
+        return activeList;
+      }
+      if (_selectedCountries.contains('Worldwide') ||
+          _selectedCountries.contains('All Countries') ||
+          _selectedCountries.isEmpty) {
+        return activeList;
+      }
+      return activeList
+          .where((c) => _selectedCountries.contains(c.country))
+          .toList();
+    }
+
+    final q = _searchQuery.toLowerCase();
+    final seenIds = <String>{};
+    final results = <_InviteCreatorItem>[];
+
+    // 1. Search creators in active tab
+    for (final c in activeList) {
+      if (c.name.toLowerCase().contains(q)) {
+        if (seenIds.add(c.id)) {
+          results.add(c);
+        }
+      }
+    }
+
+    // 2. Also search other tab to ensure any creator the user searches for is found
+    final otherList =
+        _selectedTab == 'Following' ? _forYouList : _followingList;
+    for (final c in otherList) {
+      if (c.name.toLowerCase().contains(q)) {
+        if (seenIds.add(c.id)) {
+          results.add(c);
+        }
+      }
+    }
+
+    // 3. Include any backend search hits
+    for (int i = 0; i < _hits.length; i++) {
+      final u = _hits[i];
+      if (seenIds.add(u.authId)) {
+        results.add(
+          _InviteCreatorItem(
             id: u.authId,
             name: u.displayName,
             avatarUrl: widget.repo.avatarUrl(u.avatarFileId),
@@ -551,15 +956,76 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
             avatarAsset: (i % 2 == 0)
                 ? 'assets/images/live/avatar_paul.jpg'
                 : 'assets/images/live/avatar_diana.jpg',
+            country: 'Worldwide',
             viewers: 120 + (i * 85),
             diamonds: 500 + (i * 240),
-          );
-          return _buildCreatorCard(item);
-        },
+          ),
+        );
+      }
+    }
+
+    return results;
+  }
+
+  Widget _buildGridContent() {
+    final list = _getFilteredCreators();
+
+    if (_searchQuery.isNotEmpty && list.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(LucideIcons.searchX, color: Colors.white38, size: 44),
+            const SizedBox(height: 10),
+            Text(
+              'No creators matching "$_searchQuery"',
+              style: const TextStyle(color: Colors.white70, fontSize: 14),
+            ),
+          ],
+        ),
       );
     }
 
-    final list = _selectedTab == 'Following' ? _followingList : _forYouList;
+    if (_searchQuery.isEmpty && _selectedTab == 'For You' && list.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.public_off_rounded,
+                color: Colors.white38, size: 44),
+            const SizedBox(height: 10),
+            Text(
+              'No creators found for $_countryLabel',
+              style: const TextStyle(color: Colors.white70, fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+            TapBounce(
+              onTap: () {
+                setState(() {
+                  _selectedCountries = {'Worldwide'};
+                });
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFA22CC),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Text(
+                  'Show Worldwide',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return GridView.builder(
       physics: const BouncingScrollPhysics(),
@@ -582,11 +1048,11 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     final bool onStage = widget.alreadyOnStage.contains(creator.id);
     final bool isInvited = _invitedIds.contains(creator.id);
     final bool isInviting = _invitingId == creator.id;
+    final bool isSelected =
+        _selectedIds.contains(creator.id) || isInvited || onStage;
 
     return TapBounce(
-      onTap: (onStage || isInvited || isInviting)
-          ? null
-          : () => _inviteItem(creator),
+      onTap: onStage ? null : () => _toggleSelect(creator),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: Stack(
@@ -657,53 +1123,44 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
               ),
             ),
 
-            // 4. Top-right selection / invite button
+            // 4. Top-right selection circle:
+            // Filled with app's default color (0xFFFA22CC) with a tick mark when selected!
             Positioned(
               top: 8,
               right: 8,
-              child: isInviting
-                  ? Container(
-                      width: 26,
-                      height: 26,
-                      padding: const EdgeInsets.all(5),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFA22CC),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : (isInvited || onStage)
-                      ? Container(
-                          width: 26,
-                          height: 26,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFFA22CC), Color(0xFF936CE0)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        )
-                      : Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2.0,
-                            ),
-                          ),
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected
+                      ? const Color(0xFFFA22CC)
+                      : Colors.transparent,
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFFFA22CC)
+                        : Colors.white,
+                    width: 2.0,
+                  ),
+                ),
+                child: isInviting
+                    ? const Padding(
+                        padding: EdgeInsets.all(5),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
                         ),
+                      )
+                    : isSelected
+                        ? const Center(
+                            child: Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          )
+                        : null,
+              ),
             ),
 
             // 5. Bottom creator details matching homepage container:

@@ -538,6 +538,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         height: 44,
         child: Row(
           children: [
+            if (ModalRoute.of(context)?.canPop ?? false) ...[
+              TapBounce(
+                onTap: () => Navigator.of(context).pop(),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: vox.ink,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
             // Profile avatar
             const CurrentUserAvatar(showBadge: true),
             const SizedBox(width: 8),

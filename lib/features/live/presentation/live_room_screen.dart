@@ -42,6 +42,7 @@ import '../../social/presentation/social_providers.dart';
 import 'become_a_fan_sheet.dart';
 import 'live_creator_profile_sheet.dart';
 import 'gifters_viewers_sheet.dart';
+import '../../history/presentation/history_screen.dart';
 
 class LiveRoomScreen extends ConsumerStatefulWidget {
   final LiveRoom room;
@@ -135,10 +136,36 @@ class _StageAsk {
   _StageAsk(this.uid, this.name);
 }
 
+class _StreamGifterItem {
+  final String userId;
+  final String name;
+  final String? avatar;
+  int diamonds;
+  final String? lastGiftName;
+  final String? lastGiftEmoji;
+
+  _StreamGifterItem({
+    required this.userId,
+    required this.name,
+    this.avatar,
+    required this.diamonds,
+    this.lastGiftName,
+    this.lastGiftEmoji,
+  });
+}
+
 class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late LiveRoom _room;
   late int _diamondCount;
+  bool _streamEnded = false;
+  DateTime? _streamStartTime;
+  Duration _streamDuration = Duration.zero;
+  int _finalViewers = 0;
+  int _finalDiamonds = 0;
+  final List<_StreamGifterItem> _sessionGifters = [];
+  bool _showMilestoneBanner = true;
+  Timer? _streamDurationTimer;
   bool _ready = false;
   bool _isTransitioningToPip = false;
   bool _leaving = false;
@@ -413,6 +440,22 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
     _diamondCount = ref.read(roomDiamondsMapProvider)[_room.id] ??
         (_room.diamondCount ?? _room.effectiveDiamonds);
+    final parsedStart = DateTime.tryParse(_room.startedAt)?.toLocal();
+    if (parsedStart != null &&
+        !parsedStart.isAfter(DateTime.now()) &&
+        DateTime.now().difference(parsedStart).inDays < 1) {
+      _streamStartTime = parsedStart;
+    } else {
+      _streamStartTime = DateTime.now();
+    }
+    _streamDurationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && !_streamEnded) {
+        final now = DateTime.now();
+        final start = _streamStartTime ?? now;
+        final d = now.difference(start);
+        _streamDuration = d.isNegative ? Duration.zero : d;
+      }
+    });
     _onStage = widget.isHost;
     _invitedByHost = widget.hostInvited && !widget.isHost;
     _viewers = _room.viewerCount.clamp(1, 1 << 20);
@@ -1133,6 +1176,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       await ZegoExpressEngine.instance.useFrontCamera(true);
       await ZegoExpressEngine.instance.enableCamera(_canPublish && _cameraOn);
       await ZegoExpressEngine.instance.muteMicrophone(_muted || !_canPublish);
+      await ZegoExpressEngine.instance.mutePublishStreamAudio(_muted || !_canPublish);
       await ZegoExpressEngine.instance.setAudioRouteToSpeaker(true);
     } catch (e) {
       debugPrint('ZEGO live media config failed: $e');
@@ -1162,6 +1206,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     try {
       await ZegoExpressEngine.instance.enableCamera(_cameraOn);
       await ZegoExpressEngine.instance.muteMicrophone(_muted);
+      await ZegoExpressEngine.instance.mutePublishStreamAudio(_muted);
       if (_localViewId != -1) {
         await ZegoExpressEngine.instance.startPreview(
           canvas: ZegoCanvas(_localViewId, viewMode: ZegoViewMode.AspectFill),
@@ -1281,14 +1326,29 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         _spawnFloatingHeart();
       } else if (t == 'gift') {
         final cost = (j['cost'] as num?)?.toInt() ?? (j['coinCost'] as num?)?.toInt() ?? (j['coins'] as num?)?.toInt() ?? 20;
+        final senderName = (j['from'] as String?) ?? fromName;
+        final senderUid = (j['uid'] as String?) ?? fromName;
+        final senderAvatar = j['avatar'] as String?;
+        final giftName = (j['name'] as String?) ?? 'Gift';
+        final giftEmoji = (j['emoji'] as String?) ?? 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png';
         if (mounted) {
-          setState(() => _diamondCount += cost);
+          setState(() {
+            _diamondCount += cost;
+            _recordGifter(
+              userId: senderUid,
+              name: senderName,
+              avatar: senderAvatar,
+              diamonds: cost,
+              giftName: giftName,
+              emoji: giftEmoji,
+            );
+          });
           ref.read(roomDiamondsMapProvider.notifier).update((m) => {...m, _room.id: _diamondCount});
         }
         _showBurst(
-          (j['emoji'] as String?) ?? 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png',
-          (j['name'] as String?) ?? 'Gift',
-          (j['from'] as String?) ?? fromName,
+          giftEmoji,
+          giftName,
+          senderName,
         );
         if (j['race'] != null) _applyRaceFromPayload(j['race']);
       } else if (t == 'race') {
@@ -1356,6 +1416,37 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         }
       }
     } catch (_) {}
+  }
+
+  void _recordGifter({
+    required String userId,
+    required String name,
+    String? avatar,
+    required int diamonds,
+    String? giftName,
+    String? emoji,
+  }) {
+    final cleanName = name.trim().isEmpty ? 'Viewer' : name.trim();
+    final cleanUid = userId.trim();
+    final existingIndex = _sessionGifters.indexWhere(
+      (g) => (cleanUid.isNotEmpty && g.userId == cleanUid) || g.name == cleanName,
+    );
+    if (existingIndex >= 0) {
+      final existing = _sessionGifters[existingIndex];
+      existing.diamonds += diamonds;
+    } else {
+      _sessionGifters.add(
+        _StreamGifterItem(
+          userId: cleanUid,
+          name: cleanName,
+          avatar: avatar,
+          diamonds: diamonds,
+          lastGiftName: giftName,
+          lastGiftEmoji: emoji,
+        ),
+      );
+    }
+    _sessionGifters.sort((a, b) => b.diamonds.compareTo(a.diamonds));
   }
 
   void _showBurst(String emoji, String name, String from) {
@@ -1660,6 +1751,42 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     }
   }
 
+  Future<void> _onHostChatTap() async {
+    if (_isCommenting) {
+      _closeCommentInput();
+    }
+    final isPipOn = await PipPermissionService.isPipModeEnabled();
+    if (isPipOn && mounted) {
+      _isTransitioningToPip = true;
+      await LiveMiniPlayerService.instance.showMiniPlayer(
+        context: context,
+        room: _room,
+        rooms: [_room],
+        currentIndex: 0,
+        isHost: true,
+        popCurrentRoute: false,
+      );
+      if (mounted) {
+        ref.read(homeTabIndexProvider.notifier).state = 4;
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const HistoryScreen(),
+            ),
+          );
+        }
+      }
+    } else if (mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const HistoryScreen(),
+        ),
+      );
+    }
+  }
+
   Future<void> _sendComment() async {
     final text = _commentCtrl.text.trim();
     if (text.isEmpty) return;
@@ -1779,6 +1906,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _giftPickerOpen = false;
       _diamondCount += cost;
       _battleLeftScore += cost;
+      _recordGifter(
+        userId: _authId,
+        name: _displayName.isNotEmpty ? _displayName : 'You',
+        avatar: _myAvatar,
+        diamonds: cost,
+        giftName: gift.name,
+        emoji: gift.emoji,
+      );
     });
     ref.read(roomDiamondsMapProvider.notifier).update((m) => {...m, _room.id: _diamondCount});
     _showBurst(gift.emoji, gift.name, 'You');
@@ -1924,15 +2059,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Future<void> _onHostInvitedUser(LiveUserHit u) async {
     await _sendStageSignal('cohost_invite', sanitizeZegoUserId(u.authId));
     if (!mounted) return;
-    setState(() => _invitePanelOpen = false);
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Invited ${u.displayName}.')));
+    ).showSnackBar(SnackBar(content: Text('Invited ${u.displayName}.'), duration: const Duration(seconds: 2)));
   }
 
   Future<void> _toggleMute() async {
-    setState(() => _muted = !_muted);
-    await ZegoExpressEngine.instance.muteMicrophone(_muted);
+    final nextMuted = !_muted;
+    setState(() => _muted = nextMuted);
+    try {
+      await ZegoExpressEngine.instance.muteMicrophone(nextMuted);
+      await ZegoExpressEngine.instance.mutePublishStreamAudio(nextMuted);
+    } catch (e) {
+      debugPrint('Error toggling microphone mute: $e');
+    }
   }
 
   Future<void> _toggleCamera() async {
@@ -1994,6 +2134,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _handleBack() async {
+    if (widget.isHost && !_streamEnded) {
+      await _endLiveAndShowEndedScreen();
+      return;
+    }
     final isPipOn = await PipPermissionService.isPipModeEnabled();
     if (isPipOn && mounted) {
       _isTransitioningToPip = true;
@@ -2016,6 +2160,453 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     }
   }
 
+  Future<void> _endLiveAndShowEndedScreen() async {
+    if (_streamEnded) return;
+    _streamDurationTimer?.cancel();
+    final now = DateTime.now();
+    DateTime start = _streamStartTime ?? now;
+    final parsedStart = DateTime.tryParse(_room.startedAt)?.toLocal();
+    if (parsedStart != null &&
+        !parsedStart.isAfter(now) &&
+        now.difference(parsedStart).inDays < 1) {
+      start = parsedStart;
+    }
+    final diff = now.difference(start);
+    final duration = diff.isNegative
+        ? const Duration(seconds: 1)
+        : (diff.inSeconds == 0 ? const Duration(seconds: 1) : diff);
+
+    // Freeze final metrics
+    _finalViewers = _viewers;
+    _finalDiamonds = _diamondCount;
+    _streamDuration = duration;
+
+    // Cancel live stream timers & tasks quietly
+    _simChatTimer?.cancel();
+    _joinTimeout?.cancel();
+    _heartbeat?.cancel();
+    _raceTick?.cancel();
+    unawaited(_keepScreenAwake(false));
+
+    try {
+      await ref.read(liveRepositoryProvider).endRoom(_room.id);
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.instance.stopPublishingStream();
+    } catch (_) {}
+    try {
+      await ZegoExpressEngine.instance.stopPreview();
+    } catch (_) {}
+    if (_localViewId != -1) {
+      try {
+        await ZegoExpressEngine.instance.destroyCanvasView(_localViewId);
+      } catch (_) {}
+      _localViewId = -1;
+    }
+
+    if (mounted) {
+      setState(() {
+        _streamEnded = true;
+      });
+    }
+  }
+
+  String _formatStreamDuration(Duration d) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final hours = twoDigits(d.inHours);
+    final minutes = twoDigits(d.inMinutes.remainder(60));
+    final seconds = twoDigits(d.inSeconds.remainder(60));
+    return '$hours:$minutes:$seconds';
+  }
+
+  DecorationImage? _buildEndedBackgroundImage() {
+    final avatar = _resolveCreatorAvatar().trim();
+    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
+      return DecorationImage(
+        image: NetworkImage(avatar),
+        fit: BoxFit.cover,
+        colorFilter: ColorFilter.mode(
+          Colors.black.withValues(alpha: 0.65),
+          BlendMode.darken,
+        ),
+      );
+    } else if (avatar.isNotEmpty) {
+      return DecorationImage(
+        image: AssetImage(avatar),
+        fit: BoxFit.cover,
+        colorFilter: ColorFilter.mode(
+          Colors.black.withValues(alpha: 0.65),
+          BlendMode.darken,
+        ),
+      );
+    }
+    return null;
+  }
+
+  Widget _buildStreamEndedScreen() {
+    final remainingDiamonds = _finalDiamonds <= 0
+        ? 3000
+        : ((3000 - _finalDiamonds) > 0 ? (3000 - _finalDiamonds) : 3000);
+
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        children: [
+          // Background layer with dark purple tone and subtle blur
+          Positioned.fill(
+            child: Container(
+              color: const Color(0xFF0F0B18),
+            ),
+          ),
+          Positioned.fill(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+              child: Container(
+                decoration: BoxDecoration(
+                  image: _buildEndedBackgroundImage(),
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.2),
+                  radius: 1.2,
+                  colors: [
+                    const Color(0xFF4A154B).withValues(alpha: 0.50),
+                    const Color(0xFF0B0914).withValues(alpha: 0.96),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Main scrollable content
+          SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                children: [
+                  // Top close 'X' button
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: TapBounce(
+                        onTap: _leave,
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Title "Stream ended"
+                  const Text(
+                    'Stream ended',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Roboto',
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Accurate stats row: Viewers, Diamonds, Time
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Viewers count
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.remove_red_eye_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            '$_finalViewers',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Roboto',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 28),
+
+                      // Earned diamonds
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            '💎',
+                            style: TextStyle(fontSize: 16, height: 1.1),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '$_finalDiamonds',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Roboto',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 28),
+
+                      // Stream duration (hh:mm:ss)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.access_time_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            _formatStreamDuration(_streamDuration),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Roboto',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+
+                  if (_showMilestoneBanner) ...[
+                    // Milestone / Reward Banner Card with ultra-transparent sheer style
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                              children: [
+                                const AmoraCoinIcon(size: 26),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'awesome, only 💎 $remainingDiamonds left to get rupees 100',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      fontFamily: 'Roboto',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                TapBounce(
+                                  onTap: () {
+                                    setState(() {
+                                      _showMilestoneBanner = false;
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFFFA22CC), Color(0xFF7E3AED)],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    child: const Text(
+                                      'OK',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        fontFamily: 'Roboto',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    const SizedBox(height: 18),
+                  ],
+
+                  // Middle Promotional Image Banner
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Image.asset(
+                        'assets/images/live/stream_ended_banner.png',
+                        width: double.infinity,
+                        height: 135,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+                  // Bottom Gifters Section
+                  const Text(
+                    'Gifters',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Roboto',
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_sessionGifters.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'No gifters in this stream',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.55),
+                          fontSize: 14,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          for (final g in _sessionGifters)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: const Color(0xFFFA22CC).withValues(alpha: 0.2),
+                                      image: g.avatar != null && g.avatar!.isNotEmpty
+                                          ? DecorationImage(
+                                              image: NetworkImage(g.avatar!),
+                                              fit: BoxFit.cover,
+                                            )
+                                          : null,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: g.avatar == null || g.avatar!.isEmpty
+                                        ? Text(
+                                            g.name.isNotEmpty ? g.name[0].toUpperCase() : '?',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          g.name,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            fontFamily: 'Roboto',
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        if (g.lastGiftName != null) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Sent ${g.lastGiftName}',
+                                            style: TextStyle(
+                                              color: Colors.white.withValues(alpha: 0.6),
+                                              fontSize: 12,
+                                              fontFamily: 'Roboto',
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        '💎',
+                                        style: TextStyle(fontSize: 13, height: 1.1),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${g.diamonds}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: 'Roboto',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     if (!_isTransitioningToPip) {
@@ -2024,6 +2615,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_keepScreenAwake(false));
     _simChatTimer?.cancel();
+    _streamDurationTimer?.cancel();
     _heartbeat?.cancel();
     _joinTimeout?.cancel();
     _raceTick?.cancel();
@@ -2061,7 +2653,31 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
-          await _handleBack();
+          if (_invitePanelOpen) {
+            setState(() => _invitePanelOpen = false);
+            return;
+          }
+          if (_racePanelOpen) {
+            setState(() => _racePanelOpen = false);
+            return;
+          }
+          if (_giftPickerOpen) {
+            setState(() => _giftPickerOpen = false);
+            return;
+          }
+          if (_isCommenting) {
+            _closeCommentInput();
+            return;
+          }
+          if (_creatorProfileOpen) {
+            setState(() => _creatorProfileOpen = false);
+            return;
+          }
+          if (_streamEnded) {
+            await _leave();
+          } else {
+            await _handleBack();
+          }
         }
       },
       child: Scaffold(
@@ -2184,14 +2800,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onClose: () => setState(() => _racePanelOpen = false),
                           onStart: _startRace,
                         ),
-                      if (_invitePanelOpen)
-                        HostInvitePanel(
-                          repo: ref.read(liveRepositoryProvider),
-                          roomId: _room.id,
-                          alreadyOnStage: {_room.hostId, ..._room.coHostIds},
-                          onInvited: _onHostInvitedUser,
-                          onClose: () => setState(() => _invitePanelOpen = false),
-                        ),
                       IgnorePointer(
                         ignoring: _ready,
                         child: AnimatedOpacity(
@@ -2237,6 +2845,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           ),
                         ),
                       ),
+                      if (_streamEnded)
+                        Positioned.fill(
+                          child: _buildStreamEndedScreen(),
+                        ),
                     ],
                   );
                 },
@@ -2538,7 +3150,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildModalAction(
-                    icon: _muted ? LucideIcons.micOff : LucideIcons.mic,
+                    icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                     label: _muted ? 'Unmute' : 'Mute',
                     color: _muted ? Colors.redAccent : Colors.white,
                     onTap: () {
@@ -2618,95 +3230,153 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
+  void _openHostInvitePanel() {
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (ctx) => HostInvitePanel(
+        repo: ref.read(liveRepositoryProvider),
+        roomId: _room.id,
+        alreadyOnStage: {_room.hostId, ..._room.coHostIds},
+        onInvited: _onHostInvitedUser,
+        onClose: () => Navigator.of(ctx).pop(),
+      ),
+    );
+  }
+
   void _showHostStickersModal() {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (ctx) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        padding: const EdgeInsets.only(top: 12, bottom: 24),
         decoration: const BoxDecoration(
-          color: Color(0xFF1E1E2C),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          color: Color(0xFF0F0E17),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         ),
         child: SafeArea(
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(2),
+              // Top drag handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
+              // Centered Title "Stickers"
               const Text(
-                'Live Stickers & Effects',
+                'Stickers',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 16,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Roboto',
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: 16),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    for (final sticker in [
-                      '✨ Glow',
-                      '👑 Crown',
-                      '💖 Hearts',
-                      '🌟 Starry',
-                      '🎉 Party',
-                      '🔥 Fire',
-                      '🕶️ Cool'
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: TapBounce(
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('$sticker effect applied'),
-                                duration: const Duration(seconds: 1),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              sticker,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+              const SizedBox(height: 24),
+              // Horizontal row with the 3 sticker items
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildHostStickerItem(
+                    label: 'Gift',
+                    assetPath: 'assets/images/live/sticker_gift.png',
+                    iconWidth: 36,
+                    iconHeight: 36,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      setState(() => _giftPickerOpen = true);
+                    },
+                  ),
+                  _buildHostStickerItem(
+                    label: 'Goal',
+                    assetPath: 'assets/images/live/sticker_goal.png',
+                    iconWidth: 28,
+                    iconHeight: 32,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      setState(() => _racePanelOpen = true);
+                    },
+                  ),
+                  _buildHostStickerItem(
+                    label: 'Lucky Wheel',
+                    assetPath: 'assets/images/live/sticker_lucky_wheel.png',
+                    iconWidth: 32,
+                    iconHeight: 32,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Lucky Wheel sticker applied'),
+                          duration: Duration(seconds: 2),
+                          backgroundColor: Color(0xFF1E1C2B),
                         ),
-                      ),
-                  ],
-                ),
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildHostStickerItem({
+    required String label,
+    required String assetPath,
+    required double iconWidth,
+    required double iconHeight,
+    required VoidCallback onTap,
+  }) {
+    return TapBounce(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            alignment: Alignment.center,
+            child: Image.asset(
+              assetPath,
+              width: iconWidth,
+              height: iconHeight,
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Roboto',
+              letterSpacing: -0.1,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -3048,9 +3718,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   height: 34,
                   alignment: Alignment.center,
                   child: Icon(
-                    _muted ? LucideIcons.micOff : LucideIcons.mic,
-                    color: Colors.white,
-                    size: 21,
+                    _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                    color: _muted ? const Color(0xFFFF4B4B) : Colors.white,
+                    size: 22,
                   ),
                 ),
               ),
@@ -3228,9 +3898,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       _buildHostActionButton(
                         icon: LucideIcons.userPlus,
                         label: 'Invite',
-                        onTap: () {
-                          setState(() => _invitePanelOpen = true);
-                        },
+                        onTap: _openHostInvitePanel,
                       ),
                       _buildHostActionButton(
                         icon: LucideIcons.smile,
@@ -3252,7 +3920,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       _buildHostActionButton(
                         icon: LucideIcons.messageSquare,
                         label: 'Chats',
-                        onTap: _openCommentInput,
+                        onTap: _onHostChatTap,
                       ),
                       _buildHostActionButton(
                         icon: LucideIcons.ellipsis,
