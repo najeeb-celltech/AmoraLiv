@@ -842,6 +842,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
+  void _showSetBattleModal() {
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (ctx) => CoinRaceStartPanel(
+        onClose: () => Navigator.pop(ctx),
+        onSetBattle: (durationSec, targetCoins) {
+          Navigator.pop(ctx);
+          _onSetBattleGoal(durationSec, targetCoins);
+        },
+        initialDuration: _configuredBattleDurationSec,
+        initialTarget: _configuredTargetCoins,
+      ),
+    );
+  }
+
   Future<void> _startRace(int durationSec, int targetCoins) async {
     try {
       final race = await ref
@@ -2896,13 +2915,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onPick: _sendGift,
                           onClose: () => setState(() => _giftPickerOpen = false),
                         ),
-                      if (_racePanelOpen)
-                        CoinRaceStartPanel(
-                          onClose: () => setState(() => _racePanelOpen = false),
-                          onSetBattle: _onSetBattleGoal,
-                          initialDuration: _configuredBattleDurationSec,
-                          initialTarget: _configuredTargetCoins,
-                        ),
+
                       IgnorePointer(
                         ignoring: _ready,
                         child: AnimatedOpacity(
@@ -3716,7 +3729,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     iconHeight: 32,
                     onTap: () {
                       Navigator.pop(ctx);
-                      setState(() => _racePanelOpen = true);
+                      _showSetBattleModal();
                     },
                   ),
                   _buildHostStickerItem(

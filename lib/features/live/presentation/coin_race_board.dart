@@ -723,111 +723,123 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final vox = context.amoraliv;
-    return Material(
-      color: Colors.transparent,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: widget.onClose,
-              behavior: HitTestBehavior.opaque,
-              child: SizedBox.expand(),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF0F0E17),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
-          ),
-          Container(
-            padding: EdgeInsets.fromLTRB(18, 12, 18, 28),
-            decoration: BoxDecoration(
-              color: vox.card,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            const SizedBox(height: 18),
+            const Center(
+              child: Text(
+                'Set Battle',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Roboto',
+                  letterSpacing: -0.2,
+                ),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                'Set your battle duration and target goal. When you tap Battle, the battle will start with this duration.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  fontSize: 13,
+                  height: 1.35,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Time',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: vox.border,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
+                for (final s in [60, 90, 120, 180, 300])
+                  _ChipPick(
+                    label: _formatChipLabel(s),
+                    selected: _duration == s,
+                    onTap: () => setState(() => _duration = s),
                   ),
-                ),
-                SizedBox(height: 14),
-                Row(
-                  children: [
-                    Icon(Iconsax.cup, color: AppColors.brandPrimary),
-                    SizedBox(width: 8),
-                    Text(
-                      'Set battle',
-                      style: TextStyle(
-                        fontFamily: 'Roboto',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: vox.ink,
-                      ),
-                    ),
-                    Spacer(),
-                    TapBounce(
-                      onTap: widget.onClose,
-                      child: Icon(Iconsax.close_circle, color: vox.muted),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Set your battle duration and target goal. When you tap Battle, the battle will start with this duration.',
-                  style: TextStyle(color: vox.muted, height: 1.35, fontSize: 13),
-                ),
-                SizedBox(height: 16),
-                Text('Time', style: TextStyle(color: vox.ink, fontWeight: FontWeight.w700)),
-                SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final s in [60, 90, 120, 180, 300])
-                      _ChipPick(
-                        label: _formatChipLabel(s),
-                        selected: _duration == s,
-                        onTap: () => setState(() => _duration = s),
-                      ),
-                  ],
-                ),
-                SizedBox(height: 14),
-                Text('Target coins', style: TextStyle(color: vox.ink, fontWeight: FontWeight.w700)),
-                SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final n in [200, 500, 1000, 2000])
-                      _ChipPick(
-                        label: '$n',
-                        selected: _target == n,
-                        onTap: () => setState(() => _target = n),
-                      ),
-                  ],
-                ),
-                SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _busy ? null : _go,
-                    child: Text(
-                      widget.onSetBattle != null
-                          ? 'Set battle'
-                          : (_busy ? 'Starting…' : 'Start battle'),
-                    ),
-                  ),
-                ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 18),
+            const Text(
+              'Target coins',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final n in [200, 500, 1000, 2000])
+                  _ChipPick(
+                    label: '$n',
+                    selected: _target == n,
+                    onTap: () => setState(() => _target = n),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.brandPrimary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: _busy ? null : _go,
+                child: Text(
+                  widget.onSetBattle != null
+                      ? 'Set battle'
+                      : (_busy ? 'Starting…' : 'Start battle'),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -844,18 +856,22 @@ class _ChipPick extends StatelessWidget {
     return TapBounce(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.brandPrimary : Colors.transparent,
+          color: selected
+              ? AppColors.brandPrimary
+              : Colors.white.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
-            color: selected ? AppColors.brandPrimary : context.amoraliv.border,
+            color: selected
+                ? AppColors.brandPrimary
+                : Colors.white.withValues(alpha: 0.16),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : context.amoraliv.ink,
+            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.85),
             fontWeight: FontWeight.w800,
           ),
         ),
