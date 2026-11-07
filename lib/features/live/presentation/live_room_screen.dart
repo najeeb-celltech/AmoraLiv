@@ -195,6 +195,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   int _battleSecondsRemaining = 0;
   int _configuredBattleDurationSec = 300;
   int _configuredTargetCoins = 500;
+  String _settingWhoCanSpeak = 'My network';
+  String _settingWhoCanInviteParty = 'Everyone';
+  String _settingWhoCanInviteAudio = 'Everyone';
+  String _settingWhoCanChat = 'Everyone';
+  double _settingBattleDuration = 30.0;
 
   bool get _isBattleActive =>
       (_race != null && _race!.isActive) ||
@@ -3551,102 +3556,411 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.5),
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF16151B),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFF101012),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Centered top drag handle
+                        Center(
+                          child: Container(
+                            width: 44,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        // Centered Title "Settings"
+                        const Center(
+                          child: Text(
+                            'Settings',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Roboto',
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        // 1. Who can speak in my live
+                        _buildSettingSection(
+                          title: 'Who can speak in my live',
+                          option1: 'My network',
+                          option2: 'On request',
+                          currentSelection: _settingWhoCanSpeak,
+                          onSelect: (val) {
+                            setModalState(() => _settingWhoCanSpeak = val);
+                            setState(() => _settingWhoCanSpeak = val);
+                          },
+                        ),
+                        const SizedBox(height: 22),
+                        // 2. Who can invite me in party
+                        _buildSettingSection(
+                          title: 'Who can invite me in party',
+                          option1: 'Everyone',
+                          option2: 'My network',
+                          currentSelection: _settingWhoCanInviteParty,
+                          onSelect: (val) {
+                            setModalState(() => _settingWhoCanInviteParty = val);
+                            setState(() => _settingWhoCanInviteParty = val);
+                          },
+                        ),
+                        const SizedBox(height: 22),
+                        // 3. Who can invite me to audio room
+                        _buildSettingSection(
+                          title: 'Who can invite me to audio room',
+                          option1: 'Everyone',
+                          option2: 'My network',
+                          currentSelection: _settingWhoCanInviteAudio,
+                          onSelect: (val) {
+                            setModalState(() => _settingWhoCanInviteAudio = val);
+                            setState(() => _settingWhoCanInviteAudio = val);
+                          },
+                        ),
+                        const SizedBox(height: 22),
+                        // 4. Who can chat
+                        _buildSettingSection(
+                          title: 'Who can chat',
+                          option1: 'Everyone',
+                          option2: 'Followers',
+                          currentSelection: _settingWhoCanChat,
+                          onSelect: (val) {
+                            setModalState(() => _settingWhoCanChat = val);
+                            setState(() => _settingWhoCanChat = val);
+                          },
+                        ),
+                        const SizedBox(height: 22),
+                        // 5. Battle duration
+                        _buildBattleDurationSection(
+                          value: _settingBattleDuration,
+                          onChanged: (val) {
+                            setModalState(() => _settingBattleDuration = val);
+                            setState(() {
+                              _settingBattleDuration = val;
+                              _configuredBattleDurationSec = val.round();
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 22),
+                        Divider(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          height: 1,
+                          thickness: 0.8,
+                        ),
+                        const SizedBox(height: 20),
+                        // Bottom row of 5 circular quick actions: Mic, Gift, Video, Mirror, Flip
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildSettingsBottomActionButton(
+                                iconWidget: Icon(
+                                  _muted
+                                      ? Icons.mic_off_rounded
+                                      : Icons.mic_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                label: 'Mic',
+                                onTap: () async {
+                                  await _toggleMute();
+                                  setModalState(() {});
+                                },
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildSettingsBottomActionButton(
+                                iconWidget: const Icon(
+                                  LucideIcons.gift,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                label: 'Gift',
+                                onTap: () {
+                                  Navigator.pop(ctx);
+                                  _openGifts();
+                                },
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildSettingsBottomActionButton(
+                                iconWidget: Icon(
+                                  _cameraOn
+                                      ? Icons.videocam_rounded
+                                      : Icons.videocam_off_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                label: 'Video',
+                                onTap: () async {
+                                  await _toggleCamera();
+                                  setModalState(() {});
+                                },
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildSettingsBottomActionButton(
+                                iconWidget: const Icon(
+                                  Icons.flip_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                label: 'Mirror',
+                                onTap: () async {
+                                  await _toggleMirror();
+                                  setModalState(() {});
+                                },
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildSettingsBottomActionButton(
+                                iconWidget: const Icon(
+                                  Icons.flip_camera_ios_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                label: 'Flip',
+                                onTap: () async {
+                                  await _flipCamera();
+                                  setModalState(() {});
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Center(
-                  child: Text(
-                    'SETTINGS',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                      fontFamily: 'Roboto',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _buildLiveSettingTile(
-                  icon: Icons.record_voice_over_outlined,
-                  title: 'Who can speak in my Live',
-                  value: 'On Request',
-                ),
-                _buildLiveSettingTile(
-                  icon: Icons.group_outlined,
-                  title: 'Who can invite me in Party',
-                  value: 'Everyone',
-                ),
-                _buildLiveSettingTile(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Who can chat in Live',
-                  value: 'Everyone',
-                ),
-                const SizedBox(height: 16),
-              ],
-            ),
-          ),
-        ),
-      ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
-  Widget _buildLiveSettingTile({
-    required IconData icon,
-    required String title,
-    required String value,
+  Widget _buildSettingsBottomActionButton({
+    required Widget iconWidget,
+    required String label,
+    required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
+    return TapBounce(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white70, size: 20),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'Roboto',
-              ),
+          Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(
+              color: Color(0x2E000000),
+              shape: BoxShape.circle,
             ),
+            alignment: Alignment.center,
+            child: iconWidget,
           ),
+          const SizedBox(height: 6),
           Text(
-            value,
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFFFA22CC),
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+              color: Colors.white70,
+              fontSize: 12,
               fontFamily: 'Roboto',
+              fontWeight: FontWeight.w400,
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSettingSection({
+    required String title,
+    required String option1,
+    required String option2,
+    required String currentSelection,
+    required ValueChanged<String> onSelect,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Roboto',
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildSettingRadioOption(
+                label: option1,
+                selected: currentSelection == option1,
+                onTap: () => onSelect(option1),
+              ),
+            ),
+            Expanded(
+              child: _buildSettingRadioOption(
+                label: option2,
+                selected: currentSelection == option2,
+                onTap: () => onSelect(option2),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSettingRadioOption({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected
+                    ? AppColors.brandPrimary
+                    : Colors.white.withValues(alpha: 0.85),
+                width: 2.0,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: selected
+                ? Container(
+                    width: 11,
+                    height: 11,
+                    decoration: const BoxDecoration(
+                      color: AppColors.brandPrimary,
+                      shape: BoxShape.circle,
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : Colors.white.withValues(alpha: 0.85),
+                fontSize: 14.5,
+                fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                fontFamily: 'Roboto',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBattleDurationSection({
+    required double value,
+    required ValueChanged<double> onChanged,
+  }) {
+    const stops = [3, 15, 30, 45, 60];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Battle duration',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Roboto',
+          ),
+        ),
+        const SizedBox(height: 8),
+        SliderTheme(
+          data: SliderThemeData(
+            trackHeight: 6,
+            activeTrackColor: Colors.white,
+            inactiveTrackColor: Colors.white.withValues(alpha: 0.16),
+            thumbColor: Colors.white,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
+            overlayColor: Colors.white.withValues(alpha: 0.1),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
+            trackShape: const RoundedRectSliderTrackShape(),
+          ),
+          child: Slider(
+            value: value.clamp(3.0, 60.0),
+            min: 3.0,
+            max: 60.0,
+            onChanged: onChanged,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final n in stops)
+                GestureDetector(
+                  onTap: () => onChanged(n.toDouble()),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                    child: Text(
+                      '$n',
+                      style: TextStyle(
+                        color: (value.round() == n)
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.6),
+                        fontSize: 13,
+                        fontWeight: (value.round() == n)
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        fontFamily: 'Roboto',
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
