@@ -25,6 +25,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../calls/data/calls_repository.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../profile/presentation/manage_admins_screen.dart';
 import '../../social/presentation/profile_view_screen.dart';
 import '../../wallet/presentation/wallet_providers.dart';
 import '../data/live_repository.dart';
@@ -176,6 +177,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   String? _creatorAvatar;
   bool _cameraOn = true;
   bool _isFrontCamera = true;
+  bool _speakerMuted = false;
+  bool _isMirrored = false;
   bool _onStage = false;
   bool _joiningStage = false;
   bool _giftPickerOpen = false;
@@ -1580,15 +1583,47 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
-  void _openGiftersAndViewers() {
+  void _openGiftersAndViewers({int initialTab = 0}) {
     if (!mounted) return;
-    showModalBottomSheet(
+    showGeneralDialog(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.20),
-      builder: (_) => const GiftersViewersSheet(),
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (ctx, anim1, anim2) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: Colors.transparent,
+            child: SizedBox(
+              width: MediaQuery.of(ctx).size.width * 0.84,
+              height: double.infinity,
+              child: GiftersViewersSheet(
+                duration: _streamDuration,
+                viewersCount: _viewers,
+                diamondsCount: _diamondCount,
+                giftersCount: _sessionGifters.length,
+                initialTab: initialTab,
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (ctx, anim1, anim2, child) {
+        final curved = CurvedAnimation(
+          parent: anim1,
+          curve: Curves.easeOutCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      },
     );
   }
 
@@ -2078,6 +2113,28 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Future<void> _toggleCamera() async {
     setState(() => _cameraOn = !_cameraOn);
     await ZegoExpressEngine.instance.enableCamera(_cameraOn);
+  }
+
+  Future<void> _toggleSpeaker() async {
+    final next = !_speakerMuted;
+    setState(() => _speakerMuted = next);
+    try {
+      await ZegoExpressEngine.instance.muteAllPlayStreamAudio(next);
+    } catch (e) {
+      debugPrint('Error toggling speaker: $e');
+    }
+  }
+
+  Future<void> _toggleMirror() async {
+    final next = !_isMirrored;
+    setState(() => _isMirrored = next);
+    try {
+      await ZegoExpressEngine.instance.setVideoMirrorMode(
+        next ? ZegoVideoMirrorMode.BothMirror : ZegoVideoMirrorMode.NoMirror,
+      );
+    } catch (e) {
+      debugPrint('Error toggling mirror mode: $e');
+    }
   }
 
   Future<void> _leave() async {
@@ -3115,112 +3172,416 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   void _showHostMoreModal() {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        decoration: const BoxDecoration(
-          color: Color(0xFF1E1E2C),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFF101012),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Centered drag handle
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Top row of 5 circular quick actions
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            // 1. Microphone
+                            _buildMoreCircleButton(
+                              icon: _muted
+                                  ? Icons.mic_off_rounded
+                                  : Icons.mic_rounded,
+                              onTap: () async {
+                                await _toggleMute();
+                                setModalState(() {});
+                              },
+                            ),
+                            // 2. Speaker
+                            _buildMoreCircleButton(
+                              icon: _speakerMuted
+                                  ? Icons.volume_off_rounded
+                                  : Icons.volume_up_rounded,
+                              onTap: () async {
+                                await _toggleSpeaker();
+                                setModalState(() {});
+                              },
+                            ),
+                            // 3. Camera
+                            _buildMoreCircleButton(
+                              icon: _cameraOn
+                                  ? Icons.videocam_rounded
+                                  : Icons.videocam_off_rounded,
+                              onTap: () async {
+                                await _toggleCamera();
+                                setModalState(() {});
+                              },
+                            ),
+                            // 4. Switch Camera
+                            _buildMoreCircleButton(
+                              icon: Icons.cameraswitch_rounded,
+                              onTap: () async {
+                                await _flipCamera();
+                                setModalState(() {});
+                              },
+                            ),
+                            // 5. Mirror Video
+                            _buildMoreCircleButton(
+                              icon: Icons.flip_rounded,
+                              onTap: () async {
+                                await _toggleMirror();
+                                setModalState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      // Thin divider line
+                      Divider(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        height: 1,
+                        thickness: 0.8,
+                      ),
+                      const SizedBox(height: 8),
+                      // Vertical list items
+                      _buildMoreListItem(
+                        icon: Icons.share_rounded,
+                        title: 'Share',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _shareLiveRoom();
+                        },
+                      ),
+                      _buildMoreListItem(
+                        icon: Icons.video_call_rounded,
+                        title: 'Start 1:1',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _openHostInvitePanel();
+                        },
+                      ),
+                      _buildMoreListItem(
+                        icon: Icons.filter_rounded,
+                        title: 'Filters',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showLiveFiltersModal();
+                        },
+                      ),
+                      _buildMoreListItem(
+                        icon: Icons.admin_panel_settings_outlined,
+                        title: 'Manage Admins',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ManageAdminsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      _buildMoreListItem(
+                        icon: Icons.settings_outlined,
+                        title: 'Settings',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showLiveSettingsModal();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMoreCircleButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return TapBounce(
+      onTap: onTap,
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
         ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'Host Controls',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Roboto',
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildModalAction(
-                    icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                    label: _muted ? 'Unmute' : 'Mute',
-                    color: _muted ? Colors.redAccent : Colors.white,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _toggleMute();
-                    },
-                  ),
-                  _buildModalAction(
-                    icon: _cameraOn ? LucideIcons.video : LucideIcons.videoOff,
-                    label: _cameraOn ? 'Camera Off' : 'Camera On',
-                    color: !_cameraOn ? Colors.redAccent : Colors.white,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _toggleCamera();
-                    },
-                  ),
-                  _buildModalAction(
-                    icon: Icons.flip_camera_ios_rounded,
-                    label: 'Flip Camera',
-                    color: Colors.white,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _flipCamera();
-                    },
-                  ),
-                  _buildModalAction(
-                    icon: LucideIcons.power,
-                    label: 'End Live',
-                    color: const Color(0xFFFF2D55),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _handleBack();
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
+        child: Center(
+          child: Icon(
+            icon,
+            color: Colors.white,
+            size: 24,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildModalAction({
+  Widget _buildMoreListItem({
     required IconData icon,
-    required String label,
-    required Color color,
+    required String title,
     required VoidCallback onTap,
   }) {
     return TapBounce(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
+      child: Container(
+        color: Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 24),
+            const SizedBox(width: 18),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Roboto',
+              ),
             ),
-            child: Icon(icon, color: color, size: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLiveFiltersModal() {
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF16151B),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'FILTERS',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Wrap(
+                  spacing: 36,
+                  runSpacing: 24,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    _buildLiveFilterOption('Makeup', Icons.brush, isNew: true),
+                    _buildLiveFilterOption('Beauty', Icons.face_retouching_natural),
+                    _buildLiveFilterOption('Masks', Icons.masks_outlined, isNew: true),
+                    _buildLiveFilterOption('Lighting', Icons.lightbulb_outline, isNew: true),
+                  ],
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLiveFilterOption(String title, IconData icon, {bool isNew = false}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2C2C2E),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white12, width: 1),
+              ),
+              child: Icon(icon, color: Colors.white, size: 28),
+            ),
+            if (isNew)
+              Positioned(
+                top: -4,
+                right: -8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFA22CC),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'NEW',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Roboto',
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showLiveSettingsModal() {
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF16151B),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Center(
+                  child: Text(
+                    'SETTINGS',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _buildLiveSettingTile(
+                  icon: Icons.record_voice_over_outlined,
+                  title: 'Who can speak in my Live',
+                  value: 'On Request',
+                ),
+                _buildLiveSettingTile(
+                  icon: Icons.group_outlined,
+                  title: 'Who can invite me in Party',
+                  value: 'Everyone',
+                ),
+                _buildLiveSettingTile(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Who can chat in Live',
+                  value: 'Everyone',
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLiveSettingTile({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white70, size: 20),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Roboto',
+              ),
+            ),
+          ),
           Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
+            value,
+            style: const TextStyle(
+              color: Color(0xFFFA22CC),
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               fontFamily: 'Roboto',
             ),
@@ -3606,13 +3967,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TapBounce(
-            onTap: _openGiftersAndViewers,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TapBounce(
+                onTap: () => _openGiftersAndViewers(initialTab: 0),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
@@ -3639,8 +4000,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Row(
+              ),
+              const SizedBox(height: 3),
+              TapBounce(
+                onTap: () => _openGiftersAndViewers(initialTab: 1),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text('💎', style: TextStyle(fontSize: 12)),
@@ -3669,8 +4033,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const Spacer(),
           Row(
@@ -3712,7 +4076,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   alignment: Alignment.center,
                   child: Icon(
                     _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                    color: _muted ? const Color(0xFFFF4B4B) : Colors.white,
+                    color: Colors.white,
                     size: 22,
                   ),
                 ),
@@ -3856,12 +4220,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                         height: 38,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
+                          color: Colors.black.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(19),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            width: 1.0,
-                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
