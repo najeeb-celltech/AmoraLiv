@@ -193,8 +193,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   int _battleLeftScore = 0;
   int _battleRightScore = 0;
   int _battleSecondsRemaining = 0;
-  int _configuredBattleDurationSec = 300;
-  int _configuredTargetCoins = 500;
+  int _configuredBattleDurationSec = 30 * 60; // 30 min default
+  final int _configuredTargetCoins = 500;
   String _settingWhoCanSpeak = 'My network';
   String _settingWhoCanInviteParty = 'Everyone';
   String _settingWhoCanInviteAudio = 'Everyone';
@@ -824,46 +824,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     try {
       await _startRace(_configuredBattleDurationSec, _configuredTargetCoins);
     } catch (_) {}
-  }
-
-  void _onSetBattleGoal(int durationSec, int targetCoins) {
-    setState(() {
-      _configuredBattleDurationSec = durationSec;
-      _configuredTargetCoins = targetCoins;
-      _racePanelOpen = false;
-    });
-    final String timeStr;
-    if (durationSec % 60 == 0) {
-      timeStr = '${durationSec ~/ 60}m';
-    } else {
-      timeStr = '${durationSec}s';
-    }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Battle time set to $timeStr ($targetCoins coins goal)'),
-        duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF1E1C2B),
-      ),
-    );
-  }
-
-  void _showSetBattleModal() {
-    showModalBottomSheet(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
-      builder: (ctx) => CoinRaceStartPanel(
-        onClose: () => Navigator.pop(ctx),
-        onSetBattle: (durationSec, targetCoins) {
-          Navigator.pop(ctx);
-          _onSetBattleGoal(durationSec, targetCoins);
-        },
-        initialDuration: _configuredBattleDurationSec,
-        initialTarget: _configuredTargetCoins,
-      ),
-    );
   }
 
   Future<void> _startRace(int durationSec, int targetCoins) async {
@@ -3396,8 +3356,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       child: Container(
         width: 52,
         height: 52,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.12),
+        decoration: const BoxDecoration(
+          color: Color(0x2E000000),
           shape: BoxShape.circle,
         ),
         child: Center(
@@ -3571,12 +3531,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                         // Centered top drag handle
                         Center(
                           child: Container(
@@ -3658,15 +3616,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                             setModalState(() => _settingBattleDuration = val);
                             setState(() {
                               _settingBattleDuration = val;
-                              _configuredBattleDurationSec = val.round();
+                              _configuredBattleDurationSec = val.round() * 60;
                             });
                           },
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 24),
+                        // Separation line just above bottom icons
                         Divider(
-                          color: Colors.white.withValues(alpha: 0.12),
+                          color: Colors.white.withValues(alpha: 0.20),
                           height: 1,
-                          thickness: 0.8,
+                          thickness: 1.0,
                         ),
                         const SizedBox(height: 20),
                         // Bottom row of 5 circular quick actions: Mic, Gift, Video, Mirror, Flip
@@ -3679,7 +3638,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                       ? Icons.mic_off_rounded
                                       : Icons.mic_rounded,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 ),
                                 label: 'Mic',
                                 onTap: () async {
@@ -3693,7 +3652,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                 iconWidget: const Icon(
                                   LucideIcons.gift,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 ),
                                 label: 'Gift',
                                 onTap: () {
@@ -3709,7 +3668,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                       ? Icons.videocam_rounded
                                       : Icons.videocam_off_rounded,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 ),
                                 label: 'Video',
                                 onTap: () async {
@@ -3723,7 +3682,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                 iconWidget: const Icon(
                                   Icons.flip_rounded,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 ),
                                 label: 'Mirror',
                                 onTap: () async {
@@ -3737,7 +3696,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                 iconWidget: const Icon(
                                   Icons.flip_camera_ios_rounded,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 ),
                                 label: 'Flip',
                                 onTap: () async {
@@ -3753,7 +3712,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     ),
                   ),
                 ),
-              ),
             );
           },
         );
@@ -3772,8 +3730,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 58,
+            height: 58,
             decoration: const BoxDecoration(
               color: Color(0x2E000000),
               shape: BoxShape.circle,
@@ -3903,14 +3861,39 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Battle duration',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Battle duration',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Roboto',
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0x2E000000),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.brandPrimary.withValues(alpha: 0.6),
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                '${value.round()} min',
+                style: const TextStyle(
+                  color: AppColors.brandPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         SliderTheme(
@@ -3923,12 +3906,22 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             overlayColor: Colors.white.withValues(alpha: 0.1),
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
             trackShape: const RoundedRectSliderTrackShape(),
+            valueIndicatorColor: AppColors.brandPrimary,
+            valueIndicatorTextStyle: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Roboto',
+            ),
+            showValueIndicator: ShowValueIndicator.onlyForDiscrete,
           ),
           child: Slider(
             value: value.clamp(3.0, 60.0),
             min: 3.0,
             max: 60.0,
-            onChanged: onChanged,
+            divisions: 57,
+            label: '${value.round()} min',
+            onChanged: (val) => onChanged(val.roundToDouble()),
           ),
         ),
         Padding(
@@ -3941,7 +3934,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   onTap: () => onChanged(n.toDouble()),
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                     child: Text(
                       '$n',
                       style: TextStyle(
@@ -4043,7 +4036,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     iconHeight: 32,
                     onTap: () {
                       Navigator.pop(ctx);
-                      _showSetBattleModal();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Goal sticker applied'),
+                          duration: Duration(seconds: 2),
+                          backgroundColor: Color(0xFF1E1C2B),
+                        ),
+                      );
                     },
                   ),
                   _buildHostStickerItem(
@@ -4088,7 +4087,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.10),
+              color: const Color(0x2E000000),
               borderRadius: BorderRadius.circular(20),
             ),
             alignment: Alignment.center,

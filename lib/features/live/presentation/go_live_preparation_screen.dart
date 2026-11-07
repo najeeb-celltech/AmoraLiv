@@ -657,10 +657,6 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                         decoration: BoxDecoration(
                           color: const Color(0x55000000),
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            width: 1,
-                          ),
                         ),
                         child: const Text(
                           'Skip',
