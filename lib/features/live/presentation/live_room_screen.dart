@@ -3682,26 +3682,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 7,
-                      height: 7,
+                      width: 7.5,
+                      height: 7.5,
                       decoration: const BoxDecoration(
                         color: Color(0xFFFF2D55),
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0xFFFF2D55),
-                            blurRadius: 4,
-                            spreadRadius: 1,
-                          ),
-                        ],
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 5),
                     const Text(
                       'LIVE',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.6,
                         fontFamily: 'Roboto',
