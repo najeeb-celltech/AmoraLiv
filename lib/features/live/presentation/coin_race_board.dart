@@ -667,12 +667,18 @@ class _CoinDot extends StatelessWidget {
 /// In-stack start sheet (not a modal).
 class CoinRaceStartPanel extends StatefulWidget {
   final VoidCallback onClose;
-  final Future<void> Function(int durationSec, int targetCoins) onStart;
+  final void Function(int durationSec, int targetCoins)? onSetBattle;
+  final Future<void> Function(int durationSec, int targetCoins)? onStart;
+  final int initialDuration;
+  final int initialTarget;
 
   const CoinRaceStartPanel({
     super.key,
     required this.onClose,
-    required this.onStart,
+    this.onSetBattle,
+    this.onStart,
+    this.initialDuration = 300,
+    this.initialTarget = 500,
   });
 
   @override
@@ -680,18 +686,39 @@ class CoinRaceStartPanel extends StatefulWidget {
 }
 
 class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
-  int _duration = 90;
-  int _target = 500;
+  late int _duration;
+  late int _target;
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _duration = widget.initialDuration;
+    _target = widget.initialTarget;
+  }
+
   Future<void> _go() async {
+    if (widget.onSetBattle != null) {
+      widget.onSetBattle!(_duration, _target);
+      return;
+    }
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await widget.onStart(_duration, _target);
+      await widget.onStart?.call(_duration, _target);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String _formatChipLabel(int s) {
+    if (s == 60) return '60s';
+    if (s == 90) return '90s';
+    if (s == 120) return '2m';
+    if (s == 180) return '3m';
+    if (s == 300) return '5m';
+    if (s >= 60 && s % 60 == 0) return '${s ~/ 60}m';
+    return '${s}s';
   }
 
   @override
@@ -735,7 +762,7 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
                     Icon(Iconsax.cup, color: AppColors.brandPrimary),
                     SizedBox(width: 8),
                     Text(
-                      'Start a battle',
+                      'Set battle',
                       style: TextStyle(
                         fontFamily: 'Roboto',
                         fontSize: 18,
@@ -752,7 +779,7 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Everyone on stage can join, even if they come in later. Viewers gift battlers — most coins wins.',
+                  'Set your battle duration and target goal. When you tap Battle, the battle will start with this duration.',
                   style: TextStyle(color: vox.muted, height: 1.35, fontSize: 13),
                 ),
                 SizedBox(height: 16),
@@ -760,10 +787,11 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
                 SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    for (final s in [60, 90, 120])
+                    for (final s in [60, 90, 120, 180, 300])
                       _ChipPick(
-                        label: '${s}s',
+                        label: _formatChipLabel(s),
                         selected: _duration == s,
                         onTap: () => setState(() => _duration = s),
                       ),
@@ -774,8 +802,9 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
                 SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    for (final n in [200, 500, 1000])
+                    for (final n in [200, 500, 1000, 2000])
                       _ChipPick(
                         label: '$n',
                         selected: _target == n,
@@ -788,7 +817,11 @@ class _CoinRaceStartPanelState extends State<CoinRaceStartPanel> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _busy ? null : _go,
-                    child: Text(_busy ? 'Starting…' : 'Start battle'),
+                    child: Text(
+                      widget.onSetBattle != null
+                          ? 'Set battle'
+                          : (_busy ? 'Starting…' : 'Start battle'),
+                    ),
                   ),
                 ),
               ],

@@ -189,9 +189,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   bool _following = false;
   bool _isCommenting = false;
   CoinRace? _race;
-  int _battleLeftScore = 100;
-  int _battleRightScore = 200;
-  int _battleSecondsRemaining = 300;
+  bool _battleActive = false;
+  int _battleLeftScore = 0;
+  int _battleRightScore = 0;
+  int _battleSecondsRemaining = 0;
+  int _configuredBattleDurationSec = 300;
+  int _configuredTargetCoins = 500;
+
+  bool get _isBattleActive =>
+      (_race != null && _race!.isActive) ||
+      (_battleActive && _battleSecondsRemaining > 0);
   String? _giftRacerId;
   String _authId = '';
   String? _myAvatar;
@@ -546,13 +553,17 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       if (race != null && race.isActive) {
         if (race.remaining() == Duration.zero) {
           unawaited(_endRaceIfNeeded());
+          if (mounted) setState(() => _battleActive = false);
         } else {
           setState(() {});
         }
-      } else {
+      } else if (_battleActive) {
         if (_battleSecondsRemaining > 0) {
           setState(() {
             _battleSecondsRemaining--;
+            if (_battleSecondsRemaining == 0) {
+              _battleActive = false;
+            }
           });
         }
       }
@@ -734,6 +745,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         }
       }
       if (next.isActive) {
+        _battleActive = true;
         final stillValid =
             _giftRacerId != null &&
             _giftRacerId != _authId &&
@@ -744,6 +756,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           );
           _giftRacerId = others.isEmpty ? null : others.first.userId;
         }
+      } else if (next.isEnded) {
+        _battleActive = false;
       }
     });
   }
@@ -793,6 +807,41 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     } catch (_) {}
   }
 
+  Future<void> _startBattleInstantly() async {
+    if (_isBattleActive) return;
+    setState(() {
+      _battleActive = true;
+      _battleSecondsRemaining = _configuredBattleDurationSec;
+      _battleLeftScore = 0;
+      _battleRightScore = 0;
+      _racePanelOpen = false;
+    });
+    try {
+      await _startRace(_configuredBattleDurationSec, _configuredTargetCoins);
+    } catch (_) {}
+  }
+
+  void _onSetBattleGoal(int durationSec, int targetCoins) {
+    setState(() {
+      _configuredBattleDurationSec = durationSec;
+      _configuredTargetCoins = targetCoins;
+      _racePanelOpen = false;
+    });
+    final String timeStr;
+    if (durationSec % 60 == 0) {
+      timeStr = '${durationSec ~/ 60}m';
+    } else {
+      timeStr = '${durationSec}s';
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Battle time set to $timeStr ($targetCoins coins goal)'),
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF1E1C2B),
+      ),
+    );
+  }
+
   Future<void> _startRace(int durationSec, int targetCoins) async {
     try {
       final race = await ref
@@ -806,13 +855,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       setState(() {
         _race = race;
         _racePanelOpen = false;
+        _battleActive = true;
       });
       unawaited(_broadcastRace(race));
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      debugPrint('Battle start error (suppressed): $e');
     }
   }
 
@@ -825,10 +872,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _applyRace(race);
       unawaited(_broadcastRace(race));
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      debugPrint('Battle join error (suppressed): $e');
     } finally {
       if (mounted) setState(() => _joiningRace = false);
     }
@@ -2855,7 +2899,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       if (_racePanelOpen)
                         CoinRaceStartPanel(
                           onClose: () => setState(() => _racePanelOpen = false),
-                          onStart: _startRace,
+                          onSetBattle: _onSetBattleGoal,
+                          initialDuration: _configuredBattleDurationSec,
+                          initialTarget: _configuredTargetCoins,
                         ),
                       IgnorePointer(
                         ignoring: _ready,
@@ -3761,18 +3807,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             child: _buildHostTopBar(),
           ),
         ),
-        AnimatedOpacity(
-          opacity: _cleanMode ? 0.0 : 1.0,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeInOut,
-          child: IgnorePointer(
-            ignoring: _cleanMode,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 18),
-              child: _buildTopBattleBar(),
+        if (_isBattleActive)
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: _buildTopBattleBar(),
+              ),
             ),
           ),
-        ),
         if (_race != null && (_race!.isActive || _race!.isEnded))
           AnimatedOpacity(
             opacity: _cleanMode ? 0.0 : 1.0,
@@ -3795,7 +3842,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       hostId: _room.hostId,
                       onJoin: _joinRace,
                       onStartNew: _canPublish
-                          ? () => setState(() => _racePanelOpen = true)
+                          ? _startBattleInstantly
                           : null,
                       onGiftRacer: (r) => _openGifts(racerId: r.userId),
                       onOpenProfile: (r) {
@@ -4194,13 +4241,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                     child: Container(
                       width: 44,
                       height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
+                      decoration: const BoxDecoration(
+                        color: Color(0x2E000000),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          width: 1.0,
-                        ),
                       ),
                       child: const Icon(Icons.close,
                           color: Colors.white, size: 20),
@@ -4261,9 +4304,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       _buildHostActionButton(
                         icon: LucideIcons.swords,
                         label: 'Battle',
-                        onTap: () {
-                          setState(() => _racePanelOpen = true);
-                        },
+                        onTap: _startBattleInstantly,
                       ),
                       _buildHostActionButton(
                         icon: LucideIcons.share2,
@@ -4443,18 +4484,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           ),
         ),
-        AnimatedOpacity(
-          opacity: _cleanMode ? 0.0 : 1.0,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeInOut,
-          child: IgnorePointer(
-            ignoring: _cleanMode,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 18),
-              child: _buildTopBattleBar(),
+        if (_isBattleActive)
+          AnimatedOpacity(
+            opacity: _cleanMode ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            child: IgnorePointer(
+              ignoring: _cleanMode,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: _buildTopBattleBar(),
+              ),
             ),
           ),
-        ),
         if (_race != null && (_race!.isActive || _race!.isEnded))
           AnimatedOpacity(
             opacity: _cleanMode ? 0.0 : 1.0,
@@ -4477,7 +4519,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                       hostId: _room.hostId,
                       onJoin: _joinRace,
                       onStartNew: _canPublish
-                          ? () => setState(() => _racePanelOpen = true)
+                          ? _startBattleInstantly
                           : null,
                       onGiftRacer: (r) => _openGifts(racerId: r.userId),
                       onOpenProfile: (r) {
@@ -4765,13 +4807,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                         child: Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
+                          decoration: const BoxDecoration(
+                            color: Color(0x2E000000),
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 1.0,
-                            ),
                           ),
                           child: const Icon(Icons.close, color: Colors.white, size: 20),
                         ),
