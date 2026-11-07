@@ -195,6 +195,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   int _battleSecondsRemaining = 0;
   int _configuredBattleDurationSec = 30 * 60; // 30 min default
   final int _configuredTargetCoins = 500;
+  int _creatorDemoBattleSeconds = 180; // Demo battle countdown for creator's live screen
   String _settingWhoCanSpeak = 'My network';
   String _settingWhoCanInviteParty = 'Everyone';
   String _settingWhoCanInviteAudio = 'Everyone';
@@ -568,6 +569,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             _battleSecondsRemaining--;
             if (_battleSecondsRemaining == 0) {
               _battleActive = false;
+            }
+          });
+        }
+      } else if (!widget.isHost) {
+        if (_creatorDemoBattleSeconds > 0) {
+          setState(() {
+            _creatorDemoBattleSeconds--;
+            if (_creatorDemoBattleSeconds == 0) {
+              _creatorDemoBattleSeconds = 180;
             }
           });
         }
@@ -1720,6 +1730,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       rightName = 'Co-Host';
     }
 
+    if (!widget.isHost) {
+      // Demo mode for creator's live screen: 100 coins for left and 200 for right
+      if (leftCoins == 0 && rightCoins == 0) {
+        leftCoins = 100;
+        rightCoins = 200;
+      }
+    }
+
     return LiveBattleBar(
       battleTime: _formattedBattleTime(),
       leftUserId: _room.hostId.isNotEmpty ? _room.hostId : 'host_creator',
@@ -1744,6 +1762,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     final int sec;
     if (race != null && race.isActive) {
       sec = race.remaining().inSeconds;
+    } else if (_battleActive && _battleSecondsRemaining > 0) {
+      sec = _battleSecondsRemaining;
+    } else if (!widget.isHost) {
+      sec = _creatorDemoBattleSeconds;
     } else {
       sec = _battleSecondsRemaining;
     }
@@ -4822,19 +4844,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           ),
         ),
-        if (_isBattleActive)
-          AnimatedOpacity(
-            opacity: _cleanMode ? 0.0 : 1.0,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            child: IgnorePointer(
-              ignoring: _cleanMode,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: _buildTopBattleBar(),
-              ),
+        AnimatedOpacity(
+          opacity: _cleanMode ? 0.0 : 1.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: _cleanMode,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: _buildTopBattleBar(),
             ),
           ),
+        ),
         if (_race != null && (_race!.isActive || _race!.isEnded))
           AnimatedOpacity(
             opacity: _cleanMode ? 0.0 : 1.0,
