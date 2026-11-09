@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -364,19 +363,6 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
           ),
         );
       },
-    );
-  }
-
-  void _showSelectEntryGiftModal() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _SelectEntryGiftModal(
-        onSelectGift: (gift) {
-          _startLive(isPremium: true, entryGift: gift);
-        },
-      ),
     );
   }
 
@@ -922,15 +908,26 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     );
   }
 
+  IconData _getModeIcon(String title) {
+    switch (title) {
+      case 'Audio':
+        return Icons.mic;
+      case 'Premium':
+        return Icons.star;
+      case 'Party':
+        return Icons.celebration;
+      case 'Go Live':
+      default:
+        return Icons.videocam;
+    }
+  }
+
   Widget _buildModeItem(String title) {
     final isSelected = _selectedMode == title;
     return TapBounce(
       onTap: () {
-        if (title == 'Premium') {
-          setState(() => _selectedMode = title);
-          _showSelectEntryGiftModal();
-        } else if (_selectedMode == title) {
-          _startLive();
+        if (_selectedMode == title) {
+          _startLive(isPremium: title == 'Premium');
         } else {
           setState(() => _selectedMode = title);
         }
@@ -952,7 +949,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isSelected) ...[
-              Icon(Icons.videocam, color: Colors.white, size: 18),
+              Icon(_getModeIcon(title), color: Colors.white, size: 18),
               SizedBox(width: 6),
             ],
             Text(
@@ -1383,284 +1380,6 @@ class _MatchPreferencesModalState extends State<_MatchPreferencesModal> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SelectEntryGiftModal extends StatelessWidget {
-  final ValueChanged<LiveGift> onSelectGift;
-
-  const _SelectEntryGiftModal({
-    required this.onSelectGift,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final entryGifts = [
-      LiveGift(
-        id: 'g_heart',
-        name: 'Heart',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Heart%20suit/3D/heart_suit_3d.png',
-        coinCost: 8,
-        color: '#FF2D55',
-      ),
-      LiveGift(
-        id: 'g_icecream',
-        name: 'Ice Cream',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ice%20cream/3D/ice_cream_3d.png',
-        coinCost: 39,
-        color: '#FF9500',
-      ),
-      LiveGift(
-        id: 'g_strawberry',
-        name: 'Strawberry',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png',
-        coinCost: 59,
-        color: '#FF3B30',
-      ),
-      LiveGift(
-        id: 'g_party',
-        name: 'Party',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Party%20popper/3D/party_popper_3d.png',
-        coinCost: 79,
-        color: '#AF52DE',
-      ),
-      LiveGift(
-        id: 'g_rose',
-        name: 'Rose',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rose/3D/rose_3d.png',
-        coinCost: 99,
-        color: '#FF2D55',
-      ),
-      LiveGift(
-        id: 'g_fire',
-        name: 'Fire',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Fire/3D/fire_3d.png',
-        coinCost: 149,
-        color: '#FF9500',
-      ),
-      LiveGift(
-        id: 'g_trophy',
-        name: 'Trophy',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png',
-        coinCost: 199,
-        color: '#FFCC00',
-      ),
-      LiveGift(
-        id: 'g_crown',
-        name: 'Crown',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png',
-        coinCost: 499,
-        color: '#FFD700',
-      ),
-      LiveGift(
-        id: 'g_diamond',
-        name: 'Diamond',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Gem%20stone/3D/gem_stone_3d.png',
-        coinCost: 799,
-        color: '#5856D6',
-      ),
-      LiveGift(
-        id: 'g_rocket',
-        name: 'Rocket',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Rocket/3D/rocket_3d.png',
-        coinCost: 999,
-        color: '#007AFF',
-      ),
-      LiveGift(
-        id: 'g_ring',
-        name: 'Ring',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ring/3D/ring_3d.png',
-        coinCost: 1499,
-        color: '#FFD700',
-      ),
-      LiveGift(
-        id: 'g_castle',
-        name: 'Castle',
-        emoji:
-            'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Castle/3D/castle_3d.png',
-        coinCost: 2999,
-        color: '#9C27B0',
-      ),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag handle
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFB800).withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.workspace_premium_rounded,
-                      color: Color(0xFFFFB800),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'select entry gift',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.4,
-                      fontFamily: 'Roboto',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Viewers must send this gift to enter your live room',
-                style: TextStyle(
-                  color: Colors.white54,
-                  fontSize: 12.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              // Grid of entry gifts
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.52,
-                ),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 0.88,
-                  ),
-                  itemCount: entryGifts.length,
-                  itemBuilder: (context, index) {
-                    final gift = entryGifts[index];
-                    return TapBounce(
-                      onTap: () {
-                        Navigator.pop(context);
-                        onSelectGift(gift);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2C2C2E),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            width: 1,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CachedNetworkImage(
-                              imageUrl: gift.emoji,
-                              width: 44,
-                              height: 44,
-                              fit: BoxFit.contain,
-                              placeholder: (ctx, url) => const SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: Center(
-                                  child: SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFFFA22CC),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              errorWidget: (ctx, url, err) => const Icon(
-                                CupertinoIcons.gift_fill,
-                                color: Color(0xFFFA22CC),
-                                size: 36,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              gift.name,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.monetization_on,
-                                  size: 13,
-                                  color: Color(0xFFFFC700),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '${gift.coinCost}',
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFC700),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
