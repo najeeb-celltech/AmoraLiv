@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_glitter_effect/flutter_glitter_effect.dart';
 
 import '../../../core/widgets/tap_bounce.dart';
 
@@ -343,7 +345,7 @@ class _CoinScore extends StatelessWidget {
   }
 }
 
-class _BattleLine extends StatelessWidget {
+class _BattleLine extends StatefulWidget {
   final int leftScore;
   final int rightScore;
   final Color leftColor;
@@ -357,18 +359,85 @@ class _BattleLine extends StatelessWidget {
   });
 
   @override
+  State<_BattleLine> createState() => _BattleLineState();
+}
+
+class _BattleLineState extends State<_BattleLine>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sparkleController;
+  final List<Glitter> _glitters = [];
+  final math.Random _random = math.Random();
+  double _lastSplitX = 0.0;
+  double _lastRatio = 0.5;
+  int _tickCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _sparkleController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..addListener(_onSparkleTick)
+     ..repeat();
+  }
+
+  void _onSparkleTick() {
+    // 1. Advance existing particles
+    for (final g in _glitters) {
+      g.update(false);
+    }
+    _glitters.removeWhere((g) => g.size <= 0.2);
+
+    // 2. Spawn glitter particles around the meeting seam if both sides are active
+    if (_lastRatio > 0.0 && _lastRatio < 1.0 && _lastSplitX > 0.0) {
+      _tickCount++;
+      if (_tickCount % 4 == 0 && _glitters.length < 14) {
+        final seamColors = [
+          Colors.white,
+          Colors.white.withValues(alpha: 0.9),
+          const Color(0xFFFFF9C4), // pale gold shimmer
+          const Color(0xFFFFD54F), // amber shimmer
+          widget.leftColor,        // pink side
+          widget.rightColor,       // cyan side
+        ];
+        _glitters.add(
+          Glitter(
+            _lastSplitX + (_random.nextDouble() * 6.0 - 3.0),
+            2.5 + (_random.nextDouble() * 4.0 - 2.0),
+            _random,
+            1.8,
+            seamColors,
+            false,
+            2.0,
+          ),
+        );
+      }
+    } else {
+      _glitters.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sparkleController.removeListener(_onSparkleTick);
+    _sparkleController.dispose();
+    _glitters.clear();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Dynamic ratio: 1.0 = 100% pink, 0.0 = 100% blue, 0.5 = 50/50 tie
     final double targetRatio;
-    if (leftScore == 0 && rightScore == 0) {
+    if (widget.leftScore == 0 && widget.rightScore == 0) {
       targetRatio = 0.5;
-    } else if (leftScore > 0 && rightScore == 0) {
+    } else if (widget.leftScore > 0 && widget.rightScore == 0) {
       targetRatio = 1.0;
-    } else if (leftScore == 0 && rightScore > 0) {
+    } else if (widget.leftScore == 0 && widget.rightScore > 0) {
       targetRatio = 0.0;
     } else {
       targetRatio =
-          (leftScore / (leftScore + rightScore)).clamp(0.06, 0.94);
+          (widget.leftScore / (widget.leftScore + widget.rightScore)).clamp(0.06, 0.94);
     }
 
     return TweenAnimationBuilder<double>(
@@ -376,29 +445,57 @@ class _BattleLine extends StatelessWidget {
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOutCubic,
       builder: (context, ratio, _) {
-        return Container(
-          height: 5.0,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2.5),
-            boxShadow: [
-              BoxShadow(
-                color: ratio >= 0.5
-                    ? leftColor.withValues(alpha: 0.45)
-                    : rightColor.withValues(alpha: 0.45),
-                blurRadius: 5,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: CustomPaint(
-            size: const Size(double.infinity, 5.0),
-            painter: _BattleBarPainter(
-              ratio: ratio,
-              leftColor: leftColor,
-              rightColor: rightColor,
-            ),
-          ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final totalWidth = constraints.maxWidth;
+            final splitX = (totalWidth * ratio).clamp(0.0, totalWidth);
+            _lastSplitX = splitX;
+            _lastRatio = ratio;
+
+            return AnimatedBuilder(
+              animation: _sparkleController,
+              builder: (context, _) {
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      height: 5.0,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(2.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: ratio >= 0.5
+                                ? widget.leftColor.withValues(alpha: 0.45)
+                                : widget.rightColor.withValues(alpha: 0.45),
+                            blurRadius: 5,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: CustomPaint(
+                        size: const Size(double.infinity, 5.0),
+                        painter: _BattleBarPainter(
+                          ratio: ratio,
+                          leftColor: widget.leftColor,
+                          rightColor: widget.rightColor,
+                        ),
+                      ),
+                    ),
+                    if (ratio > 0.0 && ratio < 1.0)
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: GlitterPainter(
+                            _glitters,
+                            ParticleShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            );
+          },
         );
       },
     );
