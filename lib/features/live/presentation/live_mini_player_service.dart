@@ -25,6 +25,7 @@ class LiveMiniPlayerService {
   List<LiveRoom> _activeRooms = [];
   int _activeCurrentIndex = 0;
   bool _isHost = false;
+  LiveHostSessionCache? savedHostSession;
 
   bool get isShowing => _overlayEntry != null;
   LiveRoom? get currentRoom => _currentRoom;
@@ -50,6 +51,7 @@ class LiveMiniPlayerService {
       _activeRoom = null;
       _activeRooms = [];
       _activeCurrentIndex = 0;
+      savedHostSession = null;
       PipPermissionService.updateNativePipState();
     }
   }
@@ -183,6 +185,7 @@ class LiveMiniPlayerService {
     _activeRooms = [];
     _activeCurrentIndex = 0;
     _isHost = false;
+    savedHostSession = null;
     PipPermissionService.updateNativePipState();
   }
 }
@@ -604,3 +607,35 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
     );
   }
 }
+
+/// Preserves live host state across in-app Picture-in-Picture transitions.
+class LiveHostSessionCache {
+  final LiveRoom room;
+  final List<dynamic> comments;
+  final DateTime streamStartTime;
+  final int viewers;
+  final int diamondCount;
+  final bool battleActive;
+  final int battleSecondsRemaining;
+  final int battleLeftScore;
+  final int battleRightScore;
+  final bool cameraOn;
+  final bool muted;
+  final bool isFrontCamera;
+
+  LiveHostSessionCache({
+    required this.room,
+    required this.comments,
+    required this.streamStartTime,
+    required this.viewers,
+    required this.diamondCount,
+    required this.battleActive,
+    required this.battleSecondsRemaining,
+    required this.battleLeftScore,
+    required this.battleRightScore,
+    required this.cameraOn,
+    required this.muted,
+    required this.isFrontCamera,
+  });
+}
+

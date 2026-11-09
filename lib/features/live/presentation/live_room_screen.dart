@@ -480,6 +480,21 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     _viewers = _room.viewerCount.clamp(1, 1 << 20);
     if (widget.isResumingFromPip) {
       _ready = true;
+      final saved = LiveMiniPlayerService.instance.savedHostSession;
+      if (saved != null && saved.room.id == _room.id) {
+        _comments.addAll(saved.comments.cast<_Comment>());
+        _streamStartTime = saved.streamStartTime;
+        _viewers = saved.viewers;
+        _diamondCount = saved.diamondCount;
+        _battleActive = saved.battleActive;
+        _battleSecondsRemaining = saved.battleSecondsRemaining;
+        _battleLeftScore = saved.battleLeftScore;
+        _battleRightScore = saved.battleRightScore;
+        _cameraOn = saved.cameraOn;
+        _muted = saved.muted;
+        _isFrontCamera = saved.isFrontCamera;
+        LiveMiniPlayerService.instance.savedHostSession = null;
+      }
     }
     _burstAnim = AnimationController(
       vsync: this,
@@ -540,9 +555,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _bootstrap() async {
-    if (!widget.isResumingFromPip) {
-      _seedDemoComments();
-    }
+    _seedDemoComments();
     final hostKey = _room.hostId.isNotEmpty
         ? _room.hostId
         : (_room.id.isNotEmpty ? _room.id : 'host');
@@ -3294,6 +3307,22 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _closeCommentInput();
     }
     _isTransitioningToPip = true;
+
+    // Save full host live session state before minimizing
+    LiveMiniPlayerService.instance.savedHostSession = LiveHostSessionCache(
+      room: _room,
+      comments: List.from(_comments),
+      streamStartTime: _streamStartTime ?? DateTime.now(),
+      viewers: _viewers,
+      diamondCount: _diamondCount,
+      battleActive: _battleActive,
+      battleSecondsRemaining: _battleSecondsRemaining,
+      battleLeftScore: _battleLeftScore,
+      battleRightScore: _battleRightScore,
+      cameraOn: _cameraOn,
+      muted: _muted,
+      isFrontCamera: _isFrontCamera,
+    );
 
     try {
       final prefs = await SharedPreferences.getInstance();
