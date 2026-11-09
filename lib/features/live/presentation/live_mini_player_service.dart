@@ -70,15 +70,18 @@ class LiveMiniPlayerService {
     int currentIndex = 0,
     bool isHost = false,
     bool popCurrentRoute = true,
+    bool force = false,
   }) async {
-    final isPipOn = await PipPermissionService.isPipModeEnabled();
-    if (!isPipOn) {
-      // Picture-in-Picture mode is OFF: the mini player must not work!
-      close();
-      if (popCurrentRoute && context.mounted && Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
+    if (!force) {
+      final isPipOn = await PipPermissionService.isPipModeEnabled();
+      if (!isPipOn) {
+        // Picture-in-Picture mode is OFF: the mini player must not work!
+        close();
+        if (popCurrentRoute && context.mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+        return;
       }
-      return;
     }
 
     _isHost = isHost;

@@ -44,6 +44,9 @@ import 'become_a_fan_sheet.dart';
 import 'live_creator_profile_sheet.dart';
 import 'gifters_viewers_sheet.dart';
 import '../../history/presentation/history_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../main.dart' show navigatorKey;
+import '../../home/presentation/home_shell.dart';
 
 class LiveRoomScreen extends ConsumerStatefulWidget {
   final LiveRoom room;
@@ -2161,8 +2164,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _toggleCamera() async {
-    setState(() => _cameraOn = !_cameraOn);
-    await ZegoExpressEngine.instance.enableCamera(_cameraOn);
+    final nextCamera = !_cameraOn;
+    setState(() => _cameraOn = nextCamera);
+    try {
+      await ZegoExpressEngine.instance.enableCamera(nextCamera);
+      await ZegoExpressEngine.instance.mutePublishStreamVideo(!nextCamera);
+    } catch (e) {
+      debugPrint('Error toggling camera: $e');
+    }
   }
 
   Future<void> _toggleSpeaker() async {
@@ -3051,6 +3060,66 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
+  Widget _buildCameraOffPlaceholder() {
+    return Container(
+      color: const Color(0xFF0D0C15),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.25),
+                width: 2.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  blurRadius: 20,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: _buildCreatorBadgeAvatar(size: 96),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0x33000000),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.15),
+              ),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.videocam_off_rounded,
+                  color: Colors.white70,
+                  size: 16,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  'Camera is turned off',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                    fontFamily: 'Roboto',
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _stage() {
     if (!_ready) {
       return ColoredBox(color: Color(0xFF0B0A14));
@@ -3063,6 +3132,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         fit: StackFit.expand,
         children: [
           Positioned.fill(child: _slotCanvas(main)),
+          if (widget.isHost && main == _localSlot && !_cameraOn)
+            Positioned.fill(
+              child: _buildCameraOffPlaceholder(),
+            ),
           if (thumbs.isNotEmpty)
             Positioned(
               top: 88,
@@ -3212,6 +3285,45 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       if (mounted) setState(() {});
     } catch (e) {
       debugPrint('Flip camera error: $e');
+    }
+  }
+
+  Future<void> _enterHostPip() async {
+    if (!widget.isHost) return;
+    if (_isCommenting) {
+      _closeCommentInput();
+    }
+    _isTransitioningToPip = true;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PipPermissionService.pipPrefKey, true);
+    } catch (_) {}
+
+    if (!mounted) return;
+    await LiveMiniPlayerService.instance.showMiniPlayer(
+      context: context,
+      room: _room,
+      rooms: [_room],
+      currentIndex: 0,
+      isHost: true,
+      popCurrentRoute: false,
+      force: true,
+    );
+
+    if (mounted) {
+      ref.read(homeTabIndexProvider.notifier).state = 0;
+      final nav = navigatorKey.currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((route) => route.isFirst);
+      } else if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HomeShell()),
+          (route) => false,
+        );
+      }
     }
   }
 
@@ -3659,7 +3771,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                   _muted
                                       ? Icons.mic_off_rounded
                                       : Icons.mic_rounded,
-                                  color: Colors.white,
+                                  color: _muted
+                                      ? const Color(0xFFFF5252)
+                                      : Colors.white,
                                   size: 26,
                                 ),
                                 label: 'Mic',
@@ -3689,7 +3803,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                   _cameraOn
                                       ? Icons.videocam_rounded
                                       : Icons.videocam_off_rounded,
-                                  color: Colors.white,
+                                  color: _cameraOn
+                                      ? Colors.white
+                                      : const Color(0xFFFF5252),
                                   size: 26,
                                 ),
                                 label: 'Video',
@@ -3900,10 +4016,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
               decoration: BoxDecoration(
                 color: const Color(0x2E000000),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.brandPrimary.withValues(alpha: 0.6),
-                  width: 1,
-                ),
               ),
               child: Text(
                 '${value.round()} min',
@@ -4483,15 +4595,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   ),
                   const SizedBox(width: 8),
                   TapBounce(
-                    onTap: _flipCamera,
+                    onTap: _enterHostPip,
                     child: Container(
                       width: 34,
                       height: 34,
                       alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.flip_camera_ios_rounded,
+                      child: const PipWindowIcon(
+                        size: 18.0,
                         color: Colors.white,
-                        size: 21,
                       ),
                     ),
                   ),
@@ -6136,3 +6247,82 @@ class _DemoVideoBackgroundState extends State<_DemoVideoBackground> {
     );
   }
 }
+
+/// Picture-in-picture floating window icon matching the reference design.
+class PipWindowIcon extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const PipWindowIcon({
+    super.key,
+    this.size = 18.0,
+    this.color = Colors.white,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final width = size * (38.0 / 32.0);
+    return SizedBox(
+      width: width,
+      height: size,
+      child: CustomPaint(
+        painter: _PipWindowIconPainter(color: color),
+      ),
+    );
+  }
+}
+
+class _PipWindowIconPainter extends CustomPainter {
+  final Color color;
+
+  const _PipWindowIconPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokeWidth = size.height * (3.0 / 32.0);
+    final strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Outer rounded rectangle
+    final halfStroke = strokeWidth / 2.0;
+    final outerRRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        halfStroke,
+        halfStroke,
+        size.width - strokeWidth,
+        size.height - strokeWidth,
+      ),
+      Radius.circular(size.height * (5.0 / 32.0)),
+    );
+    canvas.drawRRect(outerRRect, strokePaint);
+
+    // Inner filled window in bottom-right corner
+    final innerW = size.width * (14.0 / 38.0);
+    final innerH = size.height * (10.0 / 32.0);
+    final marginR = size.width * (6.5 / 38.0);
+    final marginB = size.height * (6.5 / 32.0);
+    final innerRadius = size.height * (1.5 / 32.0);
+
+    final innerLeft = size.width - marginR - innerW;
+    final innerTop = size.height - marginB - innerH;
+
+    final innerRRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(innerLeft, innerTop, innerW, innerH),
+      Radius.circular(innerRadius),
+    );
+    canvas.drawRRect(innerRRect, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PipWindowIconPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
