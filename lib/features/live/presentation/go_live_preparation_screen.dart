@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +11,9 @@ import 'package:zego_express_engine/zego_express_engine.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/env/app_env.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import '../../profile/data/profile_providers.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../social/data/social_repository.dart';
 import 'live_room_screen.dart';
 import 'live_providers.dart';
 import '../data/live_repository.dart';
@@ -25,8 +29,14 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   bool _permissionsGranted = false;
   bool _showMaskAlert = true;
   bool _showMatchAlert = true;
-  String _description = "I'm going LIVE now!";
+  final TextEditingController _descriptionController = TextEditingController();
+  final FocusNode _descriptionFocusNode = FocusNode();
   String _selectedMode = 'Go Live';
+
+  String get _effectiveDescription =>
+      _descriptionController.text.trim().isNotEmpty
+          ? _descriptionController.text.trim()
+          : "I'm going LIVE now!";
 
   bool _isStartingLive = false;
   bool _isConnecting = false;
@@ -54,6 +64,8 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
 
   @override
   void dispose() {
+    _descriptionController.dispose();
+    _descriptionFocusNode.dispose();
     _countdownTimer?.cancel();
     if (_localViewId != null) {
       try {
@@ -225,147 +237,6 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     );
   }
 
-  void _showDescriptionPopup() {
-    final textController = TextEditingController(text: _description);
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Dismiss',
-      barrierColor: Colors.black54,
-      pageBuilder: (context, anim1, anim2) {
-        return Align(
-          alignment: Alignment.center,
-          child: Material(
-            color: Colors.transparent,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Color(0xFF1E1E1E), // Dark theme card
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Top row with app name and char count
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.videocam_rounded, color: Color(0xFFFA22CC), size: 16),
-                                SizedBox(width: 4),
-                                Text(
-                                  'AmoraLiv',
-                                  style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                            ValueListenableBuilder<TextEditingValue>(
-                              valueListenable: textController,
-                              builder: (context, value, child) {
-                                return Text(
-                                  '${value.text.length}/80',
-                                  style: TextStyle(color: Colors.white54, fontSize: 12),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 16),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(
-                              radius: 20,
-                              backgroundColor: Colors.grey[800],
-                              child: Icon(Icons.person, color: Colors.white54),
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Me',
-                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                                  ),
-                                  SizedBox(height: 4),
-                                  TextField(
-                                    controller: textController,
-                                    style: TextStyle(color: Colors.white, fontSize: 14),
-                                    maxLength: 80,
-                                    maxLines: null,
-                                    decoration: InputDecoration(
-                                      hintText: 'Enter description...',
-                                      hintStyle: TextStyle(color: Colors.white54),
-                                      isDense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                      border: InputBorder.none,
-                                      counterText: '',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFA22CC).withValues(alpha: 0.35),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _description = textController.text;
-                        });
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        'Set Notification',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'Roboto', color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   void _startLive({bool isPremium = false, LiveGift? entryGift}) {
     if (_isStartingLive || _isNavigatingToLive) return;
 
@@ -422,7 +293,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     try {
       var room = await ref.read(liveRepositoryProvider).startRoom(
             mode: liveMode,
-            title: _description,
+            title: _effectiveDescription,
           );
       final initialMe = sl.isRegistered<ProfileRepository>()
           ? sl<ProfileRepository>().peekMine()
@@ -458,7 +329,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
         hostId: initialMe?.$id ?? 'my_id',
         hostName: myName,
         hostAvatarFileId: myAvatar,
-        title: _description,
+        title: _effectiveDescription,
         mode: liveMode,
         status: 'live',
         zegoRoomId: 'room_local_$now',
@@ -492,7 +363,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
         hostId: initialMe?.$id ?? 'my_id',
         hostName: (initialMe?.data['displayName'] as String?)?.trim() ?? 'Me',
         hostAvatarFileId: (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '',
-        title: _description,
+        title: _effectiveDescription,
         mode: _selectedMode == 'Premium' ? 'premium' : 'solo',
         status: 'live',
         zegoRoomId: 'room_local_$now',
@@ -807,65 +678,111 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Description Box
-                        TapBounce(
-                          onTap: _showDescriptionPopup,
-                          child: Container(
-                            height: 72,
-                            padding: EdgeInsets.symmetric(horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.4),
-                              borderRadius: BorderRadius.circular(16),
+                        // Description Section
+                        Row(
+                          children: [
+                            // Left side: User profile image
+                            GestureDetector(
+                              onTap: () => _descriptionFocusNode.requestFocus(),
+                              child: _buildUserProfileAvatar(64),
                             ),
-                            child: Row(
-                              children: [
-                                // Koala Avatar
-                                Container(
-                                  width: 44,
-                                  height: 44,
+                            const SizedBox(width: 12),
+                            // Right side: Live description box
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _descriptionFocusNode.requestFocus(),
+                                child: Container(
+                                  height: 64,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: const Color(0x2E000000),
+                                    borderRadius: BorderRadius.circular(16),
                                   ),
-                                  child: Icon(Icons.pets, color: Colors.grey, size: 24),
-                                ),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                  child: Row(
                                     children: [
-                                      Row(
-                                        children: [
-                                          Text(
-                                            'Live Description',
-                                            style: TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
+                                      Expanded(
+                                        child: Theme(
+                                          data: Theme.of(context).copyWith(
+                                            inputDecorationTheme: const InputDecorationTheme(
+                                              filled: false,
+                                              fillColor: Colors.transparent,
+                                              hoverColor: Colors.transparent,
+                                              focusColor: Colors.transparent,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              disabledBorder: InputBorder.none,
+                                              errorBorder: InputBorder.none,
+                                              focusedErrorBorder: InputBorder.none,
+                                              contentPadding: EdgeInsets.zero,
                                             ),
                                           ),
-                                          Spacer(),
-                                          Icon(Icons.edit, color: Colors.white54, size: 14),
-                                        ],
-                                      ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        _description.isEmpty ? "I'm going LIVE now!" : _description,
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
+                                          child: TextField(
+                                            controller: _descriptionController,
+                                            focusNode: _descriptionFocusNode,
+                                            textAlignVertical: TextAlignVertical.center,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w400,
+                                            ),
+                                            cursorColor: Colors.white,
+                                            decoration: const InputDecoration(
+                                              hintText: 'Live description',
+                                              hintStyle: TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                              filled: false,
+                                              fillColor: Colors.transparent,
+                                              hoverColor: Colors.transparent,
+                                              focusColor: Colors.transparent,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              disabledBorder: InputBorder.none,
+                                              errorBorder: InputBorder.none,
+                                              focusedErrorBorder: InputBorder.none,
+                                              isDense: true,
+                                              contentPadding: EdgeInsets.zero,
+                                            ),
+                                            maxLines: 1,
+                                            maxLength: 80,
+                                            buildCounter: (
+                                              context, {
+                                              required currentLength,
+                                              required isFocused,
+                                              maxLength,
+                                            }) => null,
+                                            textInputAction: TextInputAction.done,
+                                            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                                            onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                                          ),
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      GestureDetector(
+                                        onTap: () {
+                                          if (_descriptionFocusNode.hasFocus) {
+                                            FocusScope.of(context).unfocus();
+                                          } else {
+                                            _descriptionFocusNode.requestFocus();
+                                          }
+                                        },
+                                        child: const Icon(
+                                          Icons.edit,
+                                          color: Colors.white70,
+                                          size: 18,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                         SizedBox(height: 24),
 
@@ -905,6 +822,95 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       color: Colors.white,
       size: 28,
       shadows: [Shadow(color: Colors.black45, blurRadius: 4)],
+    );
+  }
+
+  Widget _buildUserProfileAvatar(double size) {
+    final activeProfile = ref.watch(myProfileProvider) ??
+        (sl.isRegistered<ProfileRepository>()
+            ? sl<ProfileRepository>().peekMine()
+            : null);
+
+    final rawAvatar = (activeProfile?.data['avatarFileId'] as String?)?.trim() ?? '';
+
+    Widget imageWidget;
+    if (rawAvatar.isNotEmpty) {
+      if (rawAvatar.startsWith('/') ||
+          rawAvatar.contains(r':\') ||
+          File(rawAvatar).existsSync()) {
+        imageWidget = Image.file(
+          File(rawAvatar),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      } else if (rawAvatar == 'assets/images/koala_profile_cover.jpg' ||
+          rawAvatar == 'koala' ||
+          rawAvatar.startsWith('assets/')) {
+        imageWidget = Image.asset(
+          'assets/images/koala_profile_cover.jpg',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      } else if (rawAvatar.startsWith('http://') ||
+          rawAvatar.startsWith('https://')) {
+        imageWidget = CachedNetworkImage(
+          imageUrl: rawAvatar,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          placeholder: (_, _) => Container(color: const Color(0xFF2E2E2E)),
+          errorWidget: (_, _, _) => Image.asset(
+            'assets/images/koala_profile_cover.jpg',
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
+        );
+      } else {
+        final avatarUrl = sl.isRegistered<SocialRepository>()
+            ? sl<SocialRepository>().avatarUrl(rawAvatar)
+            : '';
+        if (avatarUrl.isNotEmpty) {
+          imageWidget = CachedNetworkImage(
+            imageUrl: avatarUrl,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            placeholder: (_, _) => Container(color: const Color(0xFF2E2E2E)),
+            errorWidget: (_, _, _) => Image.asset(
+              'assets/images/koala_profile_cover.jpg',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+            ),
+          );
+        } else {
+          imageWidget = Image.asset(
+            'assets/images/koala_profile_cover.jpg',
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          );
+        }
+      }
+    } else {
+      imageWidget = Image.asset(
+        'assets/images/koala_profile_cover.jpg',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: imageWidget,
+      ),
     );
   }
 
