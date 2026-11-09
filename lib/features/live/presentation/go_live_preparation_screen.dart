@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:zego_express_engine/zego_express_engine.dart';
 
 import '../../../core/di/injector.dart';
@@ -163,34 +165,61 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (context) {
         return Container(
-          decoration: BoxDecoration(
-            color: Color(0xFF1E1E1E),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          decoration: const BoxDecoration(
+            color: Color(0xFF141416),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
           ),
           child: SafeArea(
+            top: false,
             child: Padding(
-              padding: EdgeInsets.only(top: 12, bottom: 48, left: 16, right: 16),
+              padding: const EdgeInsets.only(top: 12, bottom: 28, left: 24, right: 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
-                  SizedBox(height: 16),
-                  Text('FILTERS', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-                  SizedBox(height: 32),
-                  Wrap(
-                    spacing: 48,
-                    runSpacing: 32,
-                    alignment: WrapAlignment.center,
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Filters',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Row 1: Makeup, Beauty, Masks (3 columns matching reference)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _buildFilterOption('Makeup', Icons.brush, isNew: true),
-                      _buildFilterOption('Beauty', Icons.face_retouching_natural),
-                      _buildFilterOption('Masks', Icons.masks_outlined, isNew: true),
-                      _buildFilterOption('Lighting', Icons.lightbulb_outline, isNew: true),
+                      _buildCustomFilterOption('Makeup', const _MakeupIconPainter()),
+                      _buildCustomFilterOption('Beauty', const _BeautyIconPainter()),
+                      _buildCustomFilterOption('Masks', const _MasksIconPainter()),
                     ],
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 20),
+                  // Row 2: Lighting aligned in Column 1
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _buildCustomFilterOption('Lighting', const _LightingIconPainter()),
+                      const SizedBox(width: 72),
+                      const SizedBox(width: 72),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                 ],
               ),
             ),
@@ -200,40 +229,49 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     );
   }
 
-  Widget _buildFilterOption(String title, IconData icon, {bool isNew = false}) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          clipBehavior: Clip.none,
+  Widget _buildCustomFilterOption(String title, CustomPainter painter) {
+    return TapBounce(
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$title filter applied'),
+            duration: const Duration(seconds: 1),
+            backgroundColor: const Color(0xFF1E1C2B),
+          ),
+        );
+      },
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: EdgeInsets.all(16),
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
-                color: Color(0xFF2C2C2E),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white12, width: 1),
+                color: const Color(0xFF262124),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(icon, color: Colors.white, size: 32),
+              alignment: Alignment.center,
+              child: CustomPaint(
+                size: const Size(36, 36),
+                painter: painter,
+              ),
             ),
-            if (isNew)
-              Positioned(
-                top: -6,
-                right: -12,
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Color(0xFFFA22CC),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text('NEW', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -0.1,
               ),
+            ),
           ],
         ),
-        SizedBox(height: 12),
-        Text(title, style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-      ],
+      ),
     );
   }
 
@@ -638,7 +676,22 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                               ),
                             ),
                             SizedBox(height: 16),
-                            _buildRightIcon(Icons.reply),
+                            TapBounce(
+                              onTap: () async {
+                                try {
+                                  await SharePlus.instance.share(
+                                    ShareParams(
+                                      text: 'Join my upcoming LIVE stream on Amora! https://amora.live',
+                                      subject: 'Join my LIVE on Amora',
+                                    ),
+                                  );
+                                } catch (_) {}
+                              },
+                              child: Transform.flip(
+                                flipX: true,
+                                child: _buildRightIcon(Icons.reply_rounded),
+                              ),
+                            ),
                             SizedBox(height: 16),
                             GestureDetector(
                               onTap: _showSettingsModal,
@@ -1382,4 +1435,244 @@ class _MatchPreferencesModalState extends State<_MatchPreferencesModal> {
       ),
     );
   }
+}
+
+class _BeautyIconPainter extends CustomPainter {
+  const _BeautyIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    _drawSparkle(canvas, paint, Offset(size.width * 0.38, size.height * 0.50), size.width * 0.28, size.width * 0.075);
+    _drawSparkle(canvas, paint, Offset(size.width * 0.72, size.height * 0.28), size.width * 0.15, size.width * 0.045);
+    _drawSparkle(canvas, paint, Offset(size.width * 0.72, size.height * 0.74), size.width * 0.13, size.width * 0.04);
+  }
+
+  void _drawSparkle(Canvas canvas, Paint paint, Offset center, double rOuter, double rInner) {
+    final path = Path();
+    for (int i = 0; i < 4; i++) {
+      final a = (i * math.pi / 2) - math.pi / 2;
+      final tx = center.dx + math.cos(a) * rOuter;
+      final ty = center.dy + math.sin(a) * rOuter;
+      final ain = a + math.pi / 4;
+      final ix = center.dx + math.cos(ain) * rInner;
+      final iy = center.dy + math.sin(ain) * rInner;
+      if (i == 0) {
+        path.moveTo(tx, ty);
+      } else {
+        path.lineTo(tx, ty);
+      }
+      path.lineTo(ix, iy);
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _LightingIconPainter extends CustomPainter {
+  const _LightingIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final fillPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    final cx = size.width / 2;
+    final r = size.width * 0.26;
+    final cy = size.height * 0.35;
+
+    final domeRect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
+    final neckLeft = Offset(cx - size.width * 0.13, size.height * 0.58);
+    final neckRight = Offset(cx + size.width * 0.13, size.height * 0.58);
+
+    final startAngle = 145 * math.pi / 180;
+    final sweepAngle = 250 * math.pi / 180;
+    final domeLeftEnd = Offset(cx + math.cos(startAngle) * r, cy + math.sin(startAngle) * r);
+
+    final bulbPath = Path()
+      ..moveTo(neckLeft.dx, neckLeft.dy)
+      ..lineTo(domeLeftEnd.dx, domeLeftEnd.dy)
+      ..arcTo(domeRect, startAngle, sweepAngle, false)
+      ..lineTo(neckRight.dx, neckRight.dy);
+
+    canvas.drawPath(bulbPath, strokePaint);
+
+    final bar1Rect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, size.height * 0.63),
+        width: size.width * 0.26,
+        height: size.height * 0.055,
+      ),
+      const Radius.circular(2),
+    );
+    canvas.drawRRect(bar1Rect, fillPaint);
+
+    final bar2Rect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, size.height * 0.77),
+        width: size.width * 0.18,
+        height: size.height * 0.05,
+      ),
+      const Radius.circular(2),
+    );
+    canvas.drawRRect(bar2Rect, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MasksIconPainter extends CustomPainter {
+  const _MasksIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final fillPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+
+    final leftLoop = Path()
+      ..moveTo(cx - size.width * 0.24, cy - size.height * 0.14)
+      ..cubicTo(
+        cx - size.width * 0.46, cy - size.height * 0.18,
+        cx - size.width * 0.46, cy + size.height * 0.14,
+        cx - size.width * 0.26, cy + size.height * 0.12,
+      );
+    canvas.drawPath(leftLoop, strokePaint);
+
+    final rightLoop = Path()
+      ..moveTo(cx + size.width * 0.24, cy - size.height * 0.14)
+      ..cubicTo(
+        cx + size.width * 0.46, cy - size.height * 0.18,
+        cx + size.width * 0.46, cy + size.height * 0.14,
+        cx + size.width * 0.26, cy + size.height * 0.12,
+      );
+    canvas.drawPath(rightLoop, strokePaint);
+
+    final bodyPath = Path()
+      ..moveTo(cx - size.width * 0.25, cy - size.height * 0.14)
+      ..quadraticBezierTo(cx, cy - size.height * 0.22, cx + size.width * 0.25, cy - size.height * 0.14)
+      ..quadraticBezierTo(cx + size.width * 0.26, cy + size.height * 0.08, cx + size.width * 0.18, cy + size.height * 0.22)
+      ..quadraticBezierTo(cx, cy + size.height * 0.32, cx - size.width * 0.18, cy + size.height * 0.22)
+      ..quadraticBezierTo(cx - size.width * 0.26, cy + size.height * 0.08, cx - size.width * 0.25, cy - size.height * 0.14)
+      ..close();
+    canvas.drawPath(bodyPath, fillPaint);
+
+    final slitPaint = Paint()
+      ..color = const Color(0xFF262124)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+
+    final slitPath = Path()
+      ..moveTo(cx - size.width * 0.12, cy - size.height * 0.04)
+      ..quadraticBezierTo(cx, cy + size.height * 0.01, cx + size.width * 0.12, cy - size.height * 0.04);
+    canvas.drawPath(slitPath, slitPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MakeupIconPainter extends CustomPainter {
+  const _MakeupIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fillPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    final strokePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+
+    _drawSparkle(canvas, fillPaint, Offset(size.width * 0.76, size.height * 0.24), size.width * 0.11, size.width * 0.035);
+    _drawSparkle(canvas, fillPaint, Offset(size.width * 0.81, size.height * 0.44), size.width * 0.065, size.width * 0.02);
+
+    final facePath = Path()
+      ..moveTo(cx - size.width * 0.27, cy - size.height * 0.08)
+      ..cubicTo(
+        cx - size.width * 0.32, cy + size.height * 0.32,
+        cx - size.width * 0.05, cy + size.height * 0.36,
+        cx, cy + size.height * 0.36,
+      )
+      ..cubicTo(
+        cx + size.width * 0.05, cy + size.height * 0.36,
+        cx + size.width * 0.28, cy + size.height * 0.30,
+        cx + size.width * 0.26, cy - size.height * 0.02,
+      );
+    canvas.drawPath(facePath, strokePaint);
+
+    final hairPath = Path()
+      ..moveTo(cx - size.width * 0.29, cy - size.height * 0.05)
+      ..cubicTo(
+        cx - size.width * 0.28, cy - size.height * 0.32,
+        cx + size.width * 0.18, cy - size.height * 0.34,
+        cx + size.width * 0.20, cy - size.height * 0.16,
+      )
+      ..cubicTo(
+        cx + size.width * 0.06, cy - size.height * 0.10,
+        cx - size.width * 0.04, cy - size.height * 0.12,
+        cx - size.width * 0.20, cy - size.height * 0.02,
+      )
+      ..close();
+    canvas.drawPath(hairPath, fillPaint);
+
+    canvas.drawCircle(Offset(cx - size.width * 0.13, cy + size.height * 0.08), size.width * 0.045, fillPaint);
+    canvas.drawCircle(Offset(cx + size.width * 0.11, cy + size.height * 0.08), size.width * 0.045, fillPaint);
+  }
+
+  void _drawSparkle(Canvas canvas, Paint paint, Offset center, double rOuter, double rInner) {
+    final path = Path();
+    for (int i = 0; i < 4; i++) {
+      final a = (i * math.pi / 2) - math.pi / 2;
+      final tx = center.dx + math.cos(a) * rOuter;
+      final ty = center.dy + math.sin(a) * rOuter;
+      final ain = a + math.pi / 4;
+      final ix = center.dx + math.cos(ain) * rInner;
+      final iy = center.dy + math.sin(ain) * rInner;
+      if (i == 0) {
+        path.moveTo(tx, ty);
+      } else {
+        path.lineTo(tx, ty);
+      }
+      path.lineTo(ix, iy);
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
