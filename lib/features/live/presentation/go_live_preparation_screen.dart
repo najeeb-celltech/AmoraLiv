@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -204,9 +203,9 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _buildCustomFilterOption('Makeup', const _MakeupIconPainter()),
-                      _buildCustomFilterOption('Beauty', const _BeautyIconPainter()),
-                      _buildCustomFilterOption('Masks', const _MasksIconPainter()),
+                      _buildFilterOption('Makeup', Icons.face_retouching_natural),
+                      _buildFilterOption('Beauty', Icons.auto_awesome),
+                      _buildFilterOption('Masks', Icons.masks),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -214,7 +213,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _buildCustomFilterOption('Lighting', const _LightingIconPainter()),
+                      _buildFilterOption('Lighting', Icons.lightbulb_outline),
                       const SizedBox(width: 72),
                       const SizedBox(width: 72),
                     ],
@@ -229,7 +228,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
     );
   }
 
-  Widget _buildCustomFilterOption(String title, CustomPainter painter) {
+  Widget _buildFilterOption(String title, IconData icon) {
     return TapBounce(
       onTap: () {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -253,9 +252,10 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                 borderRadius: BorderRadius.circular(20),
               ),
               alignment: Alignment.center,
-              child: CustomPaint(
-                size: const Size(36, 36),
-                painter: painter,
+              child: Icon(
+                icon,
+                color: Colors.white,
+                size: 32,
               ),
             ),
             const SizedBox(height: 8),
@@ -1437,242 +1437,3 @@ class _MatchPreferencesModalState extends State<_MatchPreferencesModal> {
   }
 }
 
-class _BeautyIconPainter extends CustomPainter {
-  const _BeautyIconPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    _drawSparkle(canvas, paint, Offset(size.width * 0.38, size.height * 0.50), size.width * 0.28, size.width * 0.075);
-    _drawSparkle(canvas, paint, Offset(size.width * 0.72, size.height * 0.28), size.width * 0.15, size.width * 0.045);
-    _drawSparkle(canvas, paint, Offset(size.width * 0.72, size.height * 0.74), size.width * 0.13, size.width * 0.04);
-  }
-
-  void _drawSparkle(Canvas canvas, Paint paint, Offset center, double rOuter, double rInner) {
-    final path = Path();
-    for (int i = 0; i < 4; i++) {
-      final a = (i * math.pi / 2) - math.pi / 2;
-      final tx = center.dx + math.cos(a) * rOuter;
-      final ty = center.dy + math.sin(a) * rOuter;
-      final ain = a + math.pi / 4;
-      final ix = center.dx + math.cos(ain) * rInner;
-      final iy = center.dy + math.sin(ain) * rInner;
-      if (i == 0) {
-        path.moveTo(tx, ty);
-      } else {
-        path.lineTo(tx, ty);
-      }
-      path.lineTo(ix, iy);
-    }
-    path.close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _LightingIconPainter extends CustomPainter {
-  const _LightingIconPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final strokePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final fillPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    final cx = size.width / 2;
-    final r = size.width * 0.26;
-    final cy = size.height * 0.35;
-
-    final domeRect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
-    final neckLeft = Offset(cx - size.width * 0.13, size.height * 0.58);
-    final neckRight = Offset(cx + size.width * 0.13, size.height * 0.58);
-
-    final startAngle = 145 * math.pi / 180;
-    final sweepAngle = 250 * math.pi / 180;
-    final domeLeftEnd = Offset(cx + math.cos(startAngle) * r, cy + math.sin(startAngle) * r);
-
-    final bulbPath = Path()
-      ..moveTo(neckLeft.dx, neckLeft.dy)
-      ..lineTo(domeLeftEnd.dx, domeLeftEnd.dy)
-      ..arcTo(domeRect, startAngle, sweepAngle, false)
-      ..lineTo(neckRight.dx, neckRight.dy);
-
-    canvas.drawPath(bulbPath, strokePaint);
-
-    final bar1Rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(cx, size.height * 0.63),
-        width: size.width * 0.26,
-        height: size.height * 0.055,
-      ),
-      const Radius.circular(2),
-    );
-    canvas.drawRRect(bar1Rect, fillPaint);
-
-    final bar2Rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(cx, size.height * 0.77),
-        width: size.width * 0.18,
-        height: size.height * 0.05,
-      ),
-      const Radius.circular(2),
-    );
-    canvas.drawRRect(bar2Rect, fillPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _MasksIconPainter extends CustomPainter {
-  const _MasksIconPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final strokePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final fillPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-
-    final leftLoop = Path()
-      ..moveTo(cx - size.width * 0.24, cy - size.height * 0.14)
-      ..cubicTo(
-        cx - size.width * 0.46, cy - size.height * 0.18,
-        cx - size.width * 0.46, cy + size.height * 0.14,
-        cx - size.width * 0.26, cy + size.height * 0.12,
-      );
-    canvas.drawPath(leftLoop, strokePaint);
-
-    final rightLoop = Path()
-      ..moveTo(cx + size.width * 0.24, cy - size.height * 0.14)
-      ..cubicTo(
-        cx + size.width * 0.46, cy - size.height * 0.18,
-        cx + size.width * 0.46, cy + size.height * 0.14,
-        cx + size.width * 0.26, cy + size.height * 0.12,
-      );
-    canvas.drawPath(rightLoop, strokePaint);
-
-    final bodyPath = Path()
-      ..moveTo(cx - size.width * 0.25, cy - size.height * 0.14)
-      ..quadraticBezierTo(cx, cy - size.height * 0.22, cx + size.width * 0.25, cy - size.height * 0.14)
-      ..quadraticBezierTo(cx + size.width * 0.26, cy + size.height * 0.08, cx + size.width * 0.18, cy + size.height * 0.22)
-      ..quadraticBezierTo(cx, cy + size.height * 0.32, cx - size.width * 0.18, cy + size.height * 0.22)
-      ..quadraticBezierTo(cx - size.width * 0.26, cy + size.height * 0.08, cx - size.width * 0.25, cy - size.height * 0.14)
-      ..close();
-    canvas.drawPath(bodyPath, fillPaint);
-
-    final slitPaint = Paint()
-      ..color = const Color(0xFF262124)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-
-    final slitPath = Path()
-      ..moveTo(cx - size.width * 0.12, cy - size.height * 0.04)
-      ..quadraticBezierTo(cx, cy + size.height * 0.01, cx + size.width * 0.12, cy - size.height * 0.04);
-    canvas.drawPath(slitPath, slitPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _MakeupIconPainter extends CustomPainter {
-  const _MakeupIconPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fillPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    final strokePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-
-    _drawSparkle(canvas, fillPaint, Offset(size.width * 0.76, size.height * 0.24), size.width * 0.11, size.width * 0.035);
-    _drawSparkle(canvas, fillPaint, Offset(size.width * 0.81, size.height * 0.44), size.width * 0.065, size.width * 0.02);
-
-    final facePath = Path()
-      ..moveTo(cx - size.width * 0.27, cy - size.height * 0.08)
-      ..cubicTo(
-        cx - size.width * 0.32, cy + size.height * 0.32,
-        cx - size.width * 0.05, cy + size.height * 0.36,
-        cx, cy + size.height * 0.36,
-      )
-      ..cubicTo(
-        cx + size.width * 0.05, cy + size.height * 0.36,
-        cx + size.width * 0.28, cy + size.height * 0.30,
-        cx + size.width * 0.26, cy - size.height * 0.02,
-      );
-    canvas.drawPath(facePath, strokePaint);
-
-    final hairPath = Path()
-      ..moveTo(cx - size.width * 0.29, cy - size.height * 0.05)
-      ..cubicTo(
-        cx - size.width * 0.28, cy - size.height * 0.32,
-        cx + size.width * 0.18, cy - size.height * 0.34,
-        cx + size.width * 0.20, cy - size.height * 0.16,
-      )
-      ..cubicTo(
-        cx + size.width * 0.06, cy - size.height * 0.10,
-        cx - size.width * 0.04, cy - size.height * 0.12,
-        cx - size.width * 0.20, cy - size.height * 0.02,
-      )
-      ..close();
-    canvas.drawPath(hairPath, fillPaint);
-
-    canvas.drawCircle(Offset(cx - size.width * 0.13, cy + size.height * 0.08), size.width * 0.045, fillPaint);
-    canvas.drawCircle(Offset(cx + size.width * 0.11, cy + size.height * 0.08), size.width * 0.045, fillPaint);
-  }
-
-  void _drawSparkle(Canvas canvas, Paint paint, Offset center, double rOuter, double rInner) {
-    final path = Path();
-    for (int i = 0; i < 4; i++) {
-      final a = (i * math.pi / 2) - math.pi / 2;
-      final tx = center.dx + math.cos(a) * rOuter;
-      final ty = center.dy + math.sin(a) * rOuter;
-      final ain = a + math.pi / 4;
-      final ix = center.dx + math.cos(ain) * rInner;
-      final iy = center.dy + math.sin(ain) * rInner;
-      if (i == 0) {
-        path.moveTo(tx, ty);
-      } else {
-        path.lineTo(tx, ty);
-      }
-      path.lineTo(ix, iy);
-    }
-    path.close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
