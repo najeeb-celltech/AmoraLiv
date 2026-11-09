@@ -495,6 +495,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         _isFrontCamera = saved.isFrontCamera;
         LiveMiniPlayerService.instance.savedHostSession = null;
       }
+    } else if (!widget.isHost) {
+      _battleLeftScore = 100;
+      _battleRightScore = 200;
     }
     _burstAnim = AnimationController(
       vsync: this,
@@ -770,9 +773,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     setState(() {
       _race = next;
       if (next.racers.isNotEmpty) {
-        _battleLeftScore = next.racers[0].coins;
-        if (next.racers.length > 1) {
-          _battleRightScore = next.racers[1].coins;
+        if (!widget.isHost) {
+          _battleLeftScore = max(_battleLeftScore, next.racers[0].coins);
+          if (next.racers.length > 1) {
+            _battleRightScore = max(_battleRightScore, next.racers[1].coins);
+          }
+        } else {
+          _battleLeftScore = next.racers[0].coins;
+          if (next.racers.length > 1) {
+            _battleRightScore = next.racers[1].coins;
+          }
         }
       }
       if (next.isActive) {
@@ -1729,7 +1739,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     int rightCoins = _battleRightScore;
 
     final race = _race;
-    if (race != null && race.racers.isNotEmpty) {
+    if (race != null && race.racers.isNotEmpty && widget.isHost) {
       leftCoins = race.racers[0].coins;
       if (race.racers.length > 1) {
         rightId = race.racers[1].userId;
@@ -1747,11 +1757,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     }
 
     if (!widget.isHost) {
-      // Demo mode for creator's live screen: 100 coins for left and 200 for right
-      if (leftCoins == 0 && rightCoins == 0) {
-        leftCoins = 100;
-        rightCoins = 200;
+      if (_battleLeftScore == 0 && _battleRightScore == 0) {
+        _battleLeftScore = 100;
+        _battleRightScore = 200;
       }
+      leftCoins = _battleLeftScore;
+      rightCoins = _battleRightScore;
     }
 
     return RepaintBoundary(
@@ -2008,6 +2019,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     setState(() {
       _giftPickerOpen = false;
       _diamondCount += cost;
+      if (!widget.isHost && _battleLeftScore == 0 && _battleRightScore == 0) {
+        _battleLeftScore = 100;
+        _battleRightScore = 200;
+      }
       _battleLeftScore += cost;
       _recordGifter(
         userId: _authId,
