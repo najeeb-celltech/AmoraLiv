@@ -544,6 +544,8 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       );
     }
 
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
     return PopScope(
       canPop: !_isStartingLive,
       onPopInvokedWithResult: (didPop, result) {
@@ -555,6 +557,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
           backgroundColor: Colors.black,
+          resizeToAvoidBottomInset: false,
           body: Stack(
             fit: StackFit.expand,
             children: [
@@ -576,8 +579,15 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                 ),
 
               if (!_isStartingLive)
-                SafeArea(
-                  child: Column(
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () {
+                    if (_descriptionFocusNode.hasFocus) {
+                      _descriptionFocusNode.unfocus();
+                    }
+                  },
+                  child: SafeArea(
+                    child: Column(
                     children: [
                       // Top Bar
                   Padding(
@@ -674,7 +684,11 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
 
                   // Bottom Area
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.only(
+                      left: 16.0,
+                      right: 16.0,
+                      bottom: bottomInset > 0 ? bottomInset + 12.0 : 24.0,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -702,71 +716,48 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                                   child: Row(
                                     children: [
                                       Expanded(
-                                        child: Theme(
-                                          data: Theme.of(context).copyWith(
-                                            inputDecorationTheme: const InputDecorationTheme(
-                                              filled: false,
-                                              fillColor: Colors.transparent,
-                                              hoverColor: Colors.transparent,
-                                              focusColor: Colors.transparent,
-                                              border: InputBorder.none,
-                                              enabledBorder: InputBorder.none,
-                                              focusedBorder: InputBorder.none,
-                                              disabledBorder: InputBorder.none,
-                                              errorBorder: InputBorder.none,
-                                              focusedErrorBorder: InputBorder.none,
-                                              contentPadding: EdgeInsets.zero,
-                                            ),
+                                        child: TextField(
+                                          controller: _descriptionController,
+                                          focusNode: _descriptionFocusNode,
+                                          textAlignVertical: TextAlignVertical.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w400,
                                           ),
-                                          child: TextField(
-                                            controller: _descriptionController,
-                                            focusNode: _descriptionFocusNode,
-                                            textAlignVertical: TextAlignVertical.center,
-                                            style: const TextStyle(
-                                              color: Colors.white,
+                                          cursorColor: Colors.white,
+                                          decoration: const InputDecoration(
+                                            hintText: 'Live description',
+                                            hintStyle: TextStyle(
+                                              color: Colors.white70,
                                               fontSize: 15,
                                               fontWeight: FontWeight.w400,
                                             ),
-                                            cursorColor: Colors.white,
-                                            decoration: const InputDecoration(
-                                              hintText: 'Live description',
-                                              hintStyle: TextStyle(
-                                                color: Colors.white70,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w400,
-                                              ),
-                                              filled: false,
-                                              fillColor: Colors.transparent,
-                                              hoverColor: Colors.transparent,
-                                              focusColor: Colors.transparent,
-                                              border: InputBorder.none,
-                                              enabledBorder: InputBorder.none,
-                                              focusedBorder: InputBorder.none,
-                                              disabledBorder: InputBorder.none,
-                                              errorBorder: InputBorder.none,
-                                              focusedErrorBorder: InputBorder.none,
-                                              isDense: true,
-                                              contentPadding: EdgeInsets.zero,
-                                            ),
-                                            maxLines: 1,
-                                            maxLength: 80,
-                                            buildCounter: (
-                                              context, {
-                                              required currentLength,
-                                              required isFocused,
-                                              maxLength,
-                                            }) => null,
-                                            textInputAction: TextInputAction.done,
-                                            onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                                            onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                                            filled: true,
+                                            fillColor: Colors.transparent,
+                                            hoverColor: Colors.transparent,
+                                            focusColor: Colors.transparent,
+                                            border: InputBorder.none,
+                                            enabledBorder: InputBorder.none,
+                                            focusedBorder: InputBorder.none,
+                                            disabledBorder: InputBorder.none,
+                                            errorBorder: InputBorder.none,
+                                            focusedErrorBorder: InputBorder.none,
+                                            isDense: true,
+                                            contentPadding: EdgeInsets.zero,
+                                            counterText: '',
                                           ),
+                                          maxLines: 1,
+                                          maxLength: 80,
+                                          textInputAction: TextInputAction.done,
+                                          onSubmitted: (_) => _descriptionFocusNode.unfocus(),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       GestureDetector(
                                         onTap: () {
                                           if (_descriptionFocusNode.hasFocus) {
-                                            FocusScope.of(context).unfocus();
+                                            _descriptionFocusNode.unfocus();
                                           } else {
                                             _descriptionFocusNode.requestFocus();
                                           }
@@ -784,7 +775,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                             ),
                           ],
                         ),
-                        SizedBox(height: 24),
+                        const SizedBox(height: 24),
 
                         // Mode Selector
                         Row(
@@ -796,13 +787,14 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                             _buildModeItem('Audio'),
                           ],
                         ),
-                        SizedBox(height: 24),
+                        const SizedBox(height: 24),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
+          ),
 
             // Countdown Overlay
             if (_isStartingLive)
