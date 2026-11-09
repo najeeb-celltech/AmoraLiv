@@ -388,12 +388,14 @@ class _Lane extends StatelessWidget {
     return SizedBox(
       height: 10,
       width: double.infinity,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
-        duration: Duration(milliseconds: 560),
-        curve: Curves.easeOutCubic,
-        builder: (_, value, _) => CustomPaint(
-          painter: _LanePainter(progress: value),
+      child: RepaintBoundary(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
+          duration: Duration(milliseconds: 560),
+          curve: Curves.easeOutCubic,
+          builder: (_, value, _) => CustomPaint(
+            painter: _LanePainter(progress: value),
+          ),
         ),
       ),
     );

@@ -452,48 +452,50 @@ class _BattleLineState extends State<_BattleLine>
             _lastSplitX = splitX;
             _lastRatio = ratio;
 
-            return AnimatedBuilder(
-              animation: _sparkleController,
-              builder: (context, _) {
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      height: 5.0,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(2.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: ratio >= 0.5
-                                ? widget.leftColor.withValues(alpha: 0.45)
-                                : widget.rightColor.withValues(alpha: 0.45),
-                            blurRadius: 5,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: CustomPaint(
-                        size: const Size(double.infinity, 5.0),
-                        painter: _BattleBarPainter(
-                          ratio: ratio,
-                          leftColor: widget.leftColor,
-                          rightColor: widget.rightColor,
+            return RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _sparkleController,
+                builder: (context, _) {
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        height: 5.0,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(2.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ratio >= 0.5
+                                  ? widget.leftColor.withValues(alpha: 0.45)
+                                  : widget.rightColor.withValues(alpha: 0.45),
+                              blurRadius: 5,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
-                    if (ratio > 0.0 && ratio < 1.0)
-                      Positioned.fill(
+                        clipBehavior: Clip.antiAlias,
                         child: CustomPaint(
-                          painter: GlitterPainter(
-                            _glitters,
-                            ParticleShape.circle,
+                          size: const Size(double.infinity, 5.0),
+                          painter: _BattleBarPainter(
+                            ratio: ratio,
+                            leftColor: widget.leftColor,
+                            rightColor: widget.rightColor,
                           ),
                         ),
                       ),
-                  ],
-                );
-              },
+                      if (ratio > 0.0 && ratio < 1.0)
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: GlitterPainter(
+                              _glitters,
+                              ParticleShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
             );
           },
         );

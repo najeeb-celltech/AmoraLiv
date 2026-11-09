@@ -1754,22 +1754,24 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       }
     }
 
-    return LiveBattleBar(
-      battleTime: _formattedBattleTime(),
-      leftUserId: _room.hostId.isNotEmpty ? _room.hostId : 'host_creator',
-      leftDisplayName: _room.hostName.isNotEmpty ? _room.hostName : 'Host',
-      leftAvatarUrl: hostPhoto.isNotEmpty ? hostPhoto : null,
-      leftScore: leftCoins,
-      rightUserId: rightId,
-      rightDisplayName: rightName,
-      rightAvatarUrl: rightAvatar,
-      rightScore: rightCoins,
-      contributorUserId: 'supporter_lucas_42',
-      contributorDisplayName: 'Lucas',
-      contributorAvatarUrl: 'assets/images/live/live_host_05.jpg',
-      onOpenProfile: ({required userId, required name, avatar}) {
-        _openBattleProfile(userId: userId, name: name, avatar: avatar);
-      },
+    return RepaintBoundary(
+      child: LiveBattleBar(
+        battleTime: _formattedBattleTime(),
+        leftUserId: _room.hostId.isNotEmpty ? _room.hostId : 'host_creator',
+        leftDisplayName: _room.hostName.isNotEmpty ? _room.hostName : 'Host',
+        leftAvatarUrl: hostPhoto.isNotEmpty ? hostPhoto : null,
+        leftScore: leftCoins,
+        rightUserId: rightId,
+        rightDisplayName: rightName,
+        rightAvatarUrl: rightAvatar,
+        rightScore: rightCoins,
+        contributorUserId: 'supporter_lucas_42',
+        contributorDisplayName: 'Lucas',
+        contributorAvatarUrl: 'assets/images/live/live_host_05.jpg',
+        onOpenProfile: ({required userId, required name, avatar}) {
+          _openBattleProfile(userId: userId, name: name, avatar: avatar);
+        },
+      ),
     );
   }
 
@@ -2843,7 +2845,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              _stage(),
+              RepaintBoundary(child: _stage()),
               ValueListenableBuilder<bool>(
                 valueListenable: PipPermissionService.isInNativePipMode,
                 builder: (context, inNativePip, _) {
@@ -2875,17 +2877,39 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           bottom: 80,
                           width: 100,
                           height: 400,
+                          child: RepaintBoundary(
+                            child: IgnorePointer(
+                              child: Stack(
+                                alignment: Alignment.bottomCenter,
+                                children: [
+                                  for (final heart in _hearts)
+                                    _FloatingHeartItem(
+                                      heart: heart,
+                                      onEnd: () {
+                                        if (mounted) {
+                                          setState(() {
+                                            _hearts.removeWhere((h) => h.key == heart.key);
+                                          });
+                                        }
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        RepaintBoundary(
                           child: IgnorePointer(
                             child: Stack(
-                              alignment: Alignment.bottomCenter,
                               children: [
-                                for (final heart in _hearts)
-                                  _FloatingHeartItem(
-                                    heart: heart,
+                                for (final item in _tapHearts)
+                                  _TapHeartWidget(
+                                    key: item.key,
+                                    heart: item,
                                     onEnd: () {
                                       if (mounted) {
                                         setState(() {
-                                          _hearts.removeWhere((h) => h.key == heart.key);
+                                          _tapHearts.removeWhere((h) => h.key == item.key);
                                         });
                                       }
                                     },
@@ -2894,25 +2918,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                             ),
                           ),
                         ),
-                        IgnorePointer(
-                          child: Stack(
-                            children: [
-                              for (final item in _tapHearts)
-                                _TapHeartWidget(
-                                  key: item.key,
-                                  heart: item,
-                                  onEnd: () {
-                                    if (mounted) {
-                                      setState(() {
-                                        _tapHearts.removeWhere((h) => h.key == item.key);
-                                      });
-                                    }
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (_burst != null) _giftOverlay(),
+                        if (_burst != null) RepaintBoundary(child: _giftOverlay()),
                       ],
                       if (_giftPickerOpen)
                         GiftPickerPanel(
@@ -4411,12 +4417,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 curve: Curves.easeInOut,
                 child: IgnorePointer(
                   ignoring: _cleanMode,
-                  child: ListView.builder(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
-                    reverse: true,
-                    itemCount: _comments.length,
-                    itemBuilder: (_, i) {
+                  child: RepaintBoundary(
+                    child: ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
+                      reverse: true,
+                      itemCount: _comments.length,
+                      itemBuilder: (_, i) {
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
@@ -4492,7 +4499,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           ),
         ),
-        _buildHostBottomBar(),
+      ),
+      _buildHostBottomBar(),
       ],
     );
   }
@@ -5134,12 +5142,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 curve: Curves.easeInOut,
                 child: IgnorePointer(
                   ignoring: _cleanMode,
-                  child: ListView.builder(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
-                    reverse: true,
-                    itemCount: _comments.length,
-                    itemBuilder: (_, i) {
+                  child: RepaintBoundary(
+                    child: ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
+                      reverse: true,
+                      itemCount: _comments.length,
+                      itemBuilder: (_, i) {
                       final c = _comments[_comments.length - 1 - i];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
@@ -5215,7 +5224,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
             ),
           ),
         ),
-        Builder(
+      ),
+      Builder(
           builder: (ctx) {
             final giftWidth = (MediaQuery.sizeOf(ctx).width - 16) / 5;
             return SingleChildScrollView(

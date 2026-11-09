@@ -601,7 +601,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
             children: [
               // Camera Preview
               if (_cameraView != null)
-                Positioned.fill(child: _cameraView!)
+                Positioned.fill(child: RepaintBoundary(child: _cameraView!))
               else
                 Container(
                   decoration: BoxDecoration(
