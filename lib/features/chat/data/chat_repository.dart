@@ -650,6 +650,7 @@ class ChatRepository {
   Future<ChatMessage> sendMessage({
     required ChatThread thread,
     required String text,
+    String? mediaFileId,
   }) async {
     if (useMockChatData) {
       final me = await _myId();
@@ -659,6 +660,7 @@ class ChatRepository {
         senderId: me,
         receiverId: thread.otherAuthId,
         text: text,
+        mediaFileId: mediaFileId,
         createdAt: DateTime.now(),
         chargeStatus: 'free',
       );
@@ -667,13 +669,16 @@ class ChatRepository {
       final idx = _mockThreads.indexWhere((t) => t.id == thread.id);
       if (idx >= 0) {
         final old = _mockThreads[idx];
+        final preview = text.startsWith('[Photo]')
+            ? '📷 Photo'
+            : (text.startsWith('[Voice]') ? '🎤 Voice' : text);
         _mockThreads[idx] = ChatThread(
           id: old.id,
           boyId: old.boyId,
           girlId: old.girlId,
           otherAuthId: old.otherAuthId,
           lastMessageAt: DateTime.now(),
-          lastMessagePreview: text,
+          lastMessagePreview: preview,
           unread: 0,
         );
       }
@@ -690,6 +695,7 @@ class ChatRepository {
         'senderId': me,
         'receiverId': receiverId,
         'text': text,
+        'mediaFileId': ?mediaFileId,
         'chargeStatus': 'pending',
       },
       permissions: [
@@ -698,6 +704,39 @@ class ChatRepository {
     );
 
     return ChatMessage.fromDoc(doc);
+  }
+
+  Future<ChatMessage> sendPhotoMessage({
+    required ChatThread thread,
+    required String filePath,
+  }) async {
+    String? uploadedFileId;
+    if (!useMockChatData) {
+      try {
+        final me = await _myId();
+        final file = await _svc.storage.createFile(
+          bucketId: AppEnv.chatMediaBucket,
+          fileId: ID.unique(),
+          file: InputFile.fromPath(path: filePath),
+          permissions: [
+            Permission.read(Role.users()),
+            Permission.update(Role.user(me)),
+            Permission.delete(Role.user(me)),
+          ],
+        );
+        uploadedFileId = file.$id;
+      } catch (_) {
+        uploadedFileId = filePath;
+      }
+    } else {
+      uploadedFileId = filePath;
+    }
+
+    return sendMessage(
+      thread: thread,
+      text: '[Photo] $filePath',
+      mediaFileId: uploadedFileId,
+    );
   }
 
   void receiveMockMessage({

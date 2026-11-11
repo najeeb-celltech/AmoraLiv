@@ -78,6 +78,7 @@ class _MockChatRepo extends Fake implements ChatRepository {
   Future<ChatMessage> sendMessage({
     required ChatThread thread,
     required String text,
+    String? mediaFileId,
   }) async {
     final msg = ChatMessage(
       id: 'mock_msg_${DateTime.now().microsecondsSinceEpoch}',
@@ -85,11 +86,24 @@ class _MockChatRepo extends Fake implements ChatRepository {
       senderId: 'my_auth_id',
       receiverId: thread.otherAuthId,
       text: text,
+      mediaFileId: mediaFileId,
       createdAt: DateTime.now(),
       chargeStatus: 'free',
     );
     _msgs.add(msg);
     return msg;
+  }
+
+  @override
+  Future<ChatMessage> sendPhotoMessage({
+    required ChatThread thread,
+    required String filePath,
+  }) async {
+    return sendMessage(
+      thread: thread,
+      text: '[Photo] $filePath',
+      mediaFileId: filePath,
+    );
   }
 }
 

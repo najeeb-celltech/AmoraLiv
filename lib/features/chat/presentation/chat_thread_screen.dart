@@ -1,11 +1,15 @@
 import 'dart:async';
-import 'package:appwrite/appwrite.dart';
+import 'dart:io';
+import 'package:appwrite/appwrite.dart' hide Permission;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/appwrite/appwrite_service.dart';
 import '../../../core/di/injector.dart';
@@ -387,6 +391,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
               'So nice to hear you! How has your day been? ✨',
               'Great voice note! Talk soon! 🎧',
             ];
+          } else if (text.startsWith('[Photo]')) {
+            replies = [
+              'Loved the photo! 📸✨',
+              'Amazing picture! 😍',
+              'Nice shot! Thanks for sharing! 💖',
+              'Great photo! 🥰',
+            ];
           } else {
             replies = [
               'Sounds great! 😊',
@@ -419,7 +430,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() => _messages.removeWhere((m) => m.id == tempId));
-      if (!text.startsWith('[Gift]') && !text.startsWith('[Voice]')) {
+      if (!text.startsWith('[Gift]') && !text.startsWith('[Voice]') && !text.startsWith('[Photo]')) {
         _input.text = text;
       }
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1442,6 +1453,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       return _voiceBubble(m, mine, vox, isDark);
     }
 
+    if ((m.text != null && m.text!.startsWith('[Photo]')) ||
+        (m.mediaFileId != null && m.mediaFileId!.isNotEmpty)) {
+      return _photoBubble(m, mine, vox, isDark);
+    }
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 3),
       constraints: BoxConstraints(
@@ -1794,6 +1810,183 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     return same ? '$hh:$mm' : '${t.day}/${t.month} $hh:$mm';
   }
 
+  Widget _photoBubble(ChatMessage m, bool mine, AmoraLivColors vox, bool isDark) {
+    String? source;
+    if (m.text != null && m.text!.startsWith('[Photo]')) {
+      source = m.text!.substring(7).trim();
+    }
+    if ((source == null || source.isEmpty) && m.mediaFileId != null && m.mediaFileId!.isNotEmpty) {
+      source = m.mediaFileId;
+    }
+
+    final hasSource = source != null && source.isNotEmpty;
+    final isLocal = hasSource && File(source).existsSync();
+    final isHttp = hasSource && (source.startsWith('http://') || source.startsWith('https://'));
+
+    Widget imageWidget;
+    if (!hasSource) {
+      imageWidget = Container(
+        height: 180,
+        color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+        child: const Center(
+          child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
+        ),
+      );
+    } else if (isLocal) {
+      imageWidget = Image.file(
+        File(source),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          height: 180,
+          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          child: const Center(
+            child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
+          ),
+        ),
+      );
+    } else if (isHttp) {
+      imageWidget = CachedNetworkImage(
+        imageUrl: source,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => Container(
+          height: 180,
+          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          child: const Center(
+            child: CupertinoActivityIndicator(),
+          ),
+        ),
+        errorWidget: (_, _, _) => Container(
+          height: 180,
+          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          child: const Center(
+            child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
+          ),
+        ),
+      );
+    } else {
+      final url = sl<AppwriteService>().filePreview(
+        AppEnv.chatMediaBucket,
+        source,
+        width: 600,
+        quality: 80,
+      );
+      imageWidget = CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => Container(
+          height: 180,
+          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          child: const Center(
+            child: CupertinoActivityIndicator(),
+          ),
+        ),
+        errorWidget: (_, _, _) => Container(
+          height: 180,
+          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          child: const Center(
+            child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
+          ),
+        ),
+      );
+    }
+
+    final bubbleRadius = BorderRadius.only(
+      topLeft: const Radius.circular(18),
+      topRight: const Radius.circular(18),
+      bottomLeft: Radius.circular(mine ? 18 : 4),
+      bottomRight: Radius.circular(mine ? 4 : 18),
+    );
+
+    return TapBounce(
+      onTap: hasSource ? () => _openFullPhoto(source!) : null,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.72,
+          maxHeight: 280,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: bubbleRadius,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: bubbleRadius,
+          child: Stack(
+            children: [
+              imageWidget,
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: 36,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.55),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 6,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _timeLabel(m.createdAt),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        shadows: [
+                          Shadow(
+                            blurRadius: 3,
+                            color: Colors.black87,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (mine) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        m.chargeStatus == 'pending'
+                            ? Icons.access_time_rounded
+                            : Icons.done_all_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openFullPhoto(String photoSource) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _FullScreenPhotoViewer(source: photoSource),
+      ),
+    );
+  }
+
   Widget _resellerHint() {
     return Container(
       width: double.infinity,
@@ -2104,7 +2297,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
             color: isDark ? vox.ink : const Color(0xFF1E1E1E),
             size: 28,
           ),
-          onPressed: () {},
+          onPressed: _onPlusPressed,
         ),
 
         // Capsule text field
@@ -2354,6 +2547,196 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
           behavior: SnackBarBehavior.floating,
         ),
       );
+    }
+  }
+
+  // ─── Gallery / Photo Picker Actions ────────────────────────────────────────
+
+  Future<void> _onPlusPressed() async {
+    if (_sending) return;
+
+    bool granted = false;
+    try {
+      if (Platform.isAndroid) {
+        final androidInfo = await DeviceInfoPlugin().androidInfo;
+        if (androidInfo.version.sdkInt >= 33) {
+          var status = await Permission.photos.status;
+          if (!status.isGranted && !status.isLimited) {
+            status = await Permission.photos.request();
+          }
+          granted = status.isGranted || status.isLimited;
+          if (!granted && status.isPermanentlyDenied) {
+            _showPermissionSettingsDialog();
+            return;
+          }
+        } else {
+          var status = await Permission.storage.status;
+          if (!status.isGranted) {
+            status = await Permission.storage.request();
+          }
+          granted = status.isGranted;
+          if (!granted && status.isPermanentlyDenied) {
+            _showPermissionSettingsDialog();
+            return;
+          }
+        }
+      } else if (Platform.isIOS) {
+        var status = await Permission.photos.status;
+        if (!status.isGranted && !status.isLimited) {
+          status = await Permission.photos.request();
+        }
+        granted = status.isGranted || status.isLimited;
+        if (!granted && status.isPermanentlyDenied) {
+          _showPermissionSettingsDialog();
+          return;
+        }
+      } else {
+        granted = true;
+      }
+    } catch (_) {
+      // Fallback
+      final status = await Permission.photos.request();
+      granted = status.isGranted || status.isLimited;
+    }
+
+    if (!granted) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gallery permission is required to send photos.'),
+        ),
+      );
+      return;
+    }
+
+    await _pickAndSendPhoto();
+  }
+
+  void _showPermissionSettingsDialog() {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gallery Permission Required'),
+        content: const Text(
+          'AmoraLiv needs access to your gallery to send photos in chat. Please enable it in Settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              openAppSettings();
+            },
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickAndSendPhoto() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (picked == null) return;
+      if (!mounted) return;
+
+      await _sendPhoto(picked.path);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open gallery. Please try again.')),
+      );
+    }
+  }
+
+  Future<void> _sendPhoto(String imagePath) async {
+    if (imagePath.isEmpty || _thread == null) return;
+    final repo = ref.read(chatRepositoryProvider);
+
+    setState(() => _sending = true);
+    final tempId = 'local_${DateTime.now().microsecondsSinceEpoch}';
+    final photoPayload = '[Photo] $imagePath';
+    setState(() {
+      _messages.add(ChatMessage(
+        id: tempId,
+        threadId: _thread!.id,
+        senderId: _myId ?? '',
+        receiverId: _thread!.otherAuthId,
+        text: photoPayload,
+        mediaFileId: imagePath,
+        createdAt: DateTime.now(),
+        chargeStatus: 'pending',
+      ));
+    });
+    _scrollToBottom();
+
+    try {
+      final sent = await repo.sendPhotoMessage(
+        thread: _thread!,
+        filePath: imagePath,
+      );
+      if (!mounted) return;
+      setState(() {
+        final tempIdx = _messages.indexWhere((m) => m.id == tempId);
+        final realIdx = _messages.indexWhere((m) => m.id == sent.id);
+        if (realIdx >= 0) {
+          if (tempIdx >= 0) _messages.removeAt(tempIdx);
+          _messages[realIdx] = sent;
+        } else if (tempIdx >= 0) {
+          _messages[tempIdx] = sent;
+        } else {
+          _messages.add(sent);
+        }
+      });
+      _scrollToBottom();
+
+      if (ChatRepository.useMockChatData) {
+        Future.delayed(const Duration(milliseconds: 1200), () {
+          if (!mounted) return;
+          final replies = [
+            'Loved the photo! 📸✨',
+            'Amazing picture! 😍',
+            'Nice shot! Thanks for sharing! 💖',
+            'Great photo! 🥰',
+          ];
+          final replyText = replies[DateTime.now().second % replies.length];
+          ref.read(chatRepositoryProvider).receiveMockMessage(
+                threadId: _thread!.id,
+                senderId: _thread!.otherAuthId,
+                text: replyText,
+              );
+          setState(() {
+            _messages.add(ChatMessage(
+              id: 'reply_${DateTime.now().microsecondsSinceEpoch}',
+              threadId: _thread!.id,
+              senderId: _thread!.otherAuthId,
+              receiverId: _myId ?? 'my_auth_id',
+              text: replyText,
+              createdAt: DateTime.now(),
+              chargeStatus: 'free',
+            ));
+          });
+          _scrollToBottom();
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _messages.removeWhere((m) => m.id == tempId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_prettifyError(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -2689,4 +3072,70 @@ class _GiftBurst {
   final String name;
   final String from;
   _GiftBurst(this.emoji, this.name, this.from);
+}
+
+class _FullScreenPhotoViewer extends StatelessWidget {
+  final String source;
+  const _FullScreenPhotoViewer({required this.source});
+
+  @override
+  Widget build(BuildContext context) {
+    final isLocal = File(source).existsSync();
+    final isHttp = source.startsWith('http://') || source.startsWith('https://');
+
+    Widget child;
+    if (isLocal) {
+      child = Image.file(File(source), fit: BoxFit.contain);
+    } else if (isHttp) {
+      child = CachedNetworkImage(
+        imageUrl: source,
+        fit: BoxFit.contain,
+        placeholder: (_, _) => const Center(
+          child: CupertinoActivityIndicator(color: Colors.white),
+        ),
+        errorWidget: (_, _, _) => const Center(
+          child: Icon(Icons.broken_image_rounded, color: Colors.white70, size: 48),
+        ),
+      );
+    } else {
+      final url = sl<AppwriteService>().fileView(
+        AppEnv.chatMediaBucket,
+        source,
+      );
+      child = CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.contain,
+        placeholder: (_, _) => const Center(
+          child: CupertinoActivityIndicator(color: Colors.white),
+        ),
+        errorWidget: (_, _, _) => const Center(
+          child: Icon(Icons.broken_image_rounded, color: Colors.white70, size: 48),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
+        title: const Text(
+          'Photo',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.8,
+          maxScale: 4.0,
+          child: child,
+        ),
+      ),
+    );
+  }
 }
