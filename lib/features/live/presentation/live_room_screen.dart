@@ -54,6 +54,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
   final bool hostInvited;
   final bool isResumingFromPip;
   final VoidCallback? onBack;
+  final LiveRoom? parentRoom;
 
   const LiveRoomScreen({
     super.key,
@@ -62,6 +63,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
     this.hostInvited = false,
     this.isResumingFromPip = false,
     this.onBack,
+    this.parentRoom,
   });
 
   static OverlayEntry? _overlayEntry;
@@ -1691,21 +1693,124 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
-  void _openBattleProfile({
+  Future<void> _openBattleLive({
     required String userId,
     required String name,
     String? avatar,
-  }) {
+  }) async {
     if (userId.isEmpty) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProfileViewScreen(
-          authId: userId,
-          displayName: name,
-          avatarUrl: (avatar != null && avatar.isNotEmpty) ? avatar : null,
+
+    // If tapping the current live creator whose room we are already in:
+    final currentHostId =
+        _room.hostId.isNotEmpty ? _room.hostId : 'host_creator';
+    if (userId == currentHostId ||
+        (userId == _room.id && _room.id.isNotEmpty) ||
+        (name.toLowerCase() == _room.hostName.toLowerCase() &&
+            _room.hostName.isNotEmpty)) {
+      _openHostProfile();
+      return;
+    }
+
+    // If this room was opened from a previous live room, and the user taps the previous host's profile:
+    if (widget.parentRoom != null) {
+      final parentHostId = widget.parentRoom!.hostId.isNotEmpty
+          ? widget.parentRoom!.hostId
+          : 'host_creator';
+      if (userId == parentHostId ||
+          userId == widget.parentRoom!.id ||
+          name.toLowerCase() == widget.parentRoom!.hostName.toLowerCase()) {
+        await _handleBack();
+        return;
+      }
+    }
+
+    // Pause current stream playback before opening next live
+    _demoVideo?.pause();
+    try {
+      await ZegoExpressEngine.instance.muteAllPlayStreamAudio(true);
+    } catch (_) {}
+
+    LiveRoom? targetRoom;
+    try {
+      final res = await ref.read(liveRepositoryProvider).listRooms(limit: 20);
+      targetRoom = res.rooms.cast<LiveRoom?>().firstWhere(
+        (r) =>
+            r != null &&
+            (r.hostId == userId ||
+                (r.hostName.isNotEmpty &&
+                    r.hostName.toLowerCase() == name.toLowerCase())),
+        orElse: () => null,
+      );
+    } catch (_) {}
+
+    if (targetRoom == null) {
+      final fallbackAvatar = (avatar != null && avatar.isNotEmpty)
+          ? avatar
+          : 'assets/images/live/battle_opponent_sample.jpg';
+
+      targetRoom = LiveRoom(
+        id: 'battle_live_${userId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_')}',
+        hostId: userId,
+        hostName: name,
+        hostAvatarFileId: '',
+        avatarAsset: fallbackAvatar,
+        assetFallback: fallbackAvatar,
+        title: '$name\'s Live Battle',
+        mode: 'battle',
+        status: 'live',
+        zegoRoomId: '',
+        viewerCount: 1850 + (name.hashCode.abs() % 1400),
+        coHostIds: [_room.hostId.isNotEmpty ? _room.hostId : 'host_creator'],
+        startedAt: DateTime.now()
+            .subtract(const Duration(minutes: 15))
+            .toIso8601String(),
+        diamondCount: 22400 + (name.hashCode.abs() % 8500),
+      );
+    }
+
+    if (!mounted) return;
+
+    await Navigator.of(context).push(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 280),
+        reverseTransitionDuration: const Duration(milliseconds: 240),
+        pageBuilder: (context, animation, secondaryAnimation) => LiveRoomScreen(
+          room: targetRoom!,
+          isHost: false,
+          parentRoom: _room,
+          onBack: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          },
         ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeInOut,
+            ),
+            child: child,
+          );
+        },
       ),
     );
+
+    // Resumed back in this live room (the last live)
+    if (mounted) {
+      LiveMiniPlayerService.instance.registerActiveLiveStream(
+        room: _room,
+        rooms: [_room],
+        currentIndex: 0,
+      );
+      _demoVideo?.play();
+      if (!_speakerMuted) {
+        try {
+          await ZegoExpressEngine.instance.muteAllPlayStreamAudio(false);
+        } catch (_) {}
+      }
+      setState(() {});
+    }
   }
 
   Widget _buildTopBattleBar() {
@@ -1738,31 +1843,46 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     int leftCoins = _battleLeftScore;
     int rightCoins = _battleRightScore;
 
-    final race = _race;
-    if (race != null && race.racers.isNotEmpty && widget.isHost) {
-      leftCoins = race.racers[0].coins;
-      if (race.racers.length > 1) {
-        rightId = race.racers[1].userId;
-        rightName = race.racers[1].displayName;
-        if (race.racers[1].avatarFileId.isNotEmpty) {
-          rightAvatar = ref
-              .read(liveRepositoryProvider)
-              .avatarUrl(race.racers[1].avatarFileId);
+    if (widget.parentRoom != null) {
+      // In opened opponent's live: right side is the last live host
+      rightId = widget.parentRoom!.hostId.isNotEmpty
+          ? widget.parentRoom!.hostId
+          : 'host_creator';
+      rightName = widget.parentRoom!.hostName.isNotEmpty
+          ? widget.parentRoom!.hostName
+          : 'Host';
+      rightAvatar = widget.parentRoom!.avatarAsset ??
+          widget.parentRoom!.assetFallback ??
+          'assets/images/live/live_host_01.jpg';
+      leftCoins = 200;
+      rightCoins = 100;
+    } else {
+      final race = _race;
+      if (race != null && race.racers.isNotEmpty && widget.isHost) {
+        leftCoins = race.racers[0].coins;
+        if (race.racers.length > 1) {
+          rightId = race.racers[1].userId;
+          rightName = race.racers[1].displayName;
+          if (race.racers[1].avatarFileId.isNotEmpty) {
+            rightAvatar = ref
+                .read(liveRepositoryProvider)
+                .avatarUrl(race.racers[1].avatarFileId);
+          }
+          rightCoins = race.racers[1].coins;
         }
-        rightCoins = race.racers[1].coins;
+      } else if (_room.coHostIds.isNotEmpty) {
+        rightId = _room.coHostIds.first;
+        rightName = 'Co-Host';
       }
-    } else if (_room.coHostIds.isNotEmpty) {
-      rightId = _room.coHostIds.first;
-      rightName = 'Co-Host';
-    }
 
-    if (!widget.isHost) {
-      if (_battleLeftScore == 0 && _battleRightScore == 0) {
-        _battleLeftScore = 100;
-        _battleRightScore = 200;
+      if (!widget.isHost) {
+        if (_battleLeftScore == 0 && _battleRightScore == 0) {
+          _battleLeftScore = 100;
+          _battleRightScore = 200;
+        }
+        leftCoins = _battleLeftScore;
+        rightCoins = _battleRightScore;
       }
-      leftCoins = _battleLeftScore;
-      rightCoins = _battleRightScore;
     }
 
     return RepaintBoundary(
@@ -1780,7 +1900,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         contributorDisplayName: 'Lucas',
         contributorAvatarUrl: 'assets/images/live/live_host_05.jpg',
         onOpenProfile: ({required userId, required name, avatar}) {
-          _openBattleProfile(userId: userId, name: name, avatar: avatar);
+          _openBattleLive(userId: userId, name: name, avatar: avatar);
         },
       ),
     );
@@ -2265,10 +2385,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       } catch (_) {}
     }
     try {
-      await ZegoExpressEngine.instance.logoutRoom(_room.zegoRoomId);
+      if (_room.zegoRoomId.isNotEmpty) {
+        await ZegoExpressEngine.instance.logoutRoom(_room.zegoRoomId);
+      }
     } catch (_) {}
     try {
-      await ZegoExpressEngine.destroyEngine();
+      if (widget.parentRoom == null) {
+        await ZegoExpressEngine.destroyEngine();
+      }
     } catch (_) {}
     if (mounted) {
       if (widget.onBack != null) {
@@ -2281,6 +2405,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
 
   Future<void> _handleBack() async {
     if (_streamEnded) {
+      await _leave();
+      return;
+    }
+    if (widget.parentRoom != null || (widget.onBack != null && !widget.isHost)) {
       await _leave();
       return;
     }
@@ -3257,7 +3385,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (_demoVideo != null && _demoVideo!.value.isInitialized)
+        if (widget.parentRoom == null &&
+            _demoVideo != null &&
+            _demoVideo!.value.isInitialized)
           SizedBox.expand(
             child: FittedBox(
               fit: BoxFit.cover,
