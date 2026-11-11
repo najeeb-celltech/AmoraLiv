@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/widgets/tap_bounce.dart';
 import '../../../main.dart' show navigatorKey;
+import '../../profile/data/profile_repository.dart';
 import '../data/live_repository.dart';
 import 'package:zego_express_engine/zego_express_engine.dart';
 import '../../../core/di/injector.dart';
@@ -227,6 +230,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
   @override
   void initState() {
     super.initState();
+    _fetchHostAvatarIfNeeded();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _initMedia();
@@ -515,19 +519,7 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
               border: Border.all(color: Colors.white, width: 1.2),
             ),
             child: ClipOval(
-              child: (widget.room.avatarAsset != null && widget.room.avatarAsset!.isNotEmpty)
-                  ? Image.asset(
-                      widget.room.avatarAsset!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
-                    )
-                  : ((widget.room.assetFallback != null && widget.room.assetFallback!.isNotEmpty)
-                      ? Image.asset(
-                          widget.room.assetFallback!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
-                        )
-                      : _buildAvatarPlaceholder()),
+              child: _buildAvatarImage(),
             ),
           ),
           const SizedBox(width: 5),
@@ -659,6 +651,150 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
           ),
         ),
       ),
+    );
+  }
+
+  static const List<String> _realProfileImages = [
+    'assets/images/live/live_host_01.jpg',
+    'assets/images/live/live_host_02.jpg',
+    'assets/images/live/live_host_03.jpg',
+    'assets/images/live/live_host_04.jpg',
+    'assets/images/live/live_host_05.jpg',
+    'assets/images/live/live_host_06.jpg',
+    'assets/images/live/creator_media_01.jpg',
+    'assets/images/live/creator_media_02.jpg',
+    'assets/images/live/creator_media_03.jpg',
+    'assets/images/live/creator_media_04.jpg',
+    'assets/images/live/creator_media_05.jpg',
+    'assets/images/live/creator_media_06.jpg',
+  ];
+
+  static String _realProfileImageFor(String seed) {
+    if (seed.isEmpty) return _realProfileImages[0];
+    final idx = seed.codeUnits.fold(0, (a, b) => a + b).abs() % _realProfileImages.length;
+    return _realProfileImages[idx];
+  }
+
+  String? _fetchedAvatar;
+
+  Future<void> _fetchHostAvatarIfNeeded() async {
+    final hostKey = widget.room.hostId.trim();
+    if (hostKey.isEmpty || hostKey == 'host') return;
+    try {
+      if (sl.isRegistered<ProfileRepository>()) {
+        final doc = await sl<ProfileRepository>().profileFor(hostKey);
+        if (doc != null && mounted) {
+          final fileId = (doc.data['avatarFileId'] as String?)?.trim() ?? '';
+          if (fileId.isNotEmpty && fileId != _fetchedAvatar) {
+            setState(() {
+              _fetchedAvatar = fileId;
+            });
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  String _resolveAvatar() {
+    if (widget.isHost && sl.isRegistered<ProfileRepository>()) {
+      final me = sl<ProfileRepository>().peekMine();
+      final myFile = (me?.data['avatarFileId'] as String?)?.trim();
+      if (myFile != null && myFile.isNotEmpty) return myFile;
+    }
+
+    if (_fetchedAvatar != null && _fetchedAvatar!.isNotEmpty) {
+      return _fetchedAvatar!;
+    }
+
+    final rawAsset = widget.room.avatarAsset?.trim() ?? '';
+    if (rawAsset.isNotEmpty &&
+        !rawAsset.contains('avatar_diana') &&
+        !rawAsset.contains('avatar_paul')) {
+      return rawAsset;
+    }
+
+    final hostAvatar = widget.room.hostAvatarFileId.trim();
+    if (hostAvatar.isNotEmpty) {
+      return hostAvatar;
+    }
+
+    final rawFallback = widget.room.assetFallback?.trim() ?? '';
+    if (rawFallback.isNotEmpty && !rawFallback.contains('explore_lake')) {
+      return rawFallback;
+    }
+
+    if (rawAsset.isNotEmpty) return rawAsset;
+    if (rawFallback.isNotEmpty) return rawFallback;
+
+    return _realProfileImageFor(
+      widget.room.hostName.isNotEmpty ? widget.room.hostName : 'creator',
+    );
+  }
+
+  Widget _buildAvatarImage() {
+    final avatar = _resolveAvatar().trim();
+    final fallbackAsset = _realProfileImageFor(
+      widget.room.hostName.isNotEmpty ? widget.room.hostName : 'creator',
+    );
+
+    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
+      return CachedNetworkImage(
+        imageUrl: avatar,
+        fit: BoxFit.cover,
+        errorWidget: (_, _, _) => Image.asset(
+          fallbackAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
+        ),
+      );
+    } else if (avatar.startsWith('assets/')) {
+      return Image.asset(
+        avatar,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Image.asset(
+          fallbackAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
+        ),
+      );
+    } else if (avatar.startsWith('/') ||
+        avatar.contains(r':\') ||
+        File(avatar).existsSync()) {
+      final f = File(avatar);
+      if (f.existsSync()) {
+        return Image.file(
+          f,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => Image.asset(
+            fallbackAsset,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
+          ),
+        );
+      }
+    } else if (avatar.isNotEmpty) {
+      String url = '';
+      if (sl.isRegistered<LiveRepository>()) {
+        url = sl<LiveRepository>().avatarUrl(avatar);
+      }
+      if (url.isNotEmpty &&
+          (url.startsWith('http://') || url.startsWith('https://'))) {
+        return CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          errorWidget: (_, _, _) => Image.asset(
+            fallbackAsset,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
+          ),
+        );
+      }
+    }
+
+    return Image.asset(
+      fallbackAsset,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => _buildAvatarPlaceholder(),
     );
   }
 
