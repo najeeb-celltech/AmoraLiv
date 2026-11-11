@@ -671,7 +671,9 @@ class ChatRepository {
         final old = _mockThreads[idx];
         final preview = text.startsWith('[Photo]')
             ? '📷 Photo'
-            : (text.startsWith('[Voice]') ? '🎤 Voice' : text);
+            : (text.startsWith('[Voice]')
+                ? '🎤 Voice'
+                : (text.startsWith('[GIF]') ? '🎬 GIF' : text));
         _mockThreads[idx] = ChatThread(
           id: old.id,
           boyId: old.boyId,

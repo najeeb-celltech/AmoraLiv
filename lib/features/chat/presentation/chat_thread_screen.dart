@@ -33,6 +33,7 @@ import '../../social/presentation/profile_view_screen.dart';
 import '../../support/presentation/user_report_modal.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../data/chat_repository.dart';
+import 'gif_picker_sheet.dart';
 import 'active_chat_registry.dart';
 import 'chat_providers.dart';
 
@@ -398,6 +399,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
               'Nice shot! Thanks for sharing! 💖',
               'Great photo! 🥰',
             ];
+          } else if (text.startsWith('[GIF]')) {
+            replies = [
+              'Haha love this GIF! 😂✨',
+              'Awesome GIF! 🎉',
+              'Haha so funny! 💖',
+              'Love it! 🥰',
+            ];
           } else {
             replies = [
               'Sounds great! 😊',
@@ -430,7 +438,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() => _messages.removeWhere((m) => m.id == tempId));
-      if (!text.startsWith('[Gift]') && !text.startsWith('[Voice]') && !text.startsWith('[Photo]')) {
+      if (!text.startsWith('[Gift]') && !text.startsWith('[Voice]') && !text.startsWith('[Photo]') && !text.startsWith('[GIF]')) {
         _input.text = text;
       }
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1458,6 +1466,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       return _photoBubble(m, mine, vox, isDark);
     }
 
+    if (m.text != null && m.text!.startsWith('[GIF]')) {
+      return _gifBubble(m, mine, vox, isDark);
+    }
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 3),
       constraints: BoxConstraints(
@@ -1987,6 +1999,116 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     );
   }
 
+  Widget _gifBubble(ChatMessage m, bool mine, AmoraLivColors vox, bool isDark) {
+    final gifUrl = m.text != null && m.text!.startsWith('[GIF]')
+        ? m.text!.substring(5).trim()
+        : (m.text ?? '');
+    final bubbleRadius = BorderRadius.only(
+      topLeft: const Radius.circular(18),
+      topRight: const Radius.circular(18),
+      bottomLeft: Radius.circular(mine ? 18 : 4),
+      bottomRight: Radius.circular(mine ? 4 : 18),
+    );
+
+    return TapBounce(
+      onTap: gifUrl.isNotEmpty ? () => _openFullPhoto(gifUrl) : null,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.72,
+          maxHeight: 280,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: bubbleRadius,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: bubbleRadius,
+          child: Stack(
+            children: [
+              CachedNetworkImage(
+                imageUrl: gifUrl,
+                fit: BoxFit.cover,
+                placeholder: (_, _) => Container(
+                  height: 180,
+                  color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+                  child: const Center(
+                    child: CupertinoActivityIndicator(),
+                  ),
+                ),
+                errorWidget: (_, _, _) => Container(
+                  height: 180,
+                  color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+                  child: const Center(
+                    child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: 36,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.55),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 6,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _timeLabel(m.createdAt),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        shadows: [
+                          Shadow(
+                            blurRadius: 3,
+                            color: Colors.black87,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (mine) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        m.chargeStatus == 'pending'
+                            ? Icons.access_time_rounded
+                            : Icons.done_all_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _resellerHint() {
     return Container(
       width: double.infinity,
@@ -2347,23 +2469,26 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                 ),
                 const SizedBox(width: 8),
                 // GIF pill
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: isDark ? vox.muted : const Color(0xFF8E8E93),
-                      width: 1.2,
+                TapBounce(
+                  onTap: _openGifPicker,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: isDark ? vox.muted : const Color(0xFF8E8E93),
+                        width: 1.2,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'GIF',
-                    style: TextStyle(
-                      color: isDark ? vox.muted : const Color(0xFF757575),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
+                    child: Text(
+                      'GIF',
+                      style: TextStyle(
+                        color: isDark ? vox.muted : const Color(0xFF757575),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
                     ),
                   ),
                 ),
@@ -2708,6 +2833,96 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
             'Amazing picture! 😍',
             'Nice shot! Thanks for sharing! 💖',
             'Great photo! 🥰',
+          ];
+          final replyText = replies[DateTime.now().second % replies.length];
+          ref.read(chatRepositoryProvider).receiveMockMessage(
+                threadId: _thread!.id,
+                senderId: _thread!.otherAuthId,
+                text: replyText,
+              );
+          setState(() {
+            _messages.add(ChatMessage(
+              id: 'reply_${DateTime.now().microsecondsSinceEpoch}',
+              threadId: _thread!.id,
+              senderId: _thread!.otherAuthId,
+              receiverId: _myId ?? 'my_auth_id',
+              text: replyText,
+              createdAt: DateTime.now(),
+              chargeStatus: 'free',
+            ));
+          });
+          _scrollToBottom();
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _messages.removeWhere((m) => m.id == tempId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_prettifyError(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  void _openGifPicker() {
+    FocusScope.of(context).unfocus();
+    showGifPickerSheet(
+      context,
+      onSelectGif: (gifUrl) {
+        _sendGif(gifUrl);
+      },
+    );
+  }
+
+  Future<void> _sendGif(String gifUrl) async {
+    if (gifUrl.isEmpty || _thread == null) return;
+    final repo = ref.read(chatRepositoryProvider);
+
+    setState(() => _sending = true);
+    final tempId = 'local_${DateTime.now().microsecondsSinceEpoch}';
+    final payload = '[GIF] $gifUrl';
+    setState(() {
+      _messages.add(ChatMessage(
+        id: tempId,
+        threadId: _thread!.id,
+        senderId: _myId ?? '',
+        receiverId: _thread!.otherAuthId,
+        text: payload,
+        createdAt: DateTime.now(),
+        chargeStatus: 'pending',
+      ));
+    });
+    _scrollToBottom();
+
+    try {
+      final sent = await repo.sendMessage(
+        thread: _thread!,
+        text: payload,
+      );
+      if (!mounted) return;
+      setState(() {
+        final tempIdx = _messages.indexWhere((m) => m.id == tempId);
+        final realIdx = _messages.indexWhere((m) => m.id == sent.id);
+        if (realIdx >= 0) {
+          if (tempIdx >= 0) _messages.removeAt(tempIdx);
+          _messages[realIdx] = sent;
+        } else if (tempIdx >= 0) {
+          _messages[tempIdx] = sent;
+        } else {
+          _messages.add(sent);
+        }
+      });
+      _scrollToBottom();
+
+      if (ChatRepository.useMockChatData) {
+        Future.delayed(const Duration(milliseconds: 1200), () {
+          if (!mounted) return;
+          final replies = [
+            'Haha love this GIF! 😂✨',
+            'Awesome GIF! 🎉',
+            'Haha so funny! 💖',
+            'Love it! 🥰',
           ];
           final replyText = replies[DateTime.now().second % replies.length];
           ref.read(chatRepositoryProvider).receiveMockMessage(
