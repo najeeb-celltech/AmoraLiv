@@ -11,6 +11,7 @@ import '../../../core/appwrite/appwrite_service.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/widgets/current_user_avatar.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import '../../../core/widgets/amoraliv_icons.dart';
 import '../../earnings/presentation/earnings_screen.dart';
 import '../../home/presentation/home_shell.dart';
 import '../../notifications/presentation/notification_bell_button.dart';
@@ -1055,14 +1056,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(0xFFFFC700),
-                      ),
-                    ),
+                    const AmoraCoinIcon(size: 16),
                     SizedBox(width: 5),
                     Text(
                       '${offer.coins}',
