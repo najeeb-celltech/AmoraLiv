@@ -64,6 +64,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   Future<void> _toggleMute() async {
     final nextMuted = !_muted;
     setState(() => _muted = nextMuted);
+    ref.read(liveHostSettingsProvider.notifier).updateMuted(nextMuted);
     try {
       await ZegoExpressEngine.instance.muteMicrophone(nextMuted);
     } catch (e) {
@@ -74,6 +75,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   Future<void> _toggleCamera() async {
     final nextCamera = !_cameraOn;
     setState(() => _cameraOn = nextCamera);
+    ref.read(liveHostSettingsProvider.notifier).updateCameraOn(nextCamera);
     try {
       await ZegoExpressEngine.instance.enableCamera(nextCamera);
     } catch (e) {
@@ -84,6 +86,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   Future<void> _toggleMirror() async {
     final next = !_isMirrored;
     setState(() => _isMirrored = next);
+    ref.read(liveHostSettingsProvider.notifier).updateIsMirrored(next);
     try {
       await ZegoExpressEngine.instance.setVideoMirrorMode(
         next ? ZegoVideoMirrorMode.BothMirror : ZegoVideoMirrorMode.NoMirror,
@@ -95,6 +98,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
 
   Future<void> _flipCamera() async {
     _isFrontCamera = !_isFrontCamera;
+    ref.read(liveHostSettingsProvider.notifier).updateIsFrontCamera(_isFrontCamera);
     try {
       await ZegoExpressEngine.instance.useFrontCamera(_isFrontCamera);
       if (mounted) setState(() {});
@@ -106,6 +110,16 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   @override
   void initState() {
     super.initState();
+    final initialSettings = ref.read(liveHostSettingsProvider);
+    _settingWhoCanSpeak = initialSettings.whoCanSpeak;
+    _settingWhoCanInviteParty = initialSettings.whoCanInviteParty;
+    _settingWhoCanInviteAudio = initialSettings.whoCanInviteAudio;
+    _settingWhoCanChat = initialSettings.whoCanChat;
+    _settingBattleDuration = initialSettings.battleDuration;
+    _muted = initialSettings.muted;
+    _cameraOn = initialSettings.cameraOn;
+    _isMirrored = initialSettings.isMirrored;
+    _isFrontCamera = initialSettings.isFrontCamera;
     _checkPermissions();
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) {
@@ -205,6 +219,17 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
   }
 
   void _showSettingsModal() {
+    final s = ref.read(liveHostSettingsProvider);
+    _settingWhoCanSpeak = s.whoCanSpeak;
+    _settingWhoCanInviteParty = s.whoCanInviteParty;
+    _settingWhoCanInviteAudio = s.whoCanInviteAudio;
+    _settingWhoCanChat = s.whoCanChat;
+    _settingBattleDuration = s.battleDuration;
+    _muted = s.muted;
+    _cameraOn = s.cameraOn;
+    _isMirrored = s.isMirrored;
+    _isFrontCamera = s.isFrontCamera;
+
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -262,6 +287,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                         onSelect: (val) {
                           setModalState(() => _settingWhoCanSpeak = val);
                           setState(() => _settingWhoCanSpeak = val);
+                          ref.read(liveHostSettingsProvider.notifier).updateWhoCanSpeak(val);
                         },
                       ),
                       const SizedBox(height: 22),
@@ -274,6 +300,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                         onSelect: (val) {
                           setModalState(() => _settingWhoCanInviteParty = val);
                           setState(() => _settingWhoCanInviteParty = val);
+                          ref.read(liveHostSettingsProvider.notifier).updateWhoCanInviteParty(val);
                         },
                       ),
                       const SizedBox(height: 22),
@@ -286,6 +313,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                         onSelect: (val) {
                           setModalState(() => _settingWhoCanInviteAudio = val);
                           setState(() => _settingWhoCanInviteAudio = val);
+                          ref.read(liveHostSettingsProvider.notifier).updateWhoCanInviteAudio(val);
                         },
                       ),
                       const SizedBox(height: 22),
@@ -298,6 +326,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                         onSelect: (val) {
                           setModalState(() => _settingWhoCanChat = val);
                           setState(() => _settingWhoCanChat = val);
+                          ref.read(liveHostSettingsProvider.notifier).updateWhoCanChat(val);
                         },
                       ),
                       const SizedBox(height: 22),
@@ -309,6 +338,7 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                           setState(() {
                             _settingBattleDuration = val;
                           });
+                          ref.read(liveHostSettingsProvider.notifier).updateBattleDuration(val);
                         },
                       ),
                       const SizedBox(height: 24),
@@ -678,6 +708,18 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
         _localViewId = null;
       } catch (_) {}
     }
+
+    ref.read(liveHostSettingsProvider.notifier).updateAll(
+      whoCanSpeak: _settingWhoCanSpeak,
+      whoCanInviteParty: _settingWhoCanInviteParty,
+      whoCanInviteAudio: _settingWhoCanInviteAudio,
+      whoCanChat: _settingWhoCanChat,
+      battleDuration: _settingBattleDuration,
+      muted: _muted,
+      cameraOn: _cameraOn,
+      isMirrored: _isMirrored,
+      isFrontCamera: _isFrontCamera,
+    );
 
     if (!mounted) return;
     await Navigator.of(context).pushReplacement(

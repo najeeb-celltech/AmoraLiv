@@ -497,9 +497,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         _isFrontCamera = saved.isFrontCamera;
         LiveMiniPlayerService.instance.savedHostSession = null;
       }
-    } else if (!widget.isHost) {
-      _battleLeftScore = 100;
-      _battleRightScore = 200;
+    } else {
+      final initialHostSettings = ref.read(liveHostSettingsProvider);
+      _settingWhoCanSpeak = initialHostSettings.whoCanSpeak;
+      _settingWhoCanInviteParty = initialHostSettings.whoCanInviteParty;
+      _settingWhoCanInviteAudio = initialHostSettings.whoCanInviteAudio;
+      _settingWhoCanChat = initialHostSettings.whoCanChat;
+      _settingBattleDuration = initialHostSettings.battleDuration;
+      _configuredBattleDurationSec =
+          initialHostSettings.battleDuration.round() * 60;
+      if (widget.isHost) {
+        _muted = initialHostSettings.muted;
+        _cameraOn = initialHostSettings.cameraOn;
+        _isMirrored = initialHostSettings.isMirrored;
+        _isFrontCamera = initialHostSettings.isFrontCamera;
+      }
+      if (!widget.isHost) {
+        _battleLeftScore = 100;
+        _battleRightScore = 200;
+      }
     }
     _burstAnim = AnimationController(
       vsync: this,
@@ -2305,6 +2321,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Future<void> _toggleMute() async {
     final nextMuted = !_muted;
     setState(() => _muted = nextMuted);
+    ref.read(liveHostSettingsProvider.notifier).updateMuted(nextMuted);
     try {
       await ZegoExpressEngine.instance.muteMicrophone(nextMuted);
       await ZegoExpressEngine.instance.mutePublishStreamAudio(nextMuted);
@@ -2316,6 +2333,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Future<void> _toggleCamera() async {
     final nextCamera = !_cameraOn;
     setState(() => _cameraOn = nextCamera);
+    ref.read(liveHostSettingsProvider.notifier).updateCameraOn(nextCamera);
     try {
       await ZegoExpressEngine.instance.enableCamera(nextCamera);
       await ZegoExpressEngine.instance.mutePublishStreamVideo(!nextCamera);
@@ -2337,6 +2355,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   Future<void> _toggleMirror() async {
     final next = !_isMirrored;
     setState(() => _isMirrored = next);
+    ref.read(liveHostSettingsProvider.notifier).updateIsMirrored(next);
     try {
       await ZegoExpressEngine.instance.setVideoMirrorMode(
         next ? ZegoVideoMirrorMode.BothMirror : ZegoVideoMirrorMode.NoMirror,
@@ -3462,6 +3481,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
 
   Future<void> _flipCamera() async {
     _isFrontCamera = !_isFrontCamera;
+    ref.read(liveHostSettingsProvider.notifier).updateIsFrontCamera(_isFrontCamera);
     try {
       await ZegoExpressEngine.instance.useFrontCamera(_isFrontCamera);
       if (mounted) setState(() {});
@@ -3845,6 +3865,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   void _showLiveSettingsModal() {
+    final s = ref.read(liveHostSettingsProvider);
+    _settingWhoCanSpeak = s.whoCanSpeak;
+    _settingWhoCanInviteParty = s.whoCanInviteParty;
+    _settingWhoCanInviteAudio = s.whoCanInviteAudio;
+    _settingWhoCanChat = s.whoCanChat;
+    _settingBattleDuration = s.battleDuration;
+    _configuredBattleDurationSec = s.battleDuration.round() * 60;
+    if (widget.isHost) {
+      _muted = s.muted;
+      _cameraOn = s.cameraOn;
+      _isMirrored = s.isMirrored;
+      _isFrontCamera = s.isFrontCamera;
+    }
+
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -3902,6 +3936,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onSelect: (val) {
                             setModalState(() => _settingWhoCanSpeak = val);
                             setState(() => _settingWhoCanSpeak = val);
+                            ref.read(liveHostSettingsProvider.notifier).updateWhoCanSpeak(val);
                           },
                         ),
                         const SizedBox(height: 22),
@@ -3914,6 +3949,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onSelect: (val) {
                             setModalState(() => _settingWhoCanInviteParty = val);
                             setState(() => _settingWhoCanInviteParty = val);
+                            ref.read(liveHostSettingsProvider.notifier).updateWhoCanInviteParty(val);
                           },
                         ),
                         const SizedBox(height: 22),
@@ -3926,6 +3962,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onSelect: (val) {
                             setModalState(() => _settingWhoCanInviteAudio = val);
                             setState(() => _settingWhoCanInviteAudio = val);
+                            ref.read(liveHostSettingsProvider.notifier).updateWhoCanInviteAudio(val);
                           },
                         ),
                         const SizedBox(height: 22),
@@ -3938,6 +3975,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                           onSelect: (val) {
                             setModalState(() => _settingWhoCanChat = val);
                             setState(() => _settingWhoCanChat = val);
+                            ref.read(liveHostSettingsProvider.notifier).updateWhoCanChat(val);
                           },
                         ),
                         const SizedBox(height: 22),
@@ -3950,6 +3988,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                               _settingBattleDuration = val;
                               _configuredBattleDurationSec = val.round() * 60;
                             });
+                            ref.read(liveHostSettingsProvider.notifier).updateBattleDuration(val);
                           },
                         ),
                         const SizedBox(height: 24),
