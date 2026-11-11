@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_glitter_effect/flutter_glitter_effect.dart';
 
 import '../../../core/widgets/tap_bounce.dart';
 
@@ -365,15 +364,20 @@ class _BattleLine extends StatefulWidget {
 class _BattleLineState extends State<_BattleLine>
     with SingleTickerProviderStateMixin {
   late final AnimationController _sparkleController;
-  final List<Glitter> _glitters = [];
+  final List<_FirecrackerSpark> _sparks = [];
+  final List<_FirecrackerFlash> _flashes = [];
   final math.Random _random = math.Random();
+  final Stopwatch _clock = Stopwatch();
+  double _lastElapsedMs = 0.0;
+  double _nextBurstInMs = 0.0;
   double _lastSplitX = 0.0;
-  double _lastRatio = 0.5;
-  int _tickCount = 0;
+
+  static const int _maxSparks = 85;
 
   @override
   void initState() {
     super.initState();
+    _clock.start();
     _sparkleController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
@@ -382,38 +386,71 @@ class _BattleLineState extends State<_BattleLine>
   }
 
   void _onSparkleTick() {
-    // 1. Advance existing particles
-    for (final g in _glitters) {
-      g.update(false);
-    }
-    _glitters.removeWhere((g) => g.size <= 0.2);
+    // Frame-rate independent step (1.0 == one 60fps frame).
+    final nowMs = _clock.elapsedMicroseconds / 1000.0;
+    final deltaMs = (nowMs - _lastElapsedMs).clamp(0.0, 50.0);
+    _lastElapsedMs = nowMs;
+    final dt = deltaMs / (1000.0 / 60.0);
 
-    // 2. Spawn glitter particles around the meeting seam if both sides are active
-    if (_lastRatio > 0.0 && _lastRatio < 1.0 && _lastSplitX > 0.0) {
-      _tickCount++;
-      if (_tickCount % 4 == 0 && _glitters.length < 14) {
-        final seamColors = [
-          Colors.white,
-          Colors.white.withValues(alpha: 0.9),
-          const Color(0xFFFFF9C4), // pale gold shimmer
-          const Color(0xFFFFD54F), // amber shimmer
-          widget.leftColor,        // pink side
-          widget.rightColor,       // cyan side
-        ];
-        _glitters.add(
-          Glitter(
-            _lastSplitX + (_random.nextDouble() * 6.0 - 3.0),
-            2.5 + (_random.nextDouble() * 4.0 - 2.0),
-            _random,
-            1.8,
-            seamColors,
-            false,
-            2.0,
-          ),
-        );
+    // 1. Advance existing sparks (drag + gravity) and flashes
+    for (final s in _sparks) {
+      s.update(dt);
+    }
+    _sparks.removeWhere((s) => s.life <= 0.0);
+    for (final f in _flashes) {
+      f.life -= 0.12 * dt;
+    }
+    _flashes.removeWhere((f) => f.life <= 0.0);
+
+    // 2. Non-stop firecracker bursts at the meeting seam
+    if (_lastSplitX > 0.0) {
+      _nextBurstInMs -= deltaMs;
+      if (_nextBurstInMs <= 0.0) {
+        _spawnBurst();
+        // Continuous non-stop rapid crackling: constant stream of bursts
+        _nextBurstInMs = 30.0 + _random.nextDouble() * 40.0;
       }
-    } else {
-      _glitters.clear();
+    }
+  }
+
+  void _spawnBurst() {
+    while (_sparks.length >= _maxSparks) {
+      _sparks.removeAt(0);
+    }
+    final originX = _lastSplitX + (_random.nextDouble() * 5.0 - 2.5);
+    final originY = 2.5 + (_random.nextDouble() * 3.0 - 1.5);
+
+    final palette = [
+      Colors.white,
+      const Color(0xFFFFF3B0), // hot white-gold
+      const Color(0xFFFFD54F), // amber
+      const Color(0xFFFF9F43), // firecracker orange
+      const Color(0xFFFF5E3A), // ember red
+      widget.leftColor,        // pink side
+      widget.rightColor,       // blue side
+    ];
+
+    if (_flashes.length < 4 && _random.nextDouble() < 0.7) {
+      _flashes.add(_FirecrackerFlash(originX, originY));
+    }
+
+    final count = 4 + _random.nextInt(4);
+    for (var i = 0; i < count; i++) {
+      final angle = (i / count) * math.pi * 2 +
+          (_random.nextDouble() * 0.8 - 0.4);
+      final speed = 0.6 + _random.nextDouble() * 1.05;
+      _sparks.add(
+        _FirecrackerSpark(
+          x: originX,
+          y: originY,
+          vx: math.cos(angle) * speed * 1.35,
+          vy: math.sin(angle) * speed * 0.9,
+          size: 0.9 + _random.nextDouble() * 0.9,
+          decay: 0.022 + _random.nextDouble() * 0.022,
+          color: palette[_random.nextInt(palette.length)],
+          flickerSeed: _random.nextDouble() * math.pi * 2,
+        ),
+      );
     }
   }
 
@@ -421,7 +458,9 @@ class _BattleLineState extends State<_BattleLine>
   void dispose() {
     _sparkleController.removeListener(_onSparkleTick);
     _sparkleController.dispose();
-    _glitters.clear();
+    _clock.stop();
+    _sparks.clear();
+    _flashes.clear();
     super.dispose();
   }
 
@@ -450,7 +489,6 @@ class _BattleLineState extends State<_BattleLine>
             final totalWidth = constraints.maxWidth;
             final splitX = (totalWidth * ratio).clamp(0.0, totalWidth);
             _lastSplitX = splitX;
-            _lastRatio = ratio;
 
             return RepaintBoundary(
               child: AnimatedBuilder(
@@ -483,15 +521,16 @@ class _BattleLineState extends State<_BattleLine>
                           ),
                         ),
                       ),
-                      if (ratio > 0.0 && ratio < 1.0)
-                        Positioned.fill(
+                      Positioned.fill(
+                        child: IgnorePointer(
                           child: CustomPaint(
-                            painter: GlitterPainter(
-                              _glitters,
-                              ParticleShape.circle,
+                            painter: _FirecrackerPainter(
+                              sparks: _sparks,
+                              flashes: _flashes,
                             ),
                           ),
                         ),
+                      ),
                     ],
                   );
                 },
@@ -592,4 +631,114 @@ class _BattleBarPainter extends CustomPainter {
         oldDelegate.leftColor != leftColor ||
         oldDelegate.rightColor != rightColor;
   }
+}
+
+/// A single firecracker spark shot out from the battle seam.
+class _FirecrackerSpark {
+  double x;
+  double y;
+  double vx;
+  double vy;
+  final double size;
+  final double decay;
+  final Color color;
+  final double flickerSeed;
+  double life = 1.0;
+  double prevX;
+  double prevY;
+
+  _FirecrackerSpark({
+    required this.x,
+    required this.y,
+    required this.vx,
+    required this.vy,
+    required this.size,
+    required this.decay,
+    required this.color,
+    required this.flickerSeed,
+  })  : prevX = x,
+        prevY = y;
+
+  void update(double dt) {
+    prevX = x;
+    prevY = y;
+    final drag = math.pow(0.93, dt).toDouble();
+    vx *= drag;
+    vy = vy * drag + 0.035 * dt; // light gravity so sparks droop
+    x += vx * dt;
+    y += vy * dt;
+    life -= decay * dt;
+  }
+}
+
+/// Short bright pop at the burst origin.
+class _FirecrackerFlash {
+  final double x;
+  final double y;
+  double life = 1.0;
+
+  _FirecrackerFlash(this.x, this.y);
+}
+
+class _FirecrackerPainter extends CustomPainter {
+  final List<_FirecrackerSpark> sparks;
+  final List<_FirecrackerFlash> flashes;
+
+  _FirecrackerPainter({required this.sparks, required this.flashes});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 1. Pop flashes
+    for (final f in flashes) {
+      final t = f.life.clamp(0.0, 1.0);
+      final radius = 2.0 + (1.0 - t) * 5.0;
+      final glow = Paint()
+        ..color = const Color(0xFFFFE9A8).withValues(alpha: 0.55 * t)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+      canvas.drawCircle(Offset(f.x, f.y), radius, glow);
+      final core = Paint()..color = Colors.white.withValues(alpha: 0.9 * t);
+      canvas.drawCircle(Offset(f.x, f.y), 1.4 * t + 0.4, core);
+    }
+
+    // 2. Spark trails + glowing heads
+    for (final s in sparks) {
+      final t = s.life.clamp(0.0, 1.0);
+      if (t <= 0.0) continue;
+      // Crackle flicker as the spark burns out
+      final flicker = t < 0.45
+          ? (0.55 + 0.45 * math.sin(s.flickerSeed + (1.0 - t) * 60.0).abs())
+          : 1.0;
+      final alpha = (t * flicker).clamp(0.0, 1.0);
+
+      final head = Offset(s.x, s.y);
+      final tail = Offset(
+        s.x - (s.x - s.prevX) * 3.2 - s.vx * 1.6,
+        s.y - (s.y - s.prevY) * 3.2 - s.vy * 1.6,
+      );
+
+      final trail = Paint()
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = s.size * (0.6 + 0.4 * t)
+        ..shader = LinearGradient(
+          colors: [
+            s.color.withValues(alpha: 0.0),
+            s.color.withValues(alpha: alpha),
+          ],
+        ).createShader(Rect.fromPoints(tail, head).inflate(0.5));
+      canvas.drawLine(tail, head, trail);
+
+      final glow = Paint()
+        ..color = s.color.withValues(alpha: 0.5 * alpha)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6);
+      canvas.drawCircle(head, s.size * 1.3, glow);
+
+      final core = Paint()
+        ..color = Color.lerp(s.color, Colors.white, 0.6)!
+            .withValues(alpha: alpha);
+      canvas.drawCircle(head, s.size * 0.55, core);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FirecrackerPainter oldDelegate) => true;
 }
