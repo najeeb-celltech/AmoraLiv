@@ -7,6 +7,7 @@ import '../../../main.dart' show navigatorKey;
 import '../data/live_repository.dart';
 import 'package:zego_express_engine/zego_express_engine.dart';
 import '../../../core/di/injector.dart';
+import '../../calls/data/calls_repository.dart' show sanitizeZegoUserId;
 import 'live_room_screen.dart';
 import 'live_swipe_screen.dart';
 import 'pip_permission_service.dart';
@@ -220,13 +221,61 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
   static const double _cardWidth = 140.0;
   static const double _cardHeight = 220.0;
 
+  int? _zegoViewId;
+  Widget? _zegoWidget;
+
   @override
   void initState() {
     super.initState();
-    _initVideo();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _initMedia();
+      }
+    });
   }
 
-  Future<void> _initVideo() async {
+  Future<void> _initMedia() async {
+    if (widget.isHost) {
+      try {
+        final w = await ZegoExpressEngine.instance.createCanvasView((id) {
+          _zegoViewId = id;
+          ZegoExpressEngine.instance.startPreview(
+            canvas: ZegoCanvas(id, viewMode: ZegoViewMode.AspectFill),
+          );
+        });
+        if (mounted) {
+          setState(() {
+            _zegoWidget = w;
+          });
+        }
+      } catch (e) {
+        debugPrint('LiveFloatingMiniPlayer host preview error: $e');
+      }
+    } else {
+      if (widget.room.zegoRoomId.isNotEmpty) {
+        try {
+          final hostStreamId = sanitizeZegoUserId(widget.room.hostId);
+          final w = await ZegoExpressEngine.instance.createCanvasView((id) {
+            _zegoViewId = id;
+            ZegoExpressEngine.instance.startPlayingStream(
+              hostStreamId,
+              canvas: ZegoCanvas(id, viewMode: ZegoViewMode.AspectFill),
+            );
+          });
+          if (mounted) {
+            setState(() {
+              _zegoWidget = w;
+            });
+          }
+        } catch (e) {
+          debugPrint('LiveFloatingMiniPlayer viewer play error: $e');
+        }
+      }
+      await _initDemoVideo();
+    }
+  }
+
+  Future<void> _initDemoVideo() async {
     try {
       final ctrl = VideoPlayerController.asset('assets/videos/live_demo.mp4');
       await ctrl.initialize();
@@ -285,6 +334,18 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
   void dispose() {
     _hideControlsTimer?.cancel();
     _controller?.dispose();
+    if (_zegoViewId != null) {
+      try {
+        if (widget.isHost) {
+          ZegoExpressEngine.instance.stopPreview();
+        } else {
+          final hostStreamId = sanitizeZegoUserId(widget.room.hostId);
+          ZegoExpressEngine.instance.stopPlayingStream(hostStreamId);
+        }
+        ZegoExpressEngine.instance.destroyCanvasView(_zegoViewId!);
+      } catch (_) {}
+      _zegoViewId = null;
+    }
     super.dispose();
   }
 
@@ -342,6 +403,10 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
               if (_isDragging) return;
               _onMiniPlayerTap();
             },
+            onDoubleTap: () {
+              if (_isDragging) return;
+              widget.onMaximize();
+            },
             child: Material(
               color: Colors.transparent,
               child: Container(
@@ -393,8 +458,13 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
           ),
         ),
 
-        // 2. Live video stream (smoothly playing on top when ready)
-        if (_controller != null && _isVideoInitialized && _controller!.value.isInitialized)
+        // 2. Real ZEGO live stream (Host camera preview or viewer remote stream)
+        // IgnorePointer: the native ZEGO platform view otherwise swallows taps,
+        // so the controls (settings / close / expand) could never be shown.
+        if (_zegoWidget != null)
+          Positioned.fill(child: IgnorePointer(child: _zegoWidget!))
+        // 3. Fallback demo video stream (smoothly playing on top when ready)
+        else if (_controller != null && _isVideoInitialized && _controller!.value.isInitialized)
           SizedBox.expand(
             child: FittedBox(
               fit: BoxFit.cover,

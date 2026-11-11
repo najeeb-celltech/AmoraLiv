@@ -2280,29 +2280,47 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   Future<void> _handleBack() async {
-    if (widget.isHost && !_streamEnded) {
-      await _endLiveAndShowEndedScreen();
+    if (_streamEnded) {
+      await _leave();
       return;
     }
-    final isPipOn = await PipPermissionService.isPipModeEnabled();
-    if (isPipOn && mounted) {
-      _isTransitioningToPip = true;
-      await LiveMiniPlayerService.instance.showMiniPlayer(
-        context: context,
-        room: _room,
-        rooms: [_room],
-        currentIndex: 0,
-        isHost: widget.isHost,
-        popCurrentRoute: false,
-      );
-      if (widget.onBack != null) {
-        widget.onBack!();
+    if (widget.isHost) {
+      await _enterHostPip();
+      return;
+    }
+    if (_isCommenting) {
+      _closeCommentInput();
+    }
+    _isTransitioningToPip = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PipPermissionService.pipPrefKey, true);
+    } catch (_) {}
+
+    if (!mounted) return;
+    await LiveMiniPlayerService.instance.showMiniPlayer(
+      context: context,
+      room: _room,
+      rooms: [_room],
+      currentIndex: 0,
+      isHost: false,
+      popCurrentRoute: false,
+      force: true,
+    );
+
+    if (mounted) {
+      ref.read(homeTabIndexProvider.notifier).state = 0;
+      final nav = navigatorKey.currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((route) => route.isFirst);
       } else if (mounted && Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HomeShell()),
+          (route) => false,
+        );
       }
-    } else {
-      LiveMiniPlayerService.instance.close();
-      await _leave();
     }
   }
 
@@ -4660,7 +4678,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   ),
                   const SizedBox(width: 8),
                   TapBounce(
-                    onTap: () => _handleBack(),
+                    onTap: () => _endLiveAndShowEndedScreen(),
                     child: Container(
                       width: 34,
                       height: 34,
