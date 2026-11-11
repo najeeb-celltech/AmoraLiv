@@ -1026,7 +1026,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
                         color: isSel
-                            ? (isDark ? const Color(0xFF7C3AED) : const Color(0xFF6366F1))
+                            ? AppColors.brandPrimary
                             : (isDark ? const Color(0xFF282338) : const Color(0xFFF3F4F6)),
                         borderRadius: BorderRadius.circular(17),
                       ),
