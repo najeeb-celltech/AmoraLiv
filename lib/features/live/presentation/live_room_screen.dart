@@ -332,6 +332,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       _closeCommentInput();
       return;
     }
+    if (widget.isHost) return;
     setState(() {
       _cleanMode = !_cleanMode;
     });
@@ -3000,28 +3001,32 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
           onDoubleTapDown: (details) =>
               _handleDoubleTapLike(details.localPosition),
           onDoubleTap: () {},
-          onHorizontalDragStart: (details) {
-            _dragStartY = details.globalPosition.dy;
-          },
-          onHorizontalDragEnd: (details) {
-            final screenHeight = MediaQuery.sizeOf(context).height;
-            // Ignore swipe if user started drag over the bottom gifts row
-            if (_dragStartY > screenHeight - 130) {
-              return;
-            }
-            final velocity = details.primaryVelocity ?? 0;
-            if (velocity > 120) {
-              // Swiped right -> only gifts line shows, all other elements go
-              if (!_cleanMode) {
-                setState(() => _cleanMode = true);
-              }
-            } else if (velocity < -120) {
-              // Swiped left -> restore all UI
-              if (_cleanMode) {
-                setState(() => _cleanMode = false);
-              }
-            }
-          },
+          onHorizontalDragStart: widget.isHost
+              ? null
+              : (details) {
+                  _dragStartY = details.globalPosition.dy;
+                },
+          onHorizontalDragEnd: widget.isHost
+              ? null
+              : (details) {
+                  final screenHeight = MediaQuery.sizeOf(context).height;
+                  // Ignore swipe if user started drag over the bottom gifts row
+                  if (_dragStartY > screenHeight - 130) {
+                    return;
+                  }
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (velocity > 120) {
+                    // Swiped right -> only gifts line shows, all other elements go
+                    if (!_cleanMode) {
+                      setState(() => _cleanMode = true);
+                    }
+                  } else if (velocity < -120) {
+                    // Swiped left -> restore all UI
+                    if (_cleanMode) {
+                      setState(() => _cleanMode = false);
+                    }
+                  }
+                },
           child: Stack(
             fit: StackFit.expand,
             children: [

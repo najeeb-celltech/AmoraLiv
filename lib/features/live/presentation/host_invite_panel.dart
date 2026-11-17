@@ -297,34 +297,40 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     try {
       final res = await widget.repo.listRooms(scope: 'explore');
       final repoCreators = res.rooms
-          .where((r) =>
-              r.hostId.isNotEmpty &&
-              !widget.alreadyOnStage.contains(r.hostId))
-          .map((r) => _InviteCreatorItem(
-                id: r.hostId,
-                name: r.hostName,
-                avatarUrl: r.hostAvatarFileId.isNotEmpty
-                    ? widget.repo.avatarUrl(r.hostAvatarFileId)
-                    : '',
-                assetFallback: 'assets/images/live/explore_lake.jpg',
-                avatarAsset: 'assets/images/live/avatar_paul.jpg',
-                country: 'Worldwide',
-                viewers: r.viewerCount,
-                diamonds: r.diamondCount ?? 0,
-              ))
+          .where(
+            (r) =>
+                r.hostId.isNotEmpty &&
+                !widget.alreadyOnStage.contains(r.hostId),
+          )
+          .map(
+            (r) => _InviteCreatorItem(
+              id: r.hostId,
+              name: r.hostName,
+              avatarUrl: r.hostAvatarFileId.isNotEmpty
+                  ? widget.repo.avatarUrl(r.hostAvatarFileId)
+                  : '',
+              assetFallback: 'assets/images/live/explore_lake.jpg',
+              avatarAsset: 'assets/images/live/avatar_paul.jpg',
+              country: 'Worldwide',
+              viewers: r.viewerCount,
+              diamonds: r.diamondCount ?? 0,
+            ),
+          )
           .toList();
 
       if (mounted && repoCreators.isNotEmpty) {
         setState(() {
           _followingList = [
             ...repoCreators,
-            ..._sampleFollowingCreators
-                .where((s) => !repoCreators.any((r) => r.id == s.id)),
+            ..._sampleFollowingCreators.where(
+              (s) => !repoCreators.any((r) => r.id == s.id),
+            ),
           ];
           _forYouList = [
             ...repoCreators.reversed,
-            ..._sampleForYouCreators
-                .where((s) => !repoCreators.any((r) => r.id == s.id)),
+            ..._sampleForYouCreators.where(
+              (s) => !repoCreators.any((r) => r.id == s.id),
+            ),
           ];
         });
       }
@@ -481,7 +487,9 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                                   !tempSelected.contains('All Countries') &&
                                   tempSelected.isNotEmpty) ...[
                                 const SizedBox(width: 8),
-                                CountryBadgesWidget(selectedCountries: tempSelected),
+                                CountryBadgesWidget(
+                                  selectedCountries: tempSelected,
+                                ),
                               ],
                             ],
                           ),
@@ -515,7 +523,8 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                         itemCount: countries.length,
                         itemBuilder: (ctx, i) {
                           final item = countries[i];
-                          final isSelected = tempSelected.contains(item.$1) ||
+                          final isSelected =
+                              tempSelected.contains(item.$1) ||
                               (item.$1 == 'Worldwide' &&
                                   (tempSelected.contains('All Countries') ||
                                       tempSelected.contains('Worldwide') ||
@@ -572,8 +581,11 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                               ),
                               child: isSelected
                                   ? const Center(
-                                      child: Icon(Icons.check_rounded,
-                                          size: 16, color: Colors.white),
+                                      child: Icon(
+                                        Icons.check_rounded,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
                                     )
                                   : null,
                             ),
@@ -618,7 +630,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                               colors: [
                                 Color(0xFFFA22CC),
                                 Color(0xFF936CE0),
-                                Color(0xFF34ACEA)
+                                Color(0xFF34ACEA),
                               ],
                               begin: Alignment.centerLeft,
                               end: Alignment.centerRight,
@@ -691,217 +703,223 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
               Stack(
                 alignment: Alignment.center,
                 children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: TapBounce(
-                              onTap: () {
-                                setState(() => _selectedTab = 'Following');
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: Text(
-                                  'Following',
-                                  style: TextStyle(
-                                    color: _selectedTab == 'Following'
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.50),
-                                    fontSize: 16,
-                                    fontWeight: _selectedTab == 'Following'
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    fontFamily: 'Roboto',
-                                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: TapBounce(
+                            onTap: () {
+                              setState(() => _selectedTab = 'Following');
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                'Following',
+                                style: TextStyle(
+                                  color: _selectedTab == 'Following'
+                                      ? Colors.white
+                                      : Colors.white.withValues(alpha: 0.50),
+                                  fontSize: 16,
+                                  fontWeight: _selectedTab == 'Following'
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  fontFamily: 'Roboto',
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: TapBounce(
-                              onTap: () {
-                                setState(() => _selectedTab = 'For You');
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: Text(
-                                  'For You',
-                                  style: TextStyle(
-                                    color: _selectedTab == 'For You'
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.50),
-                                    fontSize: 16,
-                                    fontWeight: _selectedTab == 'For You'
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    fontFamily: 'Roboto',
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Positioned(
-                      right: 6,
-                      child: TapBounce(
-                        onTap: () {
-                          setState(() {
-                            _isSearching = !_isSearching;
-                            if (_isSearching) {
-                              _focus.requestFocus();
-                            } else {
-                              _ctrl.clear();
-                              _searchQuery = '';
-                              _hits = const [];
-                            }
-                          });
-                        },
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            _isSearching
-                                ? Icons.close_rounded
-                                : LucideIcons.search,
-                            color: Colors.white,
-                            size: 20,
                           ),
                         ),
                       ),
+                      Expanded(
+                        child: Center(
+                          child: TapBounce(
+                            onTap: () {
+                              setState(() => _selectedTab = 'For You');
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                'For You',
+                                style: TextStyle(
+                                  color: _selectedTab == 'For You'
+                                      ? Colors.white
+                                      : Colors.white.withValues(alpha: 0.50),
+                                  fontSize: 16,
+                                  fontWeight: _selectedTab == 'For You'
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    right: 6,
+                    child: TapBounce(
+                      onTap: () {
+                        setState(() {
+                          _isSearching = !_isSearching;
+                          if (_isSearching) {
+                            _focus.requestFocus();
+                          } else {
+                            _ctrl.clear();
+                            _searchQuery = '';
+                            _hits = const [];
+                          }
+                        });
+                      },
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          _isSearching
+                              ? Icons.close_rounded
+                              : LucideIcons.search,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
 
-                // Country Selector free text with black & white earth icon (active on For You tab)
-                if (_selectedTab == 'For You' && !_isSearching) ...[
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TapBounce(
-                          onTap: _showCountryPicker,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 3),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  LucideIcons.globe,
-                                  size: 15,
+              // Country Selector free text with black & white earth icon (active on For You tab)
+              if (_selectedTab == 'For You' && !_isSearching) ...[
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TapBounce(
+                        onTap: _showCountryPicker,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 3,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                LucideIcons.globe,
+                                size: 15,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _countryLabel,
+                                style: const TextStyle(
+                                  fontFamily: 'Roboto',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.white,
+                                  letterSpacing: -0.1,
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _countryLabel,
-                                  style: const TextStyle(
-                                    fontFamily: 'Roboto',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                    letterSpacing: -0.1,
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-                                const Icon(
-                                  Icons.chevron_right_rounded,
+                              ),
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: Colors.white70,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Search field (if search is active)
+              if (_isSearching) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E1C2B),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        width: 1,
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _ctrl,
+                      focusNode: _focus,
+                      onChanged: _onQueryChanged,
+                      cursorColor: const Color(0xFFFA22CC),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Roboto',
+                      ),
+                      decoration: InputDecoration(
+                        filled: false,
+                        isDense: true,
+                        hintText: 'Search people to invite...',
+                        hintStyle: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          fontSize: 14,
+                          fontFamily: 'Roboto',
+                        ),
+                        prefixIcon: const Icon(
+                          LucideIcons.search,
+                          size: 18,
+                          color: Colors.white70,
+                        ),
+                        suffixIcon: _ctrl.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.clear_rounded,
                                   size: 18,
                                   color: Colors.white70,
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-
-                // Search field (if search is active)
-                if (_isSearching) ...[
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E1C2B),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          width: 1,
-                        ),
-                      ),
-                      child: TextField(
-                        controller: _ctrl,
-                        focusNode: _focus,
-                        onChanged: _onQueryChanged,
-                        cursorColor: const Color(0xFFFA22CC),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Roboto',
-                        ),
-                        decoration: InputDecoration(
-                          filled: false,
-                          isDense: true,
-                          hintText: 'Search people to invite...',
-                          hintStyle: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.45),
-                            fontSize: 14,
-                            fontFamily: 'Roboto',
-                          ),
-                          prefixIcon: const Icon(
-                            LucideIcons.search,
-                            size: 18,
-                            color: Colors.white70,
-                          ),
-                          suffixIcon: _ctrl.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded,
-                                      size: 18, color: Colors.white70),
-                                  onPressed: () {
-                                    _ctrl.clear();
-                                    _onQueryChanged('');
-                                  },
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 12),
+                                onPressed: () {
+                                  _ctrl.clear();
+                                  _onQueryChanged('');
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
                         ),
                       ),
                     ),
                   ),
-                ],
-
-                const SizedBox(height: 6),
-
-                // Creator Grid (Consistent Homepage Container Box Reference: childAspectRatio 0.65, tight spacing)
-                Expanded(
-                  child: _buildGridContent(),
                 ),
               ],
-            ),
+
+              const SizedBox(height: 6),
+
+              // Creator Grid (Consistent Homepage Container Box Reference: childAspectRatio 0.65, tight spacing)
+              Expanded(child: _buildGridContent()),
+            ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
 
   List<_InviteCreatorItem> _getFilteredCreators() {
-    final activeList =
-        _selectedTab == 'Following' ? _followingList : _forYouList;
+    final activeList = _selectedTab == 'Following'
+        ? _followingList
+        : _forYouList;
 
     if (_searchQuery.isEmpty) {
       if (_selectedTab == 'Following') {
@@ -931,8 +949,9 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     }
 
     // 2. Also search other tab to ensure any creator the user searches for is found
-    final otherList =
-        _selectedTab == 'Following' ? _forYouList : _followingList;
+    final otherList = _selectedTab == 'Following'
+        ? _forYouList
+        : _followingList;
     for (final c in otherList) {
       if (c.name.toLowerCase().contains(q)) {
         if (seenIds.add(c.id)) {
@@ -991,8 +1010,11 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.public_off_rounded,
-                color: Colors.white38, size: 44),
+            const Icon(
+              Icons.public_off_rounded,
+              color: Colors.white38,
+              size: 44,
+            ),
             const SizedBox(height: 10),
             Text(
               'No creators found for $_countryLabel',
@@ -1006,8 +1028,10 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                 });
               },
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFA22CC),
                   borderRadius: BorderRadius.circular(16),
@@ -1088,8 +1112,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
               top: 8,
               left: 8,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
@@ -1101,9 +1124,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                       Icons.remove_red_eye_outlined,
                       size: 11.5,
                       color: Colors.white,
-                      shadows: [
-                        Shadow(color: Colors.black26, blurRadius: 2),
-                      ],
+                      shadows: [Shadow(color: Colors.black26, blurRadius: 2)],
                     ),
                     const SizedBox(width: 3.5),
                     Text(
@@ -1113,9 +1134,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
                         letterSpacing: 0,
-                        shadows: [
-                          Shadow(color: Colors.black26, blurRadius: 2),
-                        ],
+                        shadows: [Shadow(color: Colors.black26, blurRadius: 2)],
                       ),
                     ),
                   ],
@@ -1137,9 +1156,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                       ? const Color(0xFFFA22CC)
                       : Colors.transparent,
                   border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFFFA22CC)
-                        : Colors.white,
+                    color: isSelected ? const Color(0xFFFA22CC) : Colors.white,
                     width: 2.0,
                   ),
                 ),
@@ -1152,14 +1169,14 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                         ),
                       )
                     : isSelected
-                        ? const Center(
-                            child: Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          )
-                        : null,
+                    ? const Center(
+                        child: Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      )
+                    : null,
               ),
             ),
 
@@ -1176,12 +1193,8 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                   Container(
                     width: 26,
                     height: 26,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                    ),
-                    child: ClipOval(
-                      child: _buildAvatarImage(creator),
-                    ),
+                    decoration: const BoxDecoration(shape: BoxShape.circle),
+                    child: ClipOval(child: _buildAvatarImage(creator)),
                   ),
                   const SizedBox(width: 6),
 
@@ -1205,10 +1218,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                         const SizedBox(height: 1.5),
                         Row(
                           children: [
-                            const Text(
-                              '💎',
-                              style: TextStyle(fontSize: 9.5),
-                            ),
+                            const Text('💎', style: TextStyle(fontSize: 9.5)),
                             const SizedBox(width: 3),
                             Text(
                               '${creator.diamonds}',
