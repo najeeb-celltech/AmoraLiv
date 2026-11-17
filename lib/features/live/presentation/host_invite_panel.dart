@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shimmer/shimmer.dart';
 
+import '../../../core/di/injector.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import '../../social/data/social_repository.dart';
 import '../data/live_repository.dart';
 import 'live_discover_screen.dart';
 
 class _InviteCreatorItem {
   final String id;
   final String name;
+  final String thumbnailUrl;
   final String avatarUrl;
   final String? assetFallback;
   final String? avatarAsset;
@@ -22,6 +26,7 @@ class _InviteCreatorItem {
   const _InviteCreatorItem({
     required this.id,
     required this.name,
+    required this.thumbnailUrl,
     required this.avatarUrl,
     this.assetFallback,
     this.avatarAsset,
@@ -30,16 +35,36 @@ class _InviteCreatorItem {
     required this.diamonds,
     this.isSample = false,
   });
+
+  _InviteCreatorItem copyWith({
+    String? thumbnailUrl,
+    String? avatarUrl,
+  }) {
+    return _InviteCreatorItem(
+      id: id,
+      name: name,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      assetFallback: assetFallback,
+      avatarAsset: avatarAsset,
+      country: country,
+      viewers: viewers,
+      diamonds: diamonds,
+      isSample: isSample,
+    );
+  }
 }
 
+// Homepage (FeedScreen / MockSocialFeed) post thumbnails and creator avatars
 const _sampleFollowingCreators = [
   _InviteCreatorItem(
     id: 'sample_emma',
     name: 'Emma Wilson',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/live_host_01.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'United States',
     viewers: 350,
     diamonds: 1500,
@@ -48,10 +73,11 @@ const _sampleFollowingCreators = [
   _InviteCreatorItem(
     id: 'sample_john',
     name: 'John Smith',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/live_host_02.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'United Kingdom',
     viewers: 580,
     diamonds: 2300,
@@ -60,10 +86,11 @@ const _sampleFollowingCreators = [
   _InviteCreatorItem(
     id: 'sample_sarah',
     name: 'Sarah Jenkins',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/live_host_03.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'Canada',
     viewers: 210,
     diamonds: 980,
@@ -72,10 +99,11 @@ const _sampleFollowingCreators = [
   _InviteCreatorItem(
     id: 'sample_michael',
     name: 'Michael Chang',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/live_host_04.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'Japan',
     viewers: 920,
     diamonds: 3450,
@@ -84,10 +112,11 @@ const _sampleFollowingCreators = [
   _InviteCreatorItem(
     id: 'sample_chloe',
     name: 'Chloe Bennett',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/live_host_05.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'United States',
     viewers: 440,
     diamonds: 1820,
@@ -96,10 +125,11 @@ const _sampleFollowingCreators = [
   _InviteCreatorItem(
     id: 'sample_david',
     name: 'David Miller',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1519741497674-611481863552?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/live_host_06.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'Germany',
     viewers: 670,
     diamonds: 2900,
@@ -111,10 +141,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_sophia',
     name: 'Sophia Martinez',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_01.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'Mexico',
     viewers: 820,
     diamonds: 4120,
@@ -123,10 +154,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_lucas',
     name: 'Lucas Rossi',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_02.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'Italy',
     viewers: 650,
     diamonds: 2890,
@@ -135,10 +167,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_aria',
     name: 'Aria Taylor',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_03.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'United States',
     viewers: 490,
     diamonds: 1940,
@@ -147,10 +180,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_liam',
     name: 'Liam Vance',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_04.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'United Kingdom',
     viewers: 370,
     diamonds: 1610,
@@ -159,10 +193,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_clara',
     name: 'Clara Dubois',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_05.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'France',
     viewers: 530,
     diamonds: 2200,
@@ -171,10 +206,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_kenji',
     name: 'Kenji Sato',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1519741497674-611481863552?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_06.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'Japan',
     viewers: 710,
     diamonds: 3100,
@@ -183,10 +219,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_aarav',
     name: 'Aarav Patel',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_07.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'India',
     viewers: 940,
     diamonds: 3890,
@@ -195,10 +232,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_mateo',
     name: 'Mateo Silva',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_08.jpg',
-    avatarAsset: 'assets/images/live/avatar_paul.jpg',
     country: 'Brazil',
     viewers: 460,
     diamonds: 1750,
@@ -207,10 +245,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_greta',
     name: 'Greta Weber',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_media_09.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'Germany',
     viewers: 620,
     diamonds: 2740,
@@ -219,10 +258,11 @@ const _sampleForYouCreators = [
   _InviteCreatorItem(
     id: 'sample_chloe_ca',
     name: 'Chloe Bennett',
+    thumbnailUrl:
+        'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1080&auto=format&fit=crop&q=80',
     avatarUrl:
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
     assetFallback: 'assets/images/live/creator_exclusive_01.jpg',
-    avatarAsset: 'assets/images/live/avatar_diana.jpg',
     country: 'Canada',
     viewers: 440,
     diamonds: 1820,
@@ -293,42 +333,145 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     super.dispose();
   }
 
+  List<_InviteCreatorItem> _applyFeedThumbnails(
+    List<_InviteCreatorItem> items,
+    List<FeedPost> posts,
+    SocialRepository socialRepo,
+  ) {
+    if (posts.isEmpty) return items;
+    return [
+      for (int i = 0; i < items.length; i++)
+        () {
+          final item = items[i];
+          if (!item.isSample) return item;
+          final post = posts[i % posts.length];
+          final thumb = post.imageFileId.isNotEmpty
+              ? socialRepo.postImageUrl(post.imageFileId)
+              : item.thumbnailUrl;
+          final avatar = post.authorAvatarFileId.isNotEmpty
+              ? socialRepo.avatarUrl(post.authorAvatarFileId)
+              : item.avatarUrl;
+          return item.copyWith(
+            thumbnailUrl: thumb.isNotEmpty ? thumb : item.thumbnailUrl,
+            avatarUrl: avatar.isNotEmpty ? avatar : item.avatarUrl,
+          );
+        }(),
+    ];
+  }
+
   Future<void> _loadCreators() async {
+    List<FeedPost> followingPosts = const [];
+    List<FeedPost> explorePosts = const [];
+    SocialRepository? socialRepo;
+
+    if (sl.isRegistered<SocialRepository>()) {
+      socialRepo = sl<SocialRepository>();
+      try {
+        final followingSnap =
+            socialRepo.peekFeed('following') ??
+            await socialRepo.fetchHome(scope: 'following');
+        followingPosts = followingSnap.posts;
+      } catch (_) {}
+      try {
+        final exploreSnap =
+            socialRepo.peekFeed('explore') ??
+            await socialRepo.fetchHome(scope: 'explore');
+        explorePosts = exploreSnap.posts;
+      } catch (_) {}
+
+      if (mounted && (followingPosts.isNotEmpty || explorePosts.isNotEmpty)) {
+        setState(() {
+          if (followingPosts.isNotEmpty) {
+            _followingList = _applyFeedThumbnails(
+              _sampleFollowingCreators,
+              followingPosts,
+              socialRepo!,
+            );
+          }
+          if (explorePosts.isNotEmpty) {
+            _forYouList = _applyFeedThumbnails(
+              _sampleForYouCreators,
+              explorePosts,
+              socialRepo!,
+            );
+          }
+        });
+      }
+    }
+
     try {
       final res = await widget.repo.listRooms(scope: 'explore');
-      final repoCreators = res.rooms
+      final filteredRooms = res.rooms
           .where(
             (r) =>
                 r.hostId.isNotEmpty &&
                 !widget.alreadyOnStage.contains(r.hostId),
           )
-          .map(
-            (r) => _InviteCreatorItem(
-              id: r.hostId,
-              name: r.hostName,
-              avatarUrl: r.hostAvatarFileId.isNotEmpty
-                  ? widget.repo.avatarUrl(r.hostAvatarFileId)
-                  : '',
-              assetFallback: 'assets/images/live/explore_lake.jpg',
-              avatarAsset: 'assets/images/live/avatar_paul.jpg',
-              country: 'Worldwide',
-              viewers: r.viewerCount,
-              diamonds: r.diamondCount ?? 0,
-            ),
-          )
           .toList();
 
+      final repoCreators = <_InviteCreatorItem>[];
+      for (int i = 0; i < filteredRooms.length; i++) {
+        final r = filteredRooms[i];
+        final matchingPost = explorePosts.cast<FeedPost?>().firstWhere(
+          (p) => p != null && p.authorId == r.hostId && p.imageFileId.isNotEmpty,
+          orElse: () => explorePosts.isNotEmpty
+              ? explorePosts[i % explorePosts.length]
+              : null,
+        );
+        final fallbackThumb = (socialRepo != null &&
+                matchingPost != null &&
+                matchingPost.imageFileId.isNotEmpty)
+            ? socialRepo.postImageUrl(matchingPost.imageFileId)
+            : '';
+        final avatarUrl = r.hostAvatarFileId.isNotEmpty
+            ? widget.repo.avatarUrl(r.hostAvatarFileId)
+            : (socialRepo != null &&
+                    matchingPost != null &&
+                    matchingPost.authorAvatarFileId.isNotEmpty)
+                ? socialRepo.avatarUrl(matchingPost.authorAvatarFileId)
+                : '';
+        final thumbUrl = fallbackThumb.isNotEmpty ? fallbackThumb : avatarUrl;
+
+        repoCreators.add(
+          _InviteCreatorItem(
+            id: r.hostId,
+            name: r.hostName,
+            thumbnailUrl: thumbUrl,
+            avatarUrl: avatarUrl,
+            assetFallback: 'assets/images/live/explore_lake.jpg',
+            country: 'Worldwide',
+            viewers: r.viewerCount,
+            diamonds: r.diamondCount ?? 0,
+          ),
+        );
+      }
+
       if (mounted && repoCreators.isNotEmpty) {
+        final baseFollowing = (socialRepo != null && followingPosts.isNotEmpty)
+            ? _applyFeedThumbnails(
+                _sampleFollowingCreators,
+                followingPosts,
+                socialRepo,
+              )
+            : _sampleFollowingCreators;
+        final baseForYou = (socialRepo != null && explorePosts.isNotEmpty)
+            ? _applyFeedThumbnails(
+                _sampleForYouCreators,
+                explorePosts,
+                socialRepo,
+              )
+            : _sampleForYouCreators;
+
         setState(() {
           _followingList = [
             ...repoCreators,
-            ..._sampleFollowingCreators.where(
+            ...baseFollowing.where(
               (s) => !repoCreators.any((r) => r.id == s.id),
             ),
           ];
           _forYouList = [
             ...repoCreators.reversed,
-            ..._sampleForYouCreators.where(
+            ...baseForYou.where(
               (s) => !repoCreators.any((r) => r.id == s.id),
             ),
           ];
@@ -964,17 +1107,23 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     for (int i = 0; i < _hits.length; i++) {
       final u = _hits[i];
       if (seenIds.add(u.authId)) {
+        final samplePool = _forYouList;
+        final fallbackItem = samplePool.isNotEmpty
+            ? samplePool[i % samplePool.length]
+            : null;
+        final hitAvatar = widget.repo.avatarUrl(u.avatarFileId);
         results.add(
           _InviteCreatorItem(
             id: u.authId,
             name: u.displayName,
-            avatarUrl: widget.repo.avatarUrl(u.avatarFileId),
-            assetFallback: (i % 2 == 0)
-                ? 'assets/images/live/explore_lake.jpg'
-                : 'assets/images/live/explore_railway.jpg',
-            avatarAsset: (i % 2 == 0)
-                ? 'assets/images/live/avatar_paul.jpg'
-                : 'assets/images/live/avatar_diana.jpg',
+            thumbnailUrl: hitAvatar.isNotEmpty
+                ? hitAvatar
+                : (fallbackItem?.thumbnailUrl ?? ''),
+            avatarUrl: hitAvatar,
+            assetFallback: fallbackItem?.assetFallback ??
+                ((i % 2 == 0)
+                    ? 'assets/images/live/explore_lake.jpg'
+                    : 'assets/images/live/explore_railway.jpg'),
             country: 'Worldwide',
             viewers: 120 + (i * 85),
             diamonds: 500 + (i * 240),
@@ -1078,7 +1227,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
     return TapBounce(
       onTap: onStage ? null : () => _toggleSelect(creator),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(2),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -1098,7 +1247,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
                       colors: [
-                        Colors.black.withValues(alpha: 0.72),
+                        Colors.black.withValues(alpha: 0.68),
                         Colors.transparent,
                       ],
                     ),
@@ -1114,7 +1263,7 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -1247,22 +1396,14 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
   }
 
   Widget _buildThumbnailImage(_InviteCreatorItem creator) {
-    if (creator.avatarUrl.isNotEmpty) {
+    if (creator.thumbnailUrl.isNotEmpty) {
       return CachedNetworkImage(
-        imageUrl: creator.avatarUrl,
+        imageUrl: creator.thumbnailUrl,
         fit: BoxFit.cover,
-        placeholder: (_, _) => Container(
-          color: const Color(0xFF222030),
-          child: const Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Color(0xFFFA22CC),
-              ),
-            ),
-          ),
+        placeholder: (_, _) => Shimmer.fromColors(
+          baseColor: const Color(0xFF2A2740),
+          highlightColor: const Color(0xFF3A3654),
+          child: Container(color: const Color(0xFF2A2740)),
         ),
         errorWidget: (_, _, _) => creator.assetFallback != null
             ? Image.asset(
@@ -1284,13 +1425,6 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
   }
 
   Widget _buildAvatarImage(_InviteCreatorItem creator) {
-    if (creator.avatarAsset != null && creator.avatarAsset!.isNotEmpty) {
-      return Image.asset(
-        creator.avatarAsset!,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _avatarFallback(creator),
-      );
-    }
     if (creator.avatarUrl.isNotEmpty) {
       return CachedNetworkImage(
         imageUrl: creator.avatarUrl,
@@ -1298,20 +1432,23 @@ class _HostInvitePanelState extends State<HostInvitePanel> {
         errorWidget: (_, _, _) => _avatarFallback(creator),
       );
     }
+    if (creator.avatarAsset != null && creator.avatarAsset!.isNotEmpty) {
+      return Image.asset(
+        creator.avatarAsset!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _avatarFallback(creator),
+      );
+    }
     return _avatarFallback(creator);
   }
 
   Widget _fallbackPlaceholder(_InviteCreatorItem creator) {
     return Container(
-      color: const Color(0xFF252336),
+      color: const Color(0xFF2A2740),
       alignment: Alignment.center,
-      child: Text(
-        creator.name.isNotEmpty ? creator.name[0].toUpperCase() : '?',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 32,
-          fontWeight: FontWeight.bold,
-        ),
+      child: const Icon(
+        Icons.image_not_supported_outlined,
+        color: Colors.white38,
       ),
     );
   }
