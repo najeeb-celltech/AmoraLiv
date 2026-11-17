@@ -29,10 +29,10 @@ import '../../live/presentation/gift_picker_sheet.dart';
 import '../../live/presentation/live_providers.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/profile_repository.dart';
-import '../../social/presentation/profile_view_screen.dart';
 import '../../support/presentation/user_report_modal.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../data/chat_repository.dart';
+import 'chat_avatar_navigation.dart';
 import 'gif_picker_sheet.dart';
 import 'active_chat_registry.dart';
 import 'chat_providers.dart';
@@ -526,17 +526,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
 
   // ─── Top Header / AppBar (Rose Color) ─────────────────────────────────────
 
-  void _openUserProfile() {
-    final avatar = ChatRepository.assetAvatarFor(widget.otherAuthId) ??
-        ChatRepository.avatarForMock(widget.otherAuthId);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProfileViewScreen(
-          authId: widget.otherAuthId,
-          displayName: widget.otherDisplayName,
-          avatarUrl: avatar,
-        ),
-      ),
+  void _onHeaderAvatarTap() {
+    openChatUserLiveOrProfile(
+      context,
+      authId: widget.otherAuthId,
+      displayName: widget.otherDisplayName,
+      avatarUrl: ChatRepository.avatarForMock(widget.otherAuthId),
+      assetAvatar: ChatRepository.assetAvatarFor(widget.otherAuthId),
+      isLive: _isOtherLive,
     );
   }
 
@@ -1060,7 +1057,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
           // User Avatar with subtle white border & green dot only if online
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _openUserProfile,
+            onTap: _onHeaderAvatarTap,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
