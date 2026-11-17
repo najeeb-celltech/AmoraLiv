@@ -335,6 +335,25 @@ void main() {
       tester.widget<LiveRoomScreen>(find.byType(LiveRoomScreen)).room.hostId,
       'creator_nicole',
     );
+    expect(
+      tester.widget<LiveRoomScreen>(find.byType(LiveRoomScreen)).fastExitOnBack,
+      isTrue,
+    );
+
+    // Pressing back inside LiveRoomScreen closes immediately and cleanly to ChatThreadScreen
+    await tester.tap(
+      find.descendant(
+        of: find.byType(LiveRoomScreen),
+        matching: find.byIcon(Icons.arrow_back_ios_new_rounded),
+      ),
+    );
+    // Wait for ancestor double-tap gesture arena timeout (300ms) + 180ms fade pop
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+    expect(find.byType(LiveRoomScreen), findsNothing);
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
   });
 
   testWidgets(
@@ -366,5 +385,45 @@ void main() {
       tester.widget<ProfileViewScreen>(find.byType(ProfileViewScreen)).authId,
       'mock_maya',
     );
+  });
+
+  testWidgets(
+      'Rapid double-tap on ChatThreadScreen live avatar and system back pop once cleanly to ChatThreadScreen',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const ChatThreadScreen(
+          otherAuthId: 'creator_nicole',
+          otherDisplayName: 'Nicole',
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final liveHeaderAvatar = find.descendant(
+      of: find.byType(ChatThreadScreen),
+      matching: find.byWidgetPredicate(
+        (w) => w is GestureDetector && w.child is Stack,
+      ),
+    ).first;
+
+    // Rapidly invoke two taps before transition settles
+    await tester.tap(liveHeaderAvatar);
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.tap(liveHeaderAvatar, warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.byType(LiveRoomScreen), findsOneWidget);
+
+    // Trigger system back (PopScope -> _handleBack -> _leave -> fastExitOnBack onBack)
+    await Navigator.of(tester.element(find.byType(LiveRoomScreen))).maybePop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+
+    expect(find.byType(LiveRoomScreen), findsNothing);
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
   });
 }

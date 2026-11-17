@@ -55,6 +55,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
   final bool isResumingFromPip;
   final VoidCallback? onBack;
   final LiveRoom? parentRoom;
+  final bool fastExitOnBack;
 
   const LiveRoomScreen({
     super.key,
@@ -64,6 +65,7 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
     this.isResumingFromPip = false,
     this.onBack,
     this.parentRoom,
+    this.fastExitOnBack = false,
   });
 
   static OverlayEntry? _overlayEntry;
@@ -2463,6 +2465,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     _joinTimeout?.cancel();
     _heartbeat?.cancel();
     _raceTick?.cancel();
+    if (widget.fastExitOnBack && !widget.isHost && widget.onBack != null) {
+      try {
+        unawaited(_demoVideo?.pause());
+      } catch (_) {}
+      unawaited(_cleanupAfterFastExit());
+      if (mounted) {
+        widget.onBack!();
+      }
+      return;
+    }
     await _keepScreenAwake(false);
     try {
       if (widget.isHost) {
@@ -2510,6 +2522,39 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       } else if (Navigator.of(context).canPop()) {
         Navigator.pop(context);
       }
+    }
+  }
+
+  Future<void> _cleanupAfterFastExit() async {
+    await _keepScreenAwake(false);
+    if (_onStage) {
+      try {
+        await ref.read(liveRepositoryProvider).leaveStage(_room.id);
+      } catch (_) {}
+    }
+    if (_room.zegoRoomId.isEmpty && _remoteStreams.isEmpty) {
+      return;
+    }
+    for (final viewId in _remoteViews.values) {
+      try {
+        await ZegoExpressEngine.instance.destroyCanvasView(viewId);
+      } catch (_) {}
+    }
+    _remoteViews.clear();
+    for (final streamId in List<String>.from(_remoteStreams)) {
+      try {
+        await ZegoExpressEngine.instance.stopPlayingStream(streamId);
+      } catch (_) {}
+    }
+    if (_room.zegoRoomId.isNotEmpty) {
+      try {
+        await ZegoExpressEngine.instance.logoutRoom(_room.zegoRoomId);
+      } catch (_) {}
+    }
+    if (widget.parentRoom == null) {
+      try {
+        await ZegoExpressEngine.destroyEngine();
+      } catch (_) {}
     }
   }
 
