@@ -4834,7 +4834,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                               ),
                             ),
                           ],
-                        );
+                        ),
+                      );
                       },
                     ),
                   ),
@@ -5244,9 +5245,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                               height: 36,
                               alignment: Alignment.center,
                               child: const Icon(
-                                Icons.arrow_back,
+                                Icons.arrow_back_ios_new_rounded,
                                 color: Colors.white,
-                                size: 26,
+                                size: 20,
                               ),
                             ),
                           ),
@@ -5474,79 +5475,130 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                 curve: Curves.easeInOut,
                 child: IgnorePointer(
                   ignoring: _cleanMode,
-                  child: RepaintBoundary(
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
-                      reverse: true,
-                      itemCount: _comments.length,
-                      itemBuilder: (_, i) {
-                      final c = _comments[_comments.length - 1 - i];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: Material(
+                      color: Color(0xCC1C1A2A),
+                      borderRadius: BorderRadius.circular(16),
+                      child: ListTile(
+                        dense: true,
+                        title: Text(
+                          'The host invited you onto the stage',
+                          style: TextStyle(color: Colors.white, fontSize: 13.5),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _openCommenterProfile(c),
-                              child: _buildCommentAvatar(c, size: 18),
+                            TextButton(
+                              onPressed: _declineHostInvite,
+                              child: Text('No'),
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    c.from,
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.70),
-                                      fontWeight: FontWeight.w400,
-                                      fontSize: 13,
-                                      height: 1.15,
-                                      shadows: const [
-                                        Shadow(
-                                          color: Colors.black54,
-                                          blurRadius: 4,
-                                          offset: Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 1),
-                                  Text(
-                                    c.isSafety
-                                        ? c.text.replaceFirst(
-                                            '[AmoraLiv Safety] ',
-                                            '',
-                                          )
-                                        : c.text,
-                                    style: TextStyle(
-                                      color: c.isSafety
-                                          ? const Color(0xFFFBBF24)
-                                          : Colors.white,
-                                      fontSize: 13,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w400,
-                                      shadows: const [
-                                        Shadow(
-                                          color: Colors.black54,
-                                          blurRadius: 4,
-                                          offset: Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (c.pending && !c.isSafety)
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 2),
-                                      child: AiFilteringLabel(onDark: true),
-                                    ),
-                                ],
-                              ),
+                            FilledButton(
+                              onPressed:
+                                  _joiningStage ? null : _acceptHostInvite,
+                              child: Text('Join'),
                             ),
                           ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: FractionallySizedBox(
+                  heightFactor: 0.46,
+                  alignment: Alignment.bottomLeft,
+                  widthFactor: 0.72,
+                  child: AnimatedOpacity(
+                    opacity: _cleanMode ? 0.0 : 1.0,
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    child: IgnorePointer(
+                      ignoring: _cleanMode,
+                      child: RepaintBoundary(
+                        child: ListView.builder(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(14, 0, 8, 4),
+                          reverse: true,
+                          itemCount: _comments.length,
+                          itemBuilder: (_, i) {
+                            final c = _comments[_comments.length - 1 - i];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => _openCommenterProfile(c),
+                                    child: _buildCommentAvatar(c, size: 18),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          c.from,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.70,
+                                            ),
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 13,
+                                            height: 1.15,
+                                            shadows: const [
+                                              Shadow(
+                                                color: Colors.black54,
+                                                blurRadius: 4,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          c.isSafety
+                                              ? c.text.replaceFirst(
+                                                  '[AmoraLiv Safety] ',
+                                                  '',
+                                                )
+                                              : c.text,
+                                          style: TextStyle(
+                                            color: c.isSafety
+                                                ? const Color(0xFFFBBF24)
+                                                : Colors.white,
+                                            fontSize: 13,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w400,
+                                            shadows: const [
+                                              Shadow(
+                                                color: Colors.black54,
+                                                blurRadius: 4,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (c.pending && !c.isSafety)
+                                          const Padding(
+                                            padding: EdgeInsets.only(top: 2),
+                                            child: AiFilteringLabel(
+                                              onDark: true,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
