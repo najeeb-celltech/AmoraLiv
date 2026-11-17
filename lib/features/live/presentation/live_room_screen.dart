@@ -3765,7 +3765,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: Color(0xFF16151B),
+          color: Color(0xFF101012),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: SafeArea(
@@ -3797,15 +3797,33 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                   ),
                 ),
                 const SizedBox(height: 24),
-                Wrap(
-                  spacing: 36,
-                  runSpacing: 24,
-                  alignment: WrapAlignment.center,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildLiveFilterOption('Makeup', Icons.brush, isNew: true),
-                    _buildLiveFilterOption('Beauty', Icons.face_retouching_natural),
-                    _buildLiveFilterOption('Masks', Icons.masks_outlined, isNew: true),
-                    _buildLiveFilterOption('Lighting', Icons.lightbulb_outline, isNew: true),
+                    _buildLiveFilterOption(
+                      'Makeup',
+                      'assets/images/live/filter_makeup.webp',
+                    ),
+                    _buildLiveFilterOption(
+                      'Beauty',
+                      'assets/images/live/filter_beauty.webp',
+                    ),
+                    _buildLiveFilterOption(
+                      'Masks',
+                      'assets/images/live/filter_masks.webp',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _buildLiveFilterOption(
+                      'Lighting',
+                      'assets/images/live/filter_lighting.webp',
+                    ),
+                    const SizedBox(width: 72),
+                    const SizedBox(width: 72),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -3817,55 +3835,38 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     );
   }
 
-  Widget _buildLiveFilterOption(String title, IconData icon, {bool isNew = false}) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2C2C2E),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white12, width: 1),
+  Widget _buildLiveFilterOption(String title, String imageAsset) {
+    return SizedBox(
+      width: 72,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              imageAsset,
+              width: 72,
+              height: 72,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.image_not_supported_outlined,
+                color: Colors.white38,
               ),
-              child: Icon(icon, color: Colors.white, size: 28),
             ),
-            if (isNew)
-              Positioned(
-                top: -4,
-                right: -8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFA22CC),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    'NEW',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Roboto',
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Roboto',
+            ),
+          ),
+        ],
+      ),
     );
   }
 
