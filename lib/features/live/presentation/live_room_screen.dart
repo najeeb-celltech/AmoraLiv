@@ -5641,7 +5641,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
                                                 child: Container(
                                                   width: 40,
                                                   height: 40,
-                                                  margin: const EdgeInsets.only(right: 3),
                                                   decoration: BoxDecoration(
                                                     gradient: const LinearGradient(
                                                       colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
