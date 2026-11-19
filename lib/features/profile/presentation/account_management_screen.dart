@@ -91,18 +91,19 @@ class AccountManagementScreen extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: vox.border, width: 1.5),
               ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: isDark ? Color(0xFF1C1C1C) : Color(0xFFD6DBDF),
-                  child: Text(
-                    nameToDisplay.characters.first.toUpperCase(),
-                    style: TextStyle(
-                      color: vox.ink,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Roboto',
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: isDark ? Color(0xFF1C1C1C) : Color(0xFFD6DBDF),
+                    child: Text(
+                      nameToDisplay.characters.first.toUpperCase(),
+                      style: TextStyle(
+                        color: vox.ink,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Roboto',
+                      ),
                     ),
                   ),
                   SizedBox(width: 16),
@@ -134,28 +135,28 @@ class AccountManagementScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                ),
-                _buildCircleBtn(Icons.camera_alt, vox.ink, vox.border),
-                SizedBox(width: 8),
-                _buildCircleBtn(Icons.keyboard_arrow_down, vox.ink, vox.border, onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    backgroundColor: context.isDark
-                        ? context.amoraliv.card
-                        : Theme.of(context).scaffoldBackgroundColor,
-                    isScrollControlled: true,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                    ),
-                    builder: (_) => MyAccountsSheet(
-                      nameToDisplay: nameToDisplay,
-                      handleToDisplay: handleToDisplay,
-                      profile: profile,
-                      onLogOut: onLogOut,
-                    ),
-                  );
-                }),
-              ],
+                  _buildCircleBtn(Icons.camera_alt, vox.ink, vox.border),
+                  SizedBox(width: 8),
+                  _buildCircleBtn(Icons.keyboard_arrow_down, vox.ink, vox.border, onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      backgroundColor: context.isDark
+                          ? context.amoraliv.card
+                          : Theme.of(context).scaffoldBackgroundColor,
+                      isScrollControlled: true,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                      ),
+                      builder: (_) => MyAccountsSheet(
+                        nameToDisplay: nameToDisplay,
+                        handleToDisplay: handleToDisplay,
+                        profile: profile,
+                        onLogOut: onLogOut,
+                      ),
+                    );
+                  }),
+                ],
+              ),
             ),
           ),
           SizedBox(height: 16),
