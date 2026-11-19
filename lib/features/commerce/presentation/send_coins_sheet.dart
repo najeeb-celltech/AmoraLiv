@@ -186,7 +186,9 @@ Future<bool> openSendCoinsSheet(
   final ok = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    backgroundColor: context.isDark
+        ? context.amoraliv.card
+        : Theme.of(context).scaffoldBackgroundColor,
     builder: (_) => SendCoinsSheet(presetUserId: toUserId, presetName: toName),
   );
   return ok == true;

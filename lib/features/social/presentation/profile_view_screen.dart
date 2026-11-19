@@ -367,7 +367,9 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                     SnackBar(
                       content: Text('$displayName has been muted in this room.'),
                       behavior: SnackBarBehavior.floating,
-                      backgroundColor: const Color(0xFF161524),
+                      backgroundColor: context.isDark
+                          ? const Color(0xFF121212)
+                          : const Color(0xFF161524),
                     ),
                   );
                 },
@@ -546,7 +548,9 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
                         '$displayName is now an admin of this live stream.',
                       ),
                       behavior: SnackBarBehavior.floating,
-                      backgroundColor: const Color(0xFF161524),
+                      backgroundColor: context.isDark
+                          ? const Color(0xFF121212)
+                          : const Color(0xFF161524),
                     ),
                   );
                 },
@@ -1302,7 +1306,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
         border: Border(
           bottom: BorderSide(
             color: isDark
-                ? const Color(0xFF333333)
+                ? const Color(0xFF262626)
                 : const Color(0xFFE5E5E5),
             width: 1,
           ),
@@ -1413,7 +1417,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
               item.asset,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFF1B1A28),
+                color: context.isDark ? const Color(0xFF121212) : const Color(0xFF1B1A28),
                 child: const Center(
                   child: Icon(Icons.broken_image_rounded, color: Colors.white38),
                 ),
@@ -1423,9 +1427,11 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
             CachedNetworkImage(
               imageUrl: item.asset,
               fit: BoxFit.cover,
-              placeholder: (_, _) => Container(color: const Color(0xFF1B1A28)),
+              placeholder: (_, _) => Container(
+                color: context.isDark ? const Color(0xFF121212) : const Color(0xFF1B1A28),
+              ),
               errorWidget: (_, _, _) => Container(
-                color: const Color(0xFF1B1A28),
+                color: context.isDark ? const Color(0xFF121212) : const Color(0xFF1B1A28),
                 child: const Center(
                   child: Icon(Icons.broken_image_rounded, color: Colors.white38),
                 ),
@@ -1436,7 +1442,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
               File(item.asset),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFF1B1A28),
+                color: context.isDark ? const Color(0xFF121212) : const Color(0xFF1B1A28),
                 child: const Center(
                   child: Icon(Icons.broken_image_rounded, color: Colors.white38),
                 ),

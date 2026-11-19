@@ -22,7 +22,9 @@ class _DiscoverabilityScreenState extends State<DiscoverabilityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.isDark ? Theme.of(context).scaffoldBackgroundColor : Color(0xFFF9FAFB), // Consistent background
+      backgroundColor: context.isDark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : Color(0xFFF9FAFB), // Consistent background
       appBar: AppBar(
         backgroundColor: Color(0xFFFA22CC), // App theme primary
         elevation: 0,
@@ -31,7 +33,11 @@ class _DiscoverabilityScreenState extends State<DiscoverabilityScreen> {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,
@@ -125,13 +131,12 @@ class _DiscoverabilityScreenState extends State<DiscoverabilityScreen> {
           SizedBox(height: 32),
           _buildItem(
             title: 'Hide Countries',
-            subtitle: 'Hide your profile & Lives from viewers in selected\ncountries',
+            subtitle:
+                'Hide your profile & Lives from viewers in selected\ncountries',
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => HideCountriesScreen(),
-                ),
-              );
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => HideCountriesScreen()));
             },
           ),
         ],
@@ -177,7 +182,7 @@ class _DiscoverabilityScreenState extends State<DiscoverabilityScreen> {
                       height: 1.2,
                     ),
                   ),
-                ]
+                ],
               ],
             ),
           ),
@@ -194,11 +199,7 @@ class _DiscoverabilityScreenState extends State<DiscoverabilityScreen> {
             ),
             SizedBox(width: 8),
           ],
-          Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFF9CA3AF),
-            size: 24,
-          ),
+          Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF), size: 24),
         ],
       ),
     );
@@ -273,7 +274,9 @@ class _DiscoverabilityScreenState extends State<DiscoverabilityScreen> {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -341,10 +344,12 @@ class _SelectionSheetState extends State<_SelectionSheet> {
               ),
             ),
             SizedBox(height: 32),
-            ...widget.options.map((option) => Padding(
-                  padding: EdgeInsets.only(bottom: 24),
-                  child: _buildRadioOption(option),
-                )),
+            ...widget.options.map(
+              (option) => Padding(
+                padding: EdgeInsets.only(bottom: 24),
+                child: _buildRadioOption(option),
+              ),
+            ),
             SizedBox(height: 16),
             Container(
               width: double.infinity,
@@ -352,7 +357,11 @@ class _SelectionSheetState extends State<_SelectionSheet> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(26),
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                  colors: [
+                    Color(0xFFFA22CC),
+                    Color(0xFF936CE0),
+                    Color(0xFF34ACEA),
+                  ],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
@@ -414,11 +423,7 @@ class _SelectionSheetState extends State<_SelectionSheet> {
             ),
           ),
           if (isSelected)
-            Icon(
-              Icons.check_circle,
-              color: Color(0xFFFA22CC),
-              size: 24,
-            )
+            Icon(Icons.check_circle, color: Color(0xFFFA22CC), size: 24)
           else
             Container(
               width: 24,

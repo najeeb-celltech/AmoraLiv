@@ -611,11 +611,11 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
             child: Container(
               height: 46,
               decoration: BoxDecoration(
-                color: context.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+                color: context.isDark ? const Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(23),
                 border: Border.all(
                   color: context.isDark
-                      ? const Color(0xFF3A3A3C)
+                      ? const Color(0xFF262626)
                       : const Color(0xFFE5E7EB),
                 ),
               ),

@@ -411,7 +411,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -427,7 +429,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: context.isDark ? const Color(0xFF3A3A3C) : Color(0xFFE5E5E5),
+                    color: context.isDark ? const Color(0xFF333333) : Color(0xFFE5E5E5),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -478,7 +480,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: context.isDark ? const Color(0xFF1C1A2A) : Colors.white,
+            color: context.isDark ? const Color(0xFF121212) : Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
           ),
           padding: EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -492,7 +494,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: context.isDark ? const Color(0xFF3A3A3C) : Color(0xFF9E9E9E),
+                    color: context.isDark ? const Color(0xFF333333) : Color(0xFF9E9E9E),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -503,10 +505,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   decoration: BoxDecoration(
-                    color: context.isDark ? const Color(0xFF252236) : Colors.white,
+                    color: context.isDark ? const Color(0xFF1C1C1C) : Colors.white,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: context.isDark ? const Color(0xFF3A3650) : Color(0xFFE5E5E5),
+                      color: context.isDark ? const Color(0xFF2E2E2E) : Color(0xFFE5E5E5),
                       width: 1.2,
                     ),
                   ),
@@ -839,7 +841,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                         padding: EdgeInsets.symmetric(
                             horizontal: 28, vertical: 22),
                         decoration: BoxDecoration(
-                          color: context.isDark ? const Color(0xFF1C1A2A) : Colors.white,
+                          color: context.isDark ? const Color(0xFF121212) : Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
@@ -902,7 +904,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
               height: 28,
               padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
               decoration: BoxDecoration(
-                color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                color: context.isDark ? const Color(0xFF121212) : const Color(0xFFF1F2F6),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -1037,10 +1039,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
       onTap: () => _showCoinOptionModal(offer),
       child: Container(
         decoration: BoxDecoration(
-          color: context.isDark ? const Color(0xFF1C1A2A) : Colors.white,
+          color: context.isDark ? const Color(0xFF121212) : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: context.isDark ? const Color(0xFF2A2740) : Color(0xFFDCDCDC),
+            color: context.isDark ? const Color(0xFF262626) : Color(0xFFDCDCDC),
             width: 1.0,
           ),
         ),
@@ -1100,7 +1102,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   width: double.infinity,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: context.isDark ? const Color(0xFF2C2C2E) : Color(0xFFD6D6D6),
+                    color: context.isDark ? const Color(0xFF1C1C1C) : Color(0xFFD6D6D6),
                     borderRadius:
                         BorderRadius.vertical(bottom: Radius.circular(9)),
                   ),

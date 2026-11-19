@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amoraliv_brand.dart';
 
 /// Shared themed background for profile-setup / KYC screens.
@@ -22,22 +21,6 @@ class AuthPageShell extends StatelessWidget {
       body: Stack(
         children: [
           Container(color: scaffold),
-          if (context.isDark)
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppColors.darkSurface,
-                      scaffold,
-                      AppColors.brandPrimary.withValues(alpha: 0.10),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           child,
         ],
       ),

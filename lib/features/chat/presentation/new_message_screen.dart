@@ -238,10 +238,10 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: context.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+                  color: context.isDark ? const Color(0xFF121212) : Colors.white,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: context.isDark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E7EB),
+                    color: context.isDark ? const Color(0xFF262626) : const Color(0xFFE5E7EB),
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),

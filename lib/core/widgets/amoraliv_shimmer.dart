@@ -15,11 +15,11 @@ class AmoraLivShimmer extends StatelessWidget {
   });
 
   static Color base(BuildContext context) => context.isDark
-      ? Color(0xFF2A2740)
+      ? Color(0xFF121212)
       : Color(0xFFE8E8ED);
 
   static Color highlight(BuildContext context) => context.isDark
-      ? Color(0xFF3A3654)
+      ? Color(0xFF1F1F1F)
       : Color(0xFFF7F7FA);
 
   @override

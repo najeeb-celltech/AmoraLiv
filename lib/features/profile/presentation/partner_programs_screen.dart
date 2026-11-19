@@ -100,7 +100,7 @@ class PartnerProgramsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
+                color: isDark ? const Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: vox.border,
@@ -214,7 +214,7 @@ class PartnerProgramsScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF252336) : const Color(0xFFF3F4F6),
+                      color: isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF3F4F6),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: vox.border),
                     ),
@@ -277,7 +277,7 @@ class PartnerProgramsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
+                color: isDark ? const Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: vox.border,
@@ -396,7 +396,7 @@ class PartnerProgramsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
+                color: isDark ? const Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: vox.border),
                 boxShadow: [

@@ -305,7 +305,9 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -404,7 +406,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                               height: 38,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                                color: context.isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF1F2F6),
                               ),
                               alignment: Alignment.center,
                               child: item.$1 == 'All Countries'
@@ -645,7 +647,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
                           height: 28,
                           padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
                           decoration: BoxDecoration(
-                            color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                            color: context.isDark ? const Color(0xFF121212) : const Color(0xFFF1F2F6),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
@@ -1087,9 +1089,9 @@ class ExploreLiveCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shimmerBase =
-        context.isDark ? Color(0xFF2A2740) : Color(0xFFE8E8ED);
+        context.isDark ? Color(0xFF121212) : Color(0xFFE8E8ED);
     final shimmerHighlight =
-        context.isDark ? Color(0xFF3A3654) : Color(0xFFF7F7FA);
+        context.isDark ? Color(0xFF1F1F1F) : Color(0xFFF7F7FA);
 
     final initial = hostName.trim().isEmpty
         ? '?'
@@ -1120,7 +1122,7 @@ class ExploreLiveCard extends ConsumerWidget {
                     assetFallback,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
-                      color: Color(0xFF2A2740),
+                      color: context.isDark ? Color(0xFF121212) : Color(0xFF2A2740),
                       child: Icon(
                         Icons.videocam_off_outlined,
                         color: Colors.white38,
@@ -1133,7 +1135,7 @@ class ExploreLiveCard extends ConsumerWidget {
                   assetFallback,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
-                    color: Color(0xFF2A2740),
+                    color: context.isDark ? Color(0xFF121212) : Color(0xFF2A2740),
                     child: Icon(
                       Icons.videocam_off_outlined,
                       color: Colors.white38,
@@ -1404,9 +1406,9 @@ class CountryBadgesWidget extends StatelessWidget {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+        color: isDark ? const Color(0xFF121212) : const Color(0xFFF1F2F6),
         border: Border.all(
-          color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1E1E1E),
+          color: isDark ? const Color(0xFF262626) : const Color(0xFF1E1E1E),
           width: 1.1,
         ),
       ),
@@ -1431,7 +1433,7 @@ class CountryBadgesWidget extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1E1E1E),
+          color: isDark ? const Color(0xFF262626) : const Color(0xFF1E1E1E),
           width: 1.1,
         ),
       ),
@@ -1455,7 +1457,7 @@ class CountryBadgesWidget extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1E1E1E),
+          color: isDark ? const Color(0xFF262626) : const Color(0xFF1E1E1E),
           width: 1.1,
         ),
       ),

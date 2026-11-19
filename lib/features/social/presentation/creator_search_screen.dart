@@ -206,7 +206,9 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -305,7 +307,7 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                               height: 38,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                                color: context.isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF1F2F6),
                               ),
                               alignment: Alignment.center,
                               child: item.$1 == 'All Countries'
@@ -539,10 +541,10 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF2C2C2E) : Colors.white,
+                  color: isDark ? const Color(0xFF121212) : Colors.white,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E7EB),
+                    color: isDark ? const Color(0xFF262626) : const Color(0xFFE5E7EB),
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -763,7 +765,7 @@ class _CreatorGridCard extends StatelessWidget {
               creator.imageAsset,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
-                color: const Color(0xFF2A2740),
+                color: context.isDark ? const Color(0xFF121212) : const Color(0xFF2A2740),
                 child: const Icon(
                   Icons.image_not_supported_outlined,
                   color: Colors.white38,

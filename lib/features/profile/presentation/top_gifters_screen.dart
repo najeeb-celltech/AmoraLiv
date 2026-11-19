@@ -25,7 +25,11 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,
@@ -49,7 +53,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
             child: Container(
               height: 48,
               decoration: BoxDecoration(
-                color: context.isDark ? Color(0xFF2C2C2E) : Color(0xFFF3F4F6),
+                color: context.isDark ? Color(0xFF121212) : Color(0xFFF3F4F6),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Row(
@@ -61,7 +65,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
               ),
             ),
           ),
-          
+
           Expanded(
             child: Center(
               child: Column(
@@ -74,7 +78,7 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
                     color: Color(0xFFD1D5DB),
                   ),
                   SizedBox(height: 24),
-                  
+
                   // Text
                   Text(
                     'You have no gifters yet.',
@@ -93,9 +97,9 @@ class _TopGiftersScreenState extends State<TopGiftersScreen> {
                       fontFamily: 'Roboto',
                     ),
                   ),
-                  
+
                   SizedBox(height: 40),
-                  
+
                   // Go Live Button
                   Container(
                     height: 52,

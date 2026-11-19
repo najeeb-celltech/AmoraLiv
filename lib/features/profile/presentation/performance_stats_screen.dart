@@ -49,9 +49,9 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               decoration: BoxDecoration(
-                color: context.isDark ? Color(0xFF1C1A2A) : Colors.white,
+                color: context.isDark ? Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.isDark ? Color(0xFF2A2740) : Color(0xFFE5E7EB), width: 1),
+                border: Border.all(color: context.isDark ? Color(0xFF262626) : Color(0xFFE5E7EB), width: 1),
               ),
               child: Row(
                 children: [
@@ -98,7 +98,7 @@ class _PerformanceStatsScreenState extends State<PerformanceStatsScreen> {
             Container(
               height: 48,
               decoration: BoxDecoration(
-                color: context.isDark ? Color(0xFF2C2C2E) : Color(0xFFF3F4F6),
+                color: context.isDark ? Color(0xFF121212) : Color(0xFFF3F4F6),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Row(

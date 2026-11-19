@@ -234,7 +234,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                       const SizedBox(height: 24),
                       Divider(
                         color: context.isDark
-                            ? Color(0xFF2A2740)
+                            ? Color(0xFF262626)
                             : Color(0xFFE5E7EB),
                         thickness: 1,
                       ),
@@ -483,7 +483,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
               children: [
                 Container(
                   color: isDark
-                      ? const Color(0xFF2A2740)
+                      ? const Color(0xFF262626)
                       : const Color(0xFFE5E7EB),
                 ),
                 FractionallySizedBox(

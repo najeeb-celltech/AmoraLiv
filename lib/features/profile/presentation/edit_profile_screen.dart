@@ -260,7 +260,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 MediaQuery.paddingOf(context).bottom + 20,
               ),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                color: isDark ? const Color(0xFF121212) : Colors.white,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(24)),
               ),
@@ -274,7 +274,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     margin: const EdgeInsets.only(bottom: 18),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF484852)
+                          ? const Color(0xFF333333)
                           : const Color(0xFFD1D1D6),
                       borderRadius: BorderRadius.circular(2),
                     ),
@@ -412,7 +412,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 MediaQuery.paddingOf(context).bottom + 20,
               ),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                color: isDark ? const Color(0xFF121212) : Colors.white,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(24)),
               ),
@@ -425,7 +425,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF484852)
+                          ? const Color(0xFF333333)
                           : const Color(0xFFD1D1D6),
                       borderRadius: BorderRadius.circular(2),
                     ),
@@ -583,7 +583,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 20,
           ),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+            color: isDark ? const Color(0xFF121212) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -598,7 +598,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   margin: const EdgeInsets.only(bottom: 18),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF484852)
+                        ? const Color(0xFF333333)
                         : const Color(0xFFD1D1D6),
                     borderRadius: BorderRadius.circular(2),
                   ),
@@ -644,7 +644,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   enabledBorder: UnderlineInputBorder(
                     borderSide: BorderSide(
                       color: isDark
-                          ? const Color(0xFF484852)
+                          ? const Color(0xFF333333)
                           : const Color(0xFFBDBDBD),
                       width: 1.2,
                     ),
@@ -847,17 +847,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return Container(
         width: double.infinity,
         height: size,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF352654),
-              Color(0xFF221A36),
-              Color(0xFF161524),
-            ],
-          ),
-        ),
+        decoration: isDark
+            ? const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF1A1A1A),
+                    Color(0xFF0D0D0D),
+                    Color(0xFF000000),
+                  ],
+                ),
+              )
+            : const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF352654),
+                    Color(0xFF221A36),
+                    Color(0xFF161524),
+                  ],
+                ),
+              ),
       );
     }
 
@@ -866,7 +878,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Container(
       width: size,
       height: size,
-      color: isDark ? const Color(0xFF282736) : const Color(0xFFF0F0F5),
+      color: isDark ? const Color(0xFF121212) : const Color(0xFFF0F0F5),
       alignment: Alignment.center,
       child: name.isNotEmpty
           ? Text(
@@ -889,7 +901,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final screenBg = isDark ? const Color(0xFF161524) : Colors.white;
+    final screenBg = isDark ? Colors.black : Colors.white;
 
     return PopScope(
       canPop: false,
@@ -1109,7 +1121,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: isDark
-                              ? const Color(0xFF33333E)
+                              ? const Color(0xFF262626)
                               : const Color(0xFFE0E0E6),
                           width: 1.2,
                         ),
@@ -1178,7 +1190,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: isDark
-                              ? const Color(0xFF33333E)
+                              ? const Color(0xFF262626)
                               : const Color(0xFFE0E0E6),
                           width: 1.2,
                         ),

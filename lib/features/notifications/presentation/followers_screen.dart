@@ -128,10 +128,10 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1C2C) : Colors.white,
+            color: isDark ? const Color(0xFF121212) : Colors.white,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isDark ? const Color(0xFF2E2B42) : const Color(0xFFE5E7EB),
+              color: isDark ? const Color(0xFF262626) : const Color(0xFFE5E7EB),
               width: 1,
             ),
             boxShadow: [
@@ -163,7 +163,7 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
                     user.avatarAsset,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
-                      color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E7EB),
+                      color: isDark ? const Color(0xFF1C1C1C) : const Color(0xFFE5E7EB),
                       child: Center(
                         child: Text(
                           user.name.isNotEmpty
@@ -251,7 +251,7 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
                   height: 48,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF3F4F6),
+                    color: isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF3F4F6),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   alignment: Alignment.center,
@@ -328,7 +328,7 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark
-                          ? const Color(0xFF333338)
+                          ? const Color(0xFF262626)
                           : const Color(0xFFE5E7EB),
                       width: 1,
                     ),
@@ -339,7 +339,7 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
                         color: isDark
-                            ? const Color(0xFF2C2C2E)
+                            ? const Color(0xFF121212)
                             : const Color(0xFFE5E7EB),
                         child: Center(
                           child: Text(

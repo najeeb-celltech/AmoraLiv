@@ -135,7 +135,9 @@ class _PostsPrivacyScreenState extends State<PostsPrivacyScreen> {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

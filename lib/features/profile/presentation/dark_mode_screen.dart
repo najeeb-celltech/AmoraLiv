@@ -238,7 +238,9 @@ class DarkModeScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 16,
               fontFamily: 'Roboto',
-              color: isSelected ? Colors.black87 : Colors.grey.shade400,
+              color: isSelected
+                  ? (context.isDark ? Colors.white : Colors.black87)
+                  : Colors.grey.shade400,
               fontWeight: FontWeight.w400,
             ),
           ),

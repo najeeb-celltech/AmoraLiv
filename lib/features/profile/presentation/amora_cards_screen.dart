@@ -56,7 +56,7 @@ class _AmoraCardsScreenState extends State<AmoraCardsScreen> {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF23222B)
+                      ? const Color(0xFF121212)
                       : const Color(0xFFF2F3F7),
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -124,7 +124,7 @@ class _AmoraCardsScreenState extends State<AmoraCardsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF383648) : Colors.white)
+              ? (isDark ? const Color(0xFF242424) : Colors.white)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
           boxShadow: isSelected && !isDark

@@ -820,7 +820,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                     SnackBar(
                       content: Text('$displayName has been blocked.'),
                       behavior: SnackBarBehavior.floating,
-                      backgroundColor: const Color(0xFF161524),
+                      backgroundColor: context.isDark
+                          ? const Color(0xFF121212)
+                          : const Color(0xFF161524),
                     ),
                   );
                 },
@@ -941,7 +943,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       context: context,
       isScrollControlled: true,
       enableDrag: true,
-      backgroundColor: const Color(0xFF161524),
+      backgroundColor: context.isDark
+          ? const Color(0xFF121212)
+          : const Color(0xFF161524),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1039,10 +1043,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       ChatRepository.clearMessagesForThread(tid);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Chat messages deleted.'),
+      SnackBar(
+        content: const Text('Chat messages deleted.'),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xFF161524),
+        backgroundColor: context.isDark
+            ? const Color(0xFF121212)
+            : const Color(0xFF161524),
       ),
     );
   }
@@ -1056,10 +1062,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       await Clipboard.setData(ClipboardData(text: shareText));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile link copied to clipboard!'),
+          SnackBar(
+            content: const Text('Profile link copied to clipboard!'),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: Color(0xFF161524),
+            backgroundColor: context.isDark
+                ? const Color(0xFF121212)
+                : const Color(0xFF161524),
           ),
         );
       }
@@ -1506,7 +1514,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
         color: mine
-            ? (isDark ? const Color(0xFF2C2434) : const Color(0xFF1E1E1E))
+            ? (isDark ? const Color(0xFF1E1E1E) : const Color(0xFF1E1E1E))
             : (isDark ? vox.card : const Color(0xFFF0F1F5)),
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(20),
@@ -1548,7 +1556,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: mine
-              ? (isDark ? const Color(0xFF2E1A29) : const Color(0xFF1E1E1E))
+              ? (isDark ? const Color(0xFF1C1C1C) : const Color(0xFF1E1E1E))
               : (isDark ? vox.card : const Color(0xFFF0F1F5)),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
@@ -1699,7 +1707,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       padding: const EdgeInsets.fromLTRB(10, 10, 14, 8),
       decoration: BoxDecoration(
         color: mine
-            ? (isDark ? const Color(0xFF261924) : const Color(0xFF1E1E1E))
+            ? (isDark ? const Color(0xFF1C1C1C) : const Color(0xFF1E1E1E))
             : (isDark ? vox.card : const Color(0xFFF0F1F5)),
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(20),
@@ -1878,7 +1886,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     if (!hasSource) {
       imageWidget = Container(
         height: 180,
-        color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+        color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
         child: const Center(
           child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
         ),
@@ -1889,7 +1897,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Container(
           height: 180,
-          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
           child: const Center(
             child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
           ),
@@ -1901,14 +1909,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
         fit: BoxFit.cover,
         placeholder: (_, _) => Container(
           height: 180,
-          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
           child: const Center(
             child: CupertinoActivityIndicator(),
           ),
         ),
         errorWidget: (_, _, _) => Container(
           height: 180,
-          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
           child: const Center(
             child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
           ),
@@ -1926,14 +1934,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
         fit: BoxFit.cover,
         placeholder: (_, _) => Container(
           height: 180,
-          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
           child: const Center(
             child: CupertinoActivityIndicator(),
           ),
         ),
         errorWidget: (_, _, _) => Container(
           height: 180,
-          color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
           child: const Center(
             child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
           ),
@@ -2076,14 +2084,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
                 fit: BoxFit.cover,
                 placeholder: (_, _) => Container(
                   height: 180,
-                  color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+                  color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
                   child: const Center(
                     child: CupertinoActivityIndicator(),
                   ),
                 ),
                 errorWidget: (_, _, _) => Container(
                   height: 180,
-                  color: isDark ? const Color(0xFF2C2434) : const Color(0xFFE5E7EB),
+                  color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
                   child: const Center(
                     child: Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
                   ),
@@ -2214,7 +2222,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
           Container(
             padding: const EdgeInsets.fromLTRB(6, 8, 8, 10),
             decoration: BoxDecoration(
-              color: isDark ? vox.card : Colors.white,
+              color: isDark ? Colors.black : Colors.white,
               border: Border(
                 top: BorderSide(
                   color: isDark ? vox.border : const Color(0xFFF0F0F2),

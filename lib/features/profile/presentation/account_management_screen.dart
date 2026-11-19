@@ -35,8 +35,11 @@ class AccountManagementScreen extends ConsumerWidget {
         ? displayName
         : 'AmoraLiv User';
 
-    final rawUsername = (profile?.data['username'] as String?)?.trim() ?? 'amoraliv_user';
-    final handleToDisplay = rawUsername.startsWith('@') ? rawUsername : '@$rawUsername';
+    final rawUsername =
+        (profile?.data['username'] as String?)?.trim() ?? 'amoraliv_user';
+    final handleToDisplay = rawUsername.startsWith('@')
+        ? rawUsername
+        : '@$rawUsername';
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final vox = context.amoraliv;
@@ -51,7 +54,11 @@ class AccountManagementScreen extends ConsumerWidget {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -71,7 +78,9 @@ class AccountManagementScreen extends ConsumerWidget {
           InkWell(
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => MyProfileScreen(profile: profile)),
+                MaterialPageRoute(
+                  builder: (_) => MyProfileScreen(profile: profile),
+                ),
               );
             },
             borderRadius: BorderRadius.circular(16),
@@ -86,7 +95,7 @@ class AccountManagementScreen extends ConsumerWidget {
               children: [
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: isDark ? Color(0xFF333333) : Color(0xFFD6DBDF),
+                  backgroundColor: isDark ? Color(0xFF1C1C1C) : Color(0xFFD6DBDF),
                   child: Text(
                     nameToDisplay.characters.first.toUpperCase(),
                     style: TextStyle(
@@ -96,34 +105,34 @@ class AccountManagementScreen extends ConsumerWidget {
                       fontFamily: 'Roboto',
                     ),
                   ),
-                ),
-                SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        nameToDisplay,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w400,
-                          fontFamily: 'Roboto',
-                          color: vox.ink,
-                          height: 1.15,
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nameToDisplay,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            fontFamily: 'Roboto',
+                            color: vox.ink,
+                            height: 1.15,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 1),
-                      Text(
-                        handleToDisplay,
-                        style: TextStyle(
-                          color: vox.muted,
-                          fontSize: 13,
-                          height: 1.2,
+                        SizedBox(height: 1),
+                        Text(
+                          handleToDisplay,
+                          style: TextStyle(
+                            color: vox.muted,
+                            fontSize: 13,
+                            height: 1.2,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 _buildCircleBtn(Icons.camera_alt, vox.ink, vox.border),
@@ -131,7 +140,9 @@ class AccountManagementScreen extends ConsumerWidget {
                 _buildCircleBtn(Icons.keyboard_arrow_down, vox.ink, vox.border, onTap: () {
                   showModalBottomSheet(
                     context: context,
-                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                    backgroundColor: context.isDark
+                        ? context.amoraliv.card
+                        : Theme.of(context).scaffoldBackgroundColor,
                     isScrollControlled: true,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -147,15 +158,10 @@ class AccountManagementScreen extends ConsumerWidget {
               ],
             ),
           ),
-          ),
           SizedBox(height: 16),
           Text(
             'You can add upto 5 accounts by clicking the account selection button above.',
-            style: TextStyle(
-              color: vox.muted,
-              fontSize: 13,
-              height: 1.4,
-            ),
+            style: TextStyle(color: vox.muted, fontSize: 13, height: 1.4),
           ),
           SizedBox(height: 32),
 
@@ -175,7 +181,8 @@ class AccountManagementScreen extends ConsumerWidget {
           _buildListItem(
             title: 'Google',
             subtitle: email,
-            iconAsset: 'assets/images/google_logo.png', // Fallback to an icon if asset doesn't exist
+            iconAsset:
+                'assets/images/google_logo.png', // Fallback to an icon if asset doesn't exist
             iconWidget: _buildGoogleIcon(),
             ink: vox.ink,
             muted: vox.muted,
@@ -188,9 +195,9 @@ class AccountManagementScreen extends ConsumerWidget {
             ink: vox.ink,
             muted: vox.muted,
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ConnectPhoneScreen()),
-              );
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => ConnectPhoneScreen()));
             },
           ),
           SizedBox(height: 24),
@@ -209,9 +216,9 @@ class AccountManagementScreen extends ConsumerWidget {
             ink: vox.ink,
             muted: vox.muted,
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => LinkedDevicesScreen()),
-              );
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => LinkedDevicesScreen()));
             },
           ),
           SizedBox(height: 8),
@@ -235,7 +242,12 @@ class AccountManagementScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildCircleBtn(IconData icon, Color iconColor, Color borderColor, {VoidCallback? onTap}) {
+  Widget _buildCircleBtn(
+    IconData icon,
+    Color iconColor,
+    Color borderColor, {
+    VoidCallback? onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -245,9 +257,7 @@ class AccountManagementScreen extends ConsumerWidget {
           shape: BoxShape.circle,
           border: Border.all(color: borderColor, width: 1.5),
         ),
-        child: Center(
-          child: Icon(icon, color: iconColor, size: 18),
-        ),
+        child: Center(child: Icon(icon, color: iconColor, size: 18)),
       ),
     );
   }
@@ -284,10 +294,7 @@ class AccountManagementScreen extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (iconWidget != null) ...[
-              iconWidget,
-              SizedBox(width: 16),
-            ],
+            if (iconWidget != null) ...[iconWidget, SizedBox(width: 16)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,11 +313,7 @@ class AccountManagementScreen extends ConsumerWidget {
                     SizedBox(height: 1),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: muted,
-                        height: 1.2,
-                      ),
+                      style: TextStyle(fontSize: 13, color: muted, height: 1.2),
                     ),
                   ],
                 ],
@@ -326,7 +329,11 @@ class AccountManagementScreen extends ConsumerWidget {
               ),
               SizedBox(width: 8),
             ],
-            Icon(Icons.arrow_forward_ios, color: muted.withValues(alpha: 0.5), size: 16),
+            Icon(
+              Icons.arrow_forward_ios,
+              color: muted.withValues(alpha: 0.5),
+              size: 16,
+            ),
           ],
         ),
       ),

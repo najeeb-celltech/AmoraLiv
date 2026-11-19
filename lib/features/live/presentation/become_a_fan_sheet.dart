@@ -360,7 +360,7 @@ void showFanSubscriptionPayModal({
     builder: (ctx) {
       return Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1A2A) : Colors.white,
+          color: isDark ? const Color(0xFF121212) : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -375,7 +375,7 @@ void showFanSubscriptionPayModal({
                 height: 4,
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF3A3A3C)
+                      ? const Color(0xFF333333)
                       : const Color(0xFF9E9E9E),
                   borderRadius: BorderRadius.circular(2),
                 ),
@@ -389,12 +389,12 @@ void showFanSubscriptionPayModal({
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF252236)
+                      ? const Color(0xFF1C1C1C)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
                     color: isDark
-                        ? const Color(0xFF3A3650)
+                        ? const Color(0xFF2E2E2E)
                         : const Color(0xFFE5E5E5),
                     width: 1.2,
                   ),

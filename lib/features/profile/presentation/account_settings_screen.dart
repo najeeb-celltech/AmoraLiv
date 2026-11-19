@@ -211,7 +211,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: context.isDark
-                            ? const Color(0xFF2C2C2E)
+                            ? const Color(0xFF121212)
                             : Colors.grey.shade100,
                         shape: BoxShape.circle,
                       ),
@@ -1332,7 +1332,7 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: context.isDark ? Color(0xFF2C2C2E) : Colors.white,
+                      color: context.isDark ? Color(0xFF121212) : Colors.white,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: context.amoraliv.border,
@@ -1369,7 +1369,9 @@ class _MyAccountsSheetState extends ConsumerState<_MyAccountsSheet> {
 void _showLogOutSheet(BuildContext context, WidgetRef ref, String? avatarUrl) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    backgroundColor: context.isDark
+        ? context.amoraliv.card
+        : Theme.of(context).scaffoldBackgroundColor,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),

@@ -137,7 +137,9 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -236,7 +238,7 @@ class _ExploreVideosScreenState extends ConsumerState<ExploreVideosScreen> {
                               height: 38,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                                color: context.isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF1F2F6),
                               ),
                               alignment: Alignment.center,
                               child: item.$1 == 'All Countries'

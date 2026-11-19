@@ -97,9 +97,9 @@ class _LinkedDevicesScreenState extends State<LinkedDevicesScreen> {
             Container(
               padding: EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: context.isDark ? Color(0xFF1C1A2A) : Colors.white,
+                color: context.isDark ? Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.isDark ? Color(0xFF2A2740) : Color(0xFFE5E7EB)),
+                border: Border.all(color: context.isDark ? Color(0xFF262626) : Color(0xFFE5E7EB)),
                 boxShadow: [
                   BoxShadow(
                     color: context.amoraliv.ink.withValues(alpha: 0.02),

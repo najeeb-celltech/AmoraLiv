@@ -284,7 +284,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         height: 28,
                         padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
                         decoration: BoxDecoration(
-                          color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                          color: context.isDark ? const Color(0xFF121212) : const Color(0xFFF1F2F6),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -487,9 +487,9 @@ class _FeedGridCard extends ConsumerWidget {
         : post.authorName.trim().characters.first.toUpperCase();
 
     final shimmerBase =
-        context.isDark ? Color(0xFF2A2740) : Color(0xFFE8E8ED);
+        context.isDark ? Color(0xFF121212) : Color(0xFFE8E8ED);
     final shimmerHighlight =
-        context.isDark ? Color(0xFF3A3654) : Color(0xFFF7F7FA);
+        context.isDark ? Color(0xFF1F1F1F) : Color(0xFFF7F7FA);
 
     return GestureDetector(
       onTap: onTap,
@@ -508,7 +508,7 @@ class _FeedGridCard extends ConsumerWidget {
                 child: Container(color: context.amoraliv.border),
               ),
               errorWidget: (_, _, _) => Container(
-                color: Color(0xFF2A2740),
+                color: context.isDark ? Color(0xFF121212) : Color(0xFF2A2740),
                 child: Icon(Icons.image_not_supported_outlined, color: Colors.white38),
               ),
             ),
@@ -685,9 +685,9 @@ class _FeedGridShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shimmerBase =
-        context.isDark ? Color(0xFF2A2740) : Color(0xFFE8E8ED);
+        context.isDark ? Color(0xFF121212) : Color(0xFFE8E8ED);
     final shimmerHighlight =
-        context.isDark ? Color(0xFF3A3654) : Color(0xFFF7F7FA);
+        context.isDark ? Color(0xFF1F1F1F) : Color(0xFFF7F7FA);
 
     return SliverGrid(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

@@ -884,7 +884,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
       height: (screenHeight * 0.65) + bottomInset,
       padding: EdgeInsets.only(bottom: bottomInset),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1A2B) : Colors.white,
+        color: isDark ? const Color(0xFF121212) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
@@ -898,7 +898,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF3E3A52) : const Color(0xFFD1D5DB),
+                  color: isDark ? const Color(0xFF333333) : const Color(0xFFD1D5DB),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -938,7 +938,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
                 height: 42,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF282338) : const Color(0xFFF3F4F6),
+                  color: isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF3F4F6),
                   borderRadius: BorderRadius.circular(21),
                 ),
                 child: Row(
@@ -1027,7 +1027,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
                       decoration: BoxDecoration(
                         color: isSel
                             ? AppColors.brandPrimary
-                            : (isDark ? const Color(0xFF282338) : const Color(0xFFF3F4F6)),
+                            : (isDark ? const Color(0xFF1C1C1C) : const Color(0xFFF3F4F6)),
                         borderRadius: BorderRadius.circular(17),
                       ),
                       alignment: Alignment.center,
@@ -1097,7 +1097,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
                                 color: isDark
-                                    ? const Color(0xFF282338)
+                                    ? const Color(0xFF1C1C1C)
                                     : const Color(0xFFF3F4F6),
                                 child: const Center(
                                   child: CupertinoActivityIndicator(),
@@ -1115,7 +1115,7 @@ class _GifPickerSheetWidgetState extends State<_GifPickerSheetWidget> {
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
                                 color: isDark
-                                    ? const Color(0xFF282338)
+                                    ? const Color(0xFF1C1C1C)
                                     : const Color(0xFFF3F4F6),
                                 child: CachedNetworkImage(
                                   imageUrl: item.url,

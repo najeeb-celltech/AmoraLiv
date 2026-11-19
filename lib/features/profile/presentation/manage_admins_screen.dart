@@ -100,20 +100,23 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: context.isDark
-                      ? const Color(0xFF2C2C2E)
+                      ? const Color(0xFF121212)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: context.isDark
-                        ? const Color(0xFF3A3A3C)
+                        ? const Color(0xFF262626)
                         : const Color(0xFFE5E7EB),
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    const Icon(Icons.search,
-                        color: Color(0xFF9CA3AF), size: 20),
+                    const Icon(
+                      Icons.search,
+                      color: Color(0xFF9CA3AF),
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
@@ -196,7 +199,9 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 8),
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
                       itemCount: filteredAdmins.length,
                       itemBuilder: (context, index) {
                         final admin = filteredAdmins[index];
@@ -217,11 +222,7 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
         children: [
           // Circular Avatar (width 58)
           ClipOval(
-            child: SizedBox(
-              width: 58,
-              height: 58,
-              child: _buildAvatar(admin),
-            ),
+            child: SizedBox(width: 58, height: 58, child: _buildAvatar(admin)),
           ),
           const SizedBox(width: 18),
 

@@ -66,7 +66,7 @@ class BlockedUsersScreen extends ConsumerWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: isDark
-                              ? const Color(0xFF2C2C2E)
+                              ? const Color(0xFF121212)
                               : const Color(0xFFE5E7EB),
                         ),
                         clipBehavior: Clip.antiAlias,

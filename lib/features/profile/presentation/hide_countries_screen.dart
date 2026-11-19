@@ -93,9 +93,9 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
             child: Container(
               height: 48,
               decoration: BoxDecoration(
-                color: context.isDark ? Color(0xFF2C2C2E) : Colors.white,
+                color: context.isDark ? Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: context.isDark ? Color(0xFF3A3A3C) : Color(0xFFE5E7EB)),
+                border: Border.all(color: context.isDark ? Color(0xFF262626) : Color(0xFFE5E7EB)),
               ),
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Row(
@@ -170,7 +170,7 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
                           height: 32,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: context.isDark ? Color(0xFF2C2C2E) : Colors.grey.shade100,
+                            color: context.isDark ? Color(0xFF121212) : Colors.grey.shade100,
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -205,7 +205,7 @@ class _HideCountriesScreenState extends State<HideCountriesScreen> {
               width: double.infinity,
               padding: EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: context.isDark ? Color(0xFF1C1A2A) : Colors.white,
+                color: context.isDark ? Color(0xFF121212) : Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 boxShadow: [
                   BoxShadow(

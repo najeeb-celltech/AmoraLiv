@@ -127,7 +127,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: statusOverlay,
           child: Scaffold(
-            backgroundColor: isDark ? Color(0xFF0B0A14) : Colors.white,
+            backgroundColor: isDark ? Colors.black : Colors.white,
             body: Stack(
               children: [
                 Positioned.fill(

@@ -23,7 +23,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E22) : Colors.white,
+            color: isDark ? const Color(0xFF121212) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
           padding: EdgeInsets.only(
@@ -41,7 +41,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF48484E)
+                        ? const Color(0xFF333333)
                         : const Color(0xFFD1D1D6),
                     borderRadius: BorderRadius.circular(2),
                   ),
@@ -107,7 +107,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E22) : Colors.white,
+            color: isDark ? const Color(0xFF121212) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.fromLTRB(
@@ -127,7 +127,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF48484E)
+                        ? const Color(0xFF333333)
                         : const Color(0xFFD1D1D6),
                     borderRadius: BorderRadius.circular(2),
                   ),
@@ -246,7 +246,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E22) : Colors.white,
+            color: isDark ? const Color(0xFF121212) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.fromLTRB(
@@ -266,7 +266,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF48484E)
+                        ? const Color(0xFF333333)
                         : const Color(0xFFD1D1D6),
                     borderRadius: BorderRadius.circular(2),
                   ),
@@ -337,12 +337,12 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF26262E)
+                        ? const Color(0xFF1C1C1C)
                         : const Color(0xFFF6F6F9),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isDark
-                          ? const Color(0xFF383844)
+                          ? const Color(0xFF2E2E2E)
                           : const Color(0xFFE5E5EB),
                       width: 0.8,
                     ),
@@ -401,12 +401,12 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF26262E)
+                      ? const Color(0xFF1C1C1C)
                       : const Color(0xFFF6F6F9),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isDark
-                        ? const Color(0xFF383844)
+                        ? const Color(0xFF2E2E2E)
                         : const Color(0xFFE5E5EB),
                     width: 0.8,
                   ),
@@ -508,12 +508,12 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
             margin: const EdgeInsets.only(top: 2, right: 12),
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF2A2A34)
+                  ? const Color(0xFF1C1C1C)
                   : const Color(0xFFFA22CC).withValues(alpha: 0.12),
               shape: BoxShape.circle,
               border: Border.all(
                 color: isDark
-                    ? const Color(0xFF444452)
+                    ? const Color(0xFF333333)
                     : const Color(0xFFFA22CC).withValues(alpha: 0.25),
                 width: 1,
               ),
@@ -617,11 +617,11 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                         vertical: 28,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                        color: isDark ? const Color(0xFF121212) : Colors.white,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isDark
-                              ? const Color(0xFF2E2E3C)
+                              ? const Color(0xFF262626)
                               : const Color(0xFFE5E5EA),
                           width: 1.2,
                         ),
@@ -703,7 +703,7 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                             width: double.infinity,
                             decoration: BoxDecoration(
                               color: isDark
-                                  ? const Color(0xFF2A2A36)
+                                  ? const Color(0xFF1E1E1E)
                                   : const Color(0xFFEDEDF2),
                               borderRadius: BorderRadius.circular(7),
                             ),
@@ -739,12 +739,12 @@ class _GetMoneyScreenState extends State<GetMoneyScreen> {
                         width: double.infinity,
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF1E1E28)
+                              ? const Color(0xFF121212)
                               : Colors.white,
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
                             color: isDark
-                                ? const Color(0xFF3E3E4C)
+                                ? const Color(0xFF2E2E2E)
                                 : const Color(0xFF8E8E93),
                             width: 1,
                           ),

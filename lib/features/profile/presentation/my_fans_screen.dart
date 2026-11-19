@@ -356,7 +356,9 @@ class _MyFansScreenState extends State<MyFansScreen> {
   void _showChangePriceSheet(_PlanData plan) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -519,7 +521,7 @@ class _ChangePriceSheetState extends State<_ChangePriceSheet> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24),
                   ),
-                  side: BorderSide(color: context.isDark ? Color(0xFF3A3A3C) : Color(0xFFE5E7EB), width: 1.5),
+                  side: BorderSide(color: context.isDark ? Color(0xFF262626) : Color(0xFFE5E7EB), width: 1.5),
                 ),
                 child: Text(
                   'Disable Plan',

@@ -25,7 +25,7 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+              color: isDark ? const Color(0xFF121212) : Colors.white,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(24)),
             ),
@@ -45,7 +45,7 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF484852)
+                          ? const Color(0xFF333333)
                           : const Color(0xFFDCDCE0),
                       borderRadius: BorderRadius.circular(2),
                     ),
@@ -103,7 +103,7 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
                     ),
                     filled: true,
                     fillColor: isDark
-                        ? const Color(0xFF282834)
+                        ? const Color(0xFF1C1C1C)
                         : const Color(0xFFF6F6F9),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -211,7 +211,7 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF2C2C38)
+                      ? const Color(0xFF1C1C1C)
                       : const Color(0xFFE5E5EA),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -294,7 +294,7 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF2C2C38)
+                      ? const Color(0xFF1C1C1C)
                       : const Color(0xFFE5E5EA),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -421,11 +421,11 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E28) : const Color(0xFFEDEDF2),
+        color: isDark ? const Color(0xFF121212) : const Color(0xFFEDEDF2),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark
-              ? const Color(0xFF2C2C38)
+              ? const Color(0xFF262626)
               : const Color(0xFFE0E0E6).withValues(alpha: 0.6),
           width: 0.8,
         ),
@@ -457,11 +457,11 @@ class _AddWithdrawalMethodScreenState extends State<AddWithdrawalMethodScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2A2A38) : Colors.transparent,
+                    color: isDark ? const Color(0xFF1C1C1C) : Colors.transparent,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: isDark
-                          ? const Color(0xFF484856)
+                          ? const Color(0xFF333333)
                           : const Color(0xFF8E8E93),
                       width: 1,
                     ),

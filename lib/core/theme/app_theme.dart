@@ -29,11 +29,11 @@ class AppColors {
   static const cardBorder = Color(0xFFF1F0F5);
 
   // Dark-mode surfaces
-  static const darkScaffold = Color(0xFF0B0A14);
-  static const darkSurface = Color(0xFF161422);
-  static const darkCard = Color(0xFF1C1A2A);
-  static const darkBorder = Color(0xFF2A2740);
-  static const darkInput = Color(0xFF1E1C2C);
+  static const darkScaffold = Color(0xFF000000);
+  static const darkSurface = Color(0xFF000000);
+  static const darkCard = Color(0xFF121212);
+  static const darkBorder = Color(0xFF262626);
+  static const darkInput = Color(0xFF121212);
   static const darkMuted = Color(0xFF9CA3AF);
   static const darkSubtle = Color(0xFFB8BCC8);
 }
@@ -174,9 +174,18 @@ ThemeData buildDarkTheme() {
     tertiary: AppColors.brandAccent,
   ).copyWith(
     surface: AppColors.darkSurface,
+    surfaceDim: AppColors.darkScaffold,
+    surfaceBright: const Color(0xFF1E1E1E),
+    surfaceContainerLowest: AppColors.darkScaffold,
+    surfaceContainerLow: const Color(0xFF0A0A0A),
+    surfaceContainer: AppColors.darkCard,
+    surfaceContainerHigh: AppColors.darkCard,
+    surfaceContainerHighest: const Color(0xFF1C1C1C),
+    surfaceTint: Colors.transparent,
     onSurface: const Color(0xFFF3F4F6),
     onSurfaceVariant: AppColors.darkMuted,
     outline: AppColors.darkBorder,
+    outlineVariant: const Color(0xFF1E1E1E),
   );
 
   final base = ThemeData(
@@ -184,12 +193,42 @@ ThemeData buildDarkTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.darkScaffold,
+    canvasColor: AppColors.darkScaffold,
+    cardColor: AppColors.darkCard,
     fontFamily: 'Roboto',
     extensions: const [AmoraLivColors.dark],
   );
 
   return _finishTheme(base,
-      ink: const Color(0xFFF3F4F6), border: AppColors.darkBorder);
+          ink: const Color(0xFFF3F4F6), border: AppColors.darkBorder)
+      .copyWith(
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: AppColors.darkScaffold,
+      selectedItemColor: AppColors.brandPrimary,
+      unselectedItemColor: AppColors.darkMuted,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.darkCard,
+      modalBackgroundColor: AppColors.darkCard,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: AppColors.darkCard,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: AppColors.darkCard,
+      surfaceTintColor: Colors.transparent,
+    ),
+    drawerTheme: const DrawerThemeData(
+      backgroundColor: AppColors.darkScaffold,
+      surfaceTintColor: Colors.transparent,
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: AppColors.darkScaffold,
+      surfaceTintColor: Colors.transparent,
+    ),
+  );
 }
 
 ThemeData _finishTheme(ThemeData base, {required Color ink, required Color border}) {

@@ -321,7 +321,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF2C2C2E)
+                      ? const Color(0xFF121212)
                       : const Color(0xFFF3F4F6),
                   borderRadius: BorderRadius.circular(24),
                 ),
@@ -437,7 +437,7 @@ class _LeaderboardRowTile extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isDark ? const Color(0xFF1E1A24) : const Color(0xFFE5E7EB),
+              color: isDark ? const Color(0xFF121212) : const Color(0xFFE5E7EB),
             ),
             clipBehavior: Clip.antiAlias,
             child: _buildAvatar(item, vox),

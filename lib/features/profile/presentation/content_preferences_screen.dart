@@ -6,7 +6,8 @@ class ContentPreferencesScreen extends StatefulWidget {
   const ContentPreferencesScreen({super.key});
 
   @override
-  State<ContentPreferencesScreen> createState() => _ContentPreferencesScreenState();
+  State<ContentPreferencesScreen> createState() =>
+      _ContentPreferencesScreenState();
 }
 
 class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
@@ -15,7 +16,9 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.isDark ? Theme.of(context).scaffoldBackgroundColor : Color(0xFFF9FAFB),
+      backgroundColor: context.isDark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : Color(0xFFF9FAFB),
       appBar: AppBar(
         backgroundColor: Color(0xFFFA22CC),
         elevation: 0,
@@ -24,7 +27,11 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,
@@ -52,7 +59,9 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
                     Text(
                       'Enable NSFW Content',
                       style: TextStyle(
-                        color: context.isDark ? Colors.white : Color(0xFF1E1E1E),
+                        color: context.isDark
+                            ? Colors.white
+                            : Color(0xFF1E1E1E),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                         fontFamily: 'Roboto',
@@ -127,7 +136,9 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
   void _showConfirmationSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.isDark
+          ? context.amoraliv.card
+          : Theme.of(context).scaffoldBackgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -172,7 +183,11 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(26),
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFA22CC), Color(0xFF936CE0), Color(0xFF34ACEA)],
+                    colors: [
+                      Color(0xFFFA22CC),
+                      Color(0xFF936CE0),
+                      Color(0xFF34ACEA),
+                    ],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
@@ -216,7 +231,10 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: context.amoraliv.border, width: 1.5),
+                    side: BorderSide(
+                      color: context.amoraliv.border,
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),

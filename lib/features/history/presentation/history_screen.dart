@@ -219,10 +219,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                 child: Container(
                   height: 48,
                   decoration: BoxDecoration(
-                    color: context.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+                    color: context.isDark ? const Color(0xFF121212) : Colors.white,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: context.isDark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E7EB),
+                      color: context.isDark ? const Color(0xFF262626) : const Color(0xFFE5E7EB),
                     ),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -657,7 +657,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                 height: 28,
                 padding: const EdgeInsets.fromLTRB(4, 2, 3, 2),
                 decoration: BoxDecoration(
-                  color: context.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F2F6),
+                  color: context.isDark ? const Color(0xFF121212) : const Color(0xFFF1F2F6),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(

@@ -142,22 +142,18 @@ class _ProfileCompleteScreenState extends ConsumerState<ProfileCompleteScreen> w
       body: Stack(
         children: [
           Container(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.3),
-                radius: 1.2,
-                colors: isDark
-                    ? [
-                        AppColors.darkSurface,
-                        AppColors.darkScaffold,
-                        AppColors.brandIndigo.withValues(alpha: 0.2),
-                      ]
-                    : [
+            decoration: isDark
+                ? const BoxDecoration(color: AppColors.darkScaffold)
+                : BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(0, -0.3),
+                      radius: 1.2,
+                      colors: [
                         Color(0xFFE2FCD0),
                         Color(0xFFC7F9A2),
                       ],
-              ),
-            ),
+                    ),
+                  ),
           ),
 
           // Floating Hearts particles layer

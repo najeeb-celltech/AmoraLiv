@@ -17,11 +17,11 @@ Future<bool?> showNotAFollowerDialog(
       final vox = context.amoraliv;
 
       return Dialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(
-            color: isDark ? const Color(0xFF2C2C2E) : vox.border,
+            color: isDark ? const Color(0xFF262626) : vox.border,
             width: 1.0,
           ),
         ),
@@ -77,12 +77,12 @@ Future<bool?> showNotAFollowerDialog(
                         height: 50,
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF2C2C2E)
+                              ? const Color(0xFF1C1C1C)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(26),
                           border: Border.all(
                             color: isDark
-                                ? const Color(0xFF3A3A3C)
+                                ? const Color(0xFF2E2E2E)
                                 : vox.border,
                             width: 1.5,
                           ),
@@ -115,7 +115,11 @@ Future<bool?> showNotAFollowerDialog(
                           gradient: AppStyles.buttonGradient,
                           borderRadius: BorderRadius.circular(26),
                           boxShadow: [
-                            AppStyles.glowShadow(const Color(0xFFFA22CC), blur: 16, alpha: 0.25),
+                            AppStyles.glowShadow(
+                              const Color(0xFFFA22CC),
+                              blur: 16,
+                              alpha: 0.25,
+                            ),
                           ],
                         ),
                         alignment: Alignment.center,

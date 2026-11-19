@@ -9,7 +9,9 @@ Future<void> showJoinAgencySheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     enableDrag: true,
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    backgroundColor: context.isDark
+        ? context.amoraliv.card
+        : Theme.of(context).scaffoldBackgroundColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -212,7 +214,9 @@ class _JoinAgencySheetState extends State<JoinAgencySheet> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Joined agency with code $code'),
-                                backgroundColor: const Color(0xFF1E1E28),
+                                backgroundColor: context.isDark
+                                    ? const Color(0xFF121212)
+                                    : const Color(0xFF1E1E28),
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),

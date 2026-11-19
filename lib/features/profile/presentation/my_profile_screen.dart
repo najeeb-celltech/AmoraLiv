@@ -716,7 +716,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         border: Border(
           bottom: BorderSide(
             color: isDark
-                ? const Color(0xFF333333)
+                ? const Color(0xFF262626)
                 : const Color(0xFFE5E5E5),
             width: 1,
           ),
@@ -933,7 +933,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
         imageFileId,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Container(
-          color: const Color(0xFF26262B),
+          color: context.isDark ? const Color(0xFF121212) : const Color(0xFF26262B),
           child: const Center(
             child: Icon(LucideIcons.image, color: Colors.white24, size: 24),
           ),
@@ -945,9 +945,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
           ? imageFileId
           : repo.postImageUrl(imageFileId),
       fit: BoxFit.cover,
-      placeholder: (_, _) => Container(color: const Color(0xFF26262B)),
+      placeholder: (_, _) => Container(
+        color: context.isDark ? const Color(0xFF121212) : const Color(0xFF26262B),
+      ),
       errorWidget: (_, _, _) => Container(
-        color: const Color(0xFF26262B),
+        color: context.isDark ? const Color(0xFF121212) : const Color(0xFF26262B),
         child: const Center(
           child: Icon(LucideIcons.image, color: Colors.white24, size: 24),
         ),
@@ -1214,7 +1216,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
       height: 52,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isDark ? const Color(0xFF333333) : const Color(0xFFE5E5E5),
+        color: isDark ? const Color(0xFF1C1C1C) : const Color(0xFFE5E5E5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1252,7 +1254,7 @@ class _CreatePostTypeDialogState extends State<_CreatePostTypeDialog> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
         decoration: BoxDecoration(
-          color: const Color(0xFF101014),
+          color: context.isDark ? const Color(0xFF121212) : const Color(0xFF101014),
           borderRadius: BorderRadius.circular(26),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.08),
@@ -1443,7 +1445,7 @@ class _CreatePostTypeDialogState extends State<_CreatePostTypeDialog> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: const Color(0xFF26262B),
+      color: context.isDark ? const Color(0xFF1C1C1C) : const Color(0xFF26262B),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -1496,7 +1498,7 @@ class _CreatePostTypeDialogState extends State<_CreatePostTypeDialog> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: const Color(0xFF26262B),
+      color: context.isDark ? const Color(0xFF1C1C1C) : const Color(0xFF26262B),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
