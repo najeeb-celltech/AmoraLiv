@@ -1,10 +1,126 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amoraliv_widgets.dart';
+import '../data/chat_repository.dart';
 import 'chat_providers.dart';
+
+/// Opens a bottom sheet to select existing chats or creators to include in a folder.
+Future<void> showAddFolderMembersSheet(
+  BuildContext context, {
+  required Set<String> initialSelectedIds,
+  required ValueChanged<List<ChatCreatorItem>> onSelected,
+  String title = 'Select Chats',
+  String confirmLabel = 'Done',
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _AddChatsPickerSheet(
+      initialSelectedIds: initialSelectedIds,
+      onSelected: onSelected,
+      title: title,
+      confirmLabel: confirmLabel,
+    ),
+  );
+}
+
+/// Shared avatar widget for folder pickers and folder member rows.
+class FolderMemberAvatar extends StatelessWidget {
+  final ChatCreatorItem item;
+  final double radius;
+  final bool showOnlineDot;
+
+  const FolderMemberAvatar({
+    super.key,
+    required this.item,
+    this.radius = 20,
+    this.showOnlineDot = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vox = context.amoraliv;
+    final size = radius * 2;
+    Widget image;
+    if (item.assetAvatar != null && item.assetAvatar!.isNotEmpty) {
+      image = Image.asset(
+        item.assetAvatar!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _monogram(vox, size),
+      );
+    } else if (item.avatarUrl != null && item.avatarUrl!.isNotEmpty) {
+      image = CachedNetworkImage(
+        imageUrl: item.avatarUrl!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => _monogram(vox, size),
+        errorWidget: (_, _, _) => _monogram(vox, size),
+      );
+    } else {
+      image = _monogram(vox, size);
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: vox.border, width: 1.0),
+          ),
+          child: ClipOval(child: image),
+        ),
+        if (showOnlineDot && item.isOnline)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: radius * 0.55,
+              height: radius * 0.55,
+              decoration: BoxDecoration(
+                color: const Color(0xFF00E676),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  width: 1.8,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _monogram(AmoraLivColors vox, double size) {
+    final initial =
+        item.name.trim().isNotEmpty ? item.name.trim()[0].toUpperCase() : '?';
+    return Container(
+      width: size,
+      height: size,
+      color: AppColors.brandPink.withValues(alpha: 0.14),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: AppColors.brandPink,
+          fontWeight: FontWeight.w800,
+          fontSize: size * 0.4,
+        ),
+      ),
+    );
+  }
+}
 
 class CreateNewListScreen extends ConsumerStatefulWidget {
   const CreateNewListScreen({super.key});
@@ -30,25 +146,22 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
   }
 
   void _openAddChatsPicker() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _AddChatsPickerSheet(
-        initialSelectedIds: _selectedChats.map((c) => c.id).toSet(),
-        onSelected: (List<ChatCreatorItem> picked) {
-          setState(() {
-            _selectedChats.clear();
-            _selectedChats.addAll(picked);
-          });
-        },
-      ),
+    showAddFolderMembersSheet(
+      context,
+      initialSelectedIds: _selectedChats.map((c) => c.id).toSet(),
+      onSelected: (List<ChatCreatorItem> picked) {
+        setState(() {
+          _selectedChats.clear();
+          _selectedChats.addAll(picked);
+        });
+      },
     );
   }
 
   void _createList() {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter a list name'),
@@ -59,11 +172,12 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
       return;
     }
 
-    ref.read(chatFoldersProvider.notifier).addFolder(
+    final created = ref.read(chatFoldersProvider.notifier).addFolder(
           name,
           _selectedChats.map((c) => c.id).toList(),
         );
 
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('List "$name" created successfully!'),
@@ -72,7 +186,8 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
       ),
     );
 
-    Navigator.pop(context);
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.pop<ChatFolder>(context, created);
   }
 
   @override
@@ -242,19 +357,10 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  CircleAvatar(
+                                  FolderMemberAvatar(
+                                    item: chat,
                                     radius: 18,
-                                    backgroundImage: chat.assetAvatar != null
-                                        ? AssetImage(chat.assetAvatar!) as ImageProvider
-                                        : null,
-                                    child: chat.assetAvatar == null
-                                        ? Text(
-                                            chat.name.isNotEmpty
-                                                ? chat.name[0].toUpperCase()
-                                                : '?',
-                                            style: const TextStyle(fontWeight: FontWeight.bold),
-                                          )
-                                        : null,
+                                    showOnlineDot: true,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -340,78 +446,129 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
   }
 }
 
-class _AddChatsPickerSheet extends StatefulWidget {
+class _AddChatsPickerSheet extends ConsumerStatefulWidget {
   final Set<String> initialSelectedIds;
   final ValueChanged<List<ChatCreatorItem>> onSelected;
+  final String title;
+  final String confirmLabel;
 
   const _AddChatsPickerSheet({
     required this.initialSelectedIds,
     required this.onSelected,
+    required this.title,
+    required this.confirmLabel,
   });
 
   @override
-  State<_AddChatsPickerSheet> createState() => _AddChatsPickerSheetState();
+  ConsumerState<_AddChatsPickerSheet> createState() => _AddChatsPickerSheetState();
 }
 
-class _AddChatsPickerSheetState extends State<_AddChatsPickerSheet> {
+class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
   late Set<String> _selectedIds;
   String _search = '';
+  List<ChatCreatorItem> _allUsers = const [];
 
   @override
   void initState() {
     super.initState();
     _selectedIds = Set.from(widget.initialSelectedIds);
+    // Start with immediate defaults so first frame is never empty, then merge recent threads.
+    _allUsers = [...defaultChatCreators, ...suggestedFolderCreators];
+    _loadUsers();
+  }
+
+  Future<void> _loadUsers() async {
+    ChatRepository? repo;
+    try {
+      repo = ref.read(chatRepositoryProvider);
+    } catch (_) {
+      repo = sl.isRegistered<ChatRepository>() ? sl<ChatRepository>() : null;
+    }
+    final loaded = await loadFolderSelectableUsers(repo);
+    final seenIds = loaded.map((u) => u.id).toSet();
+    final merged = [
+      ...loaded,
+      for (final selectedId in _selectedIds)
+        if (!seenIds.contains(selectedId)) resolveChatUserItem(selectedId),
+    ];
+    if (!mounted) return;
+    setState(() => _allUsers = merged);
   }
 
   @override
   Widget build(BuildContext context) {
     final vox = context.amoraliv;
-    final all = defaultChatCreators;
+    final all = _allUsers;
     final filtered = _search.trim().isEmpty
         ? all
-        : all.where((c) => c.name.toLowerCase().contains(_search.toLowerCase())).toList();
+        : all
+            .where((c) =>
+                c.name.toLowerCase().contains(_search.toLowerCase()) ||
+                c.bio.toLowerCase().contains(_search.toLowerCase()))
+            .toList();
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      decoration: BoxDecoration(
-        color: vox.card,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: vox.border,
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Select Chats',
-                    style: TextStyle(
-                      fontFamily: 'Roboto',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: vox.ink,
-                    ),
-                  ),
+    final size = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight =
+        (size.height - bottomInset - 48).clamp(240.0, size.height * 0.78);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SizedBox(
+        height: availableHeight,
+        child: Material(
+          color: vox.card,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: vox.border,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                TextButton(
-                  onPressed: () {
-                    final picked = all.where((c) => _selectedIds.contains(c.id)).toList();
-                    widget.onSelected(picked);
-                    Navigator.pop(context);
-                  },
-                  child: const Text(
-                    'Done',
-                    style: TextStyle(
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: vox.ink,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        final byId = {for (final u in all) u.id: u};
+                        final picked = [
+                          for (final id in _selectedIds)
+                            byId[id] ?? resolveChatUserItem(id),
+                        ];
+                        for (final item in picked) {
+                          ChatRepository.registerChatPeer(
+                            authId: item.id,
+                            displayName: item.name,
+                            avatarUrl: item.avatarUrl,
+                            assetAvatar: item.assetAvatar,
+                            isOnline: item.isOnline,
+                          );
+                        }
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        widget.onSelected(picked);
+                        Navigator.pop(context);
+                      },
+                  child: Text(
+                    widget.confirmLabel,
+                    style: const TextStyle(
                       color: AppColors.brandPink,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -440,7 +597,7 @@ class _AddChatsPickerSheetState extends State<_AddChatsPickerSheet> {
                       onChanged: (v) => setState(() => _search = v),
                       style: TextStyle(fontSize: 14, color: vox.ink),
                       decoration: InputDecoration(
-                        hintText: 'Search chats...',
+                        hintText: 'Search chats or creators...',
                         hintStyle: TextStyle(fontSize: 14, color: vox.muted),
                         border: InputBorder.none,
                         isDense: true,
@@ -469,17 +626,10 @@ class _AddChatsPickerSheetState extends State<_AddChatsPickerSheet> {
                       }
                     });
                   },
-                  leading: CircleAvatar(
+                  leading: FolderMemberAvatar(
+                    item: item,
                     radius: 20,
-                    backgroundImage: item.assetAvatar != null
-                        ? AssetImage(item.assetAvatar!) as ImageProvider
-                        : null,
-                    child: item.assetAvatar == null
-                        ? Text(
-                            item.name.isNotEmpty ? item.name[0].toUpperCase() : '?',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          )
-                        : null,
+                    showOnlineDot: true,
                   ),
                   title: Text(
                     item.name,
@@ -515,6 +665,8 @@ class _AddChatsPickerSheetState extends State<_AddChatsPickerSheet> {
             ),
           ),
         ],
+        ),
+      ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amoraliv_widgets.dart';
 import '../data/chat_repository.dart';
+import 'chat_folder_detail_screen.dart';
 import 'chat_providers.dart';
 import 'chat_thread_screen.dart';
 import 'create_new_list_screen.dart';
@@ -160,9 +161,47 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
     );
   }
 
+  Future<void> _openCreateNewList() async {
+    final created = await Navigator.of(context).push<ChatFolder>(
+      MaterialPageRoute(builder: (_) => const CreateNewListScreen()),
+    );
+    if (!mounted) return;
+    if (created != null && Navigator.of(context).canPop()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(created.id);
+        }
+      });
+    }
+  }
+
+  void _openFolderDetail(ChatFolder folder) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatFolderDetailScreen(folderId: folder.id),
+      ),
+    );
+  }
+
+  void _addOthersToFolder(ChatFolder folder) {
+    showAddFolderMembersSheet(
+      context,
+      title: 'Add to "${folder.name}"',
+      confirmLabel: 'Save',
+      initialSelectedIds: folder.chatUserIds.toSet(),
+      onSelected: (picked) {
+        ref
+            .read(chatFoldersProvider.notifier)
+            .updateFolderMembers(folder.id, picked.map((c) => c.id).toList());
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vox = context.amoraliv;
+    final folders = ref.watch(chatFoldersProvider);
     final allCreators = defaultChatCreators;
     final filtered = _query.isEmpty
         ? allCreators
@@ -280,10 +319,25 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
                     _actionRow(
                       icon: LucideIcons.folder,
                       title: 'New Folder',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const CreateNewListScreen()),
-                      ),
+                      onTap: _openCreateNewList,
                     ),
+                    if (folders.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                        child: Text(
+                          'Folders',
+                          style: TextStyle(
+                            color: vox.muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                      for (final folder in folders)
+                        _folderRow(folder, vox),
+                    ],
                     const SizedBox(height: 12),
                   ],
 
@@ -310,6 +364,82 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
     );
   }
 
+  Widget _folderRow(ChatFolder folder, AmoraLivColors vox) {
+    final count = folder.chatUserIds.length;
+    final subtitle = count == 0
+        ? 'No people added yet'
+        : '$count ${count == 1 ? 'person' : 'people'}';
+    return InkWell(
+      onTap: () => _openFolderDetail(folder),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.brandPink.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                LucideIcons.folder,
+                color: AppColors.brandPink,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    folder.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: vox.ink,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: vox.muted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => _addOthersToFolder(folder),
+              icon: const Icon(
+                LucideIcons.userPlus,
+                size: 16,
+                color: AppColors.brandPink,
+              ),
+              label: const Text(
+                'Add',
+                style: TextStyle(
+                  color: AppColors.brandPink,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _actionRow({
     required IconData icon,
     required String title,
@@ -328,13 +458,17 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
               size: 22,
             ),
             const SizedBox(width: 20),
-            Text(
-              title,
-              style: const TextStyle(
-                color: AppColors.brandPink,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.1,
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.brandPink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
+                ),
               ),
             ),
           ],

@@ -10,9 +10,11 @@ import '../../../core/widgets/presence_avatar.dart';
 import '../../../core/widgets/amoraliv_widgets.dart';
 import '../../profile/data/profile_repository.dart';
 import '../data/chat_repository.dart';
+import 'chat_folder_detail_screen.dart';
 import 'chat_providers.dart';
 import 'chat_requests_screen.dart';
 import 'chat_thread_screen.dart';
+import 'create_new_list_screen.dart';
 import 'new_message_screen.dart';
 
 class ChatListScreen extends ConsumerStatefulWidget {
@@ -149,12 +151,22 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                   icon: LucideIcons.squarePen,
                   tint: AppColors.brandPink,
                   tooltip: 'New message',
-                  onPressed: () {
-                    Navigator.of(context).push(
+                  onPressed: () async {
+                    final createdFolderId =
+                        await Navigator.of(context).push<String>(
                       MaterialPageRoute(
                         builder: (_) => const NewMessageScreen(),
                       ),
-                    ).then((_) => _refresh());
+                    );
+                    if (!mounted) return;
+                    await _refresh();
+                    if (!mounted) return;
+                    if (createdFolderId != null && createdFolderId.isNotEmpty) {
+                      setState(() {
+                        _searchOpen = false;
+                        _selectedFolderId = createdFolderId;
+                      });
+                    }
                   },
                 ),
               ],
@@ -227,30 +239,96 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             if (folders.isNotEmpty && !_searchOpen)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: SizedBox(
-                  height: 34,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _folderChip(
-                        label: 'All Chats',
-                        isSelected: _selectedFolderId == null,
-                        onTap: () => setState(() => _selectedFolderId = null),
-                        vox: vox,
-                      ),
-                      const SizedBox(width: 8),
-                      for (final f in folders)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: _folderChip(
-                            label: f.name,
-                            isSelected: _selectedFolderId == f.id,
-                            onTap: () => setState(() => _selectedFolderId = f.id),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 34,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          _folderChip(
+                            label: 'All Chats',
+                            isSelected: _selectedFolder(folders) == null,
+                            onTap: () => setState(() => _selectedFolderId = null),
                             vox: vox,
                           ),
+                          const SizedBox(width: 8),
+                          for (final f in folders)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: _folderChip(
+                                label: f.name,
+                                isSelected: _selectedFolder(folders)?.id == f.id,
+                                onTap: () => setState(() => _selectedFolderId = f.id),
+                                vox: vox,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (_selectedFolder(folders) case final selected?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${selected.name} · ${selected.chatUserIds.length} ${selected.chatUserIds.length == 1 ? 'person' : 'people'}',
+                                style: TextStyle(
+                                  color: vox.muted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => showAddFolderMembersSheet(
+                                context,
+                                title: 'Add to "${selected.name}"',
+                                confirmLabel: 'Save',
+                                initialSelectedIds: selected.chatUserIds.toSet(),
+                                onSelected: (picked) {
+                                  ref
+                                      .read(chatFoldersProvider.notifier)
+                                      .updateFolderMembers(
+                                        selected.id,
+                                        picked.map((c) => c.id).toList(),
+                                      );
+                                },
+                              ),
+                              icon: const Icon(
+                                LucideIcons.userPlus,
+                                size: 15,
+                                color: AppColors.brandPink,
+                              ),
+                              label: const Text(
+                                'Add',
+                                style: TextStyle(
+                                  color: AppColors.brandPink,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Manage folder',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatFolderDetailScreen(
+                                      folderId: selected.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: Icon(Icons.more_horiz, size: 19, color: vox.muted),
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
 
@@ -263,15 +341,41 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       child: _loading && _threads.isEmpty
                           ? const AmoraLivListShimmer()
                           : _getDisplayThreads(folders).isEmpty
-                              ? ListView(children: const [
-                                  AmoraLivEmptyState(
-                                    icon: LucideIcons.messageCircle,
-                                    color: AppColors.brandPink,
-                                    title: 'No conversations yet',
-                                    subtitle:
-                                        'When you start chatting with someone, threads will show up here.',
+                              ? LayoutBuilder(
+                                  builder: (context, constraints) =>
+                                      SingleChildScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minHeight: constraints.maxHeight,
+                                      ),
+                                      child: Center(
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 420,
+                                          ),
+                                          child: Builder(
+                                            builder: (context) {
+                                              final selected =
+                                                  _selectedFolder(folders);
+                                              return AmoraLivEmptyState(
+                                                icon: LucideIcons.messageCircle,
+                                                color: AppColors.brandPink,
+                                                title: selected != null
+                                                    ? 'No one in "${selected.name}" yet'
+                                                    : 'No conversations yet',
+                                                subtitle: selected != null
+                                                    ? 'Add others to this folder to organize your conversations.'
+                                                    : 'When you start chatting with someone, threads will show up here.',
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ])
+                                )
                               : ListView.separated(
                                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
                                   itemCount: _getDisplayThreads(folders).length,
@@ -289,14 +393,31 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
   }
 
+  ChatFolder? _selectedFolder(List<ChatFolder> folders) {
+    if (_selectedFolderId == null) return null;
+    for (final f in folders) {
+      if (f.id == _selectedFolderId) return f;
+    }
+    return null;
+  }
+
   List<ChatThread> _getDisplayThreads(List<ChatFolder> folders) {
-    if (_selectedFolderId == null) return _threads;
-    final folder = folders.firstWhere(
-      (f) => f.id == _selectedFolderId,
-      orElse: () => const ChatFolder(id: '', name: '', chatUserIds: [], createdAt: null),
-    );
-    if (folder.id.isEmpty) return _threads;
-    return _threads.where((t) => folder.chatUserIds.contains(t.otherAuthId)).toList();
+    final folder = _selectedFolder(folders);
+    if (folder == null) return _threads;
+    final byOtherId = {for (final t in _threads) t.otherAuthId: t};
+    return [
+      for (final userId in folder.chatUserIds)
+        byOtherId[userId] ??
+            ChatThread(
+              id: 'folder_member_$userId',
+              boyId: 'my_auth_id',
+              girlId: userId,
+              otherAuthId: userId,
+              lastMessagePreview: 'Tap to start a conversation',
+              lastMessageAt: null,
+              unread: 0,
+            ),
+    ];
   }
 
   Widget _folderChip({
