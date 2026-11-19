@@ -60,6 +60,26 @@ class MainActivity : FlutterFragmentActivity() {
                     val entered = enterPip()
                     result.success(entered)
                 }
+                "setMaxBrightness" -> {
+                    runOnUiThread {
+                        try {
+                            val params = window.attributes
+                            params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                            window.attributes = params
+                        } catch (_: Exception) {}
+                    }
+                    result.success(true)
+                }
+                "restoreBrightness" -> {
+                    runOnUiThread {
+                        try {
+                            val params = window.attributes
+                            params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                            window.attributes = params
+                        } catch (_: Exception) {}
+                    }
+                    result.success(true)
+                }
                 else -> {
                     result.notImplemented()
                 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:amoraliv/features/live/data/live_repository.dart';
 import 'package:amoraliv/features/live/presentation/pip_permission_service.dart';
 import 'package:amoraliv/features/live/presentation/live_mini_player_service.dart';
+import 'package:amoraliv/features/profile/presentation/qr_code_screen.dart';
 import 'package:amoraliv/features/profile/presentation/settings_screen.dart';
 
 void main() {
@@ -31,6 +32,10 @@ void main() {
           case 'enterPip':
             return true;
           case 'openPipSettings':
+            return true;
+          case 'setMaxBrightness':
+            return true;
+          case 'restoreBrightness':
             return true;
           default:
             return null;
@@ -305,5 +310,53 @@ void main() {
 
     LiveMiniPlayerService.instance.close();
     await tester.pump();
+  });
+
+  testWidgets('Opening My Amora Code (QrCodeScreen) boosts brightness and closing restores it', (tester) async {
+    channelCalls.clear();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const QrCodeScreen(
+                        profile: null,
+                        referralCode: 'AMORA123',
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('OpenAmoraCode'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('OpenAmoraCode'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('My Amora Code'), findsOneWidget);
+    expect(
+      channelCalls.any((c) => c.method == 'setMaxBrightness'),
+      isTrue,
+    );
+
+    // Pop QrCodeScreen via back button -> should restore brightness.
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(
+      channelCalls.any((c) => c.method == 'restoreBrightness'),
+      isTrue,
+    );
   });
 }
