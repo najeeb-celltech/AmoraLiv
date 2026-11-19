@@ -68,6 +68,9 @@ dependencies:
   local_auth: ^3.0.2
   video_player: ^2.14.0
   flutter_glitter_effect: ^1.0.3
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  path_provider: ^2.1.6
 
 dependency_overrides:
   # Force a modern flutter_web_auth_2 that compiles against AGP 8.9 + Kotlin 2.1.

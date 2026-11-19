@@ -708,35 +708,47 @@ class ChatRepository {
     return ChatMessage.fromDoc(doc);
   }
 
+  Future<String?> _uploadChatMedia(String filePath) async {
+    if (useMockChatData) return filePath;
+    try {
+      final me = await _myId();
+      final file = await _svc.storage.createFile(
+        bucketId: AppEnv.chatMediaBucket,
+        fileId: ID.unique(),
+        file: InputFile.fromPath(path: filePath),
+        permissions: [
+          Permission.read(Role.users()),
+          Permission.update(Role.user(me)),
+          Permission.delete(Role.user(me)),
+        ],
+      );
+      return file.$id;
+    } catch (_) {
+      return filePath;
+    }
+  }
+
   Future<ChatMessage> sendPhotoMessage({
     required ChatThread thread,
     required String filePath,
   }) async {
-    String? uploadedFileId;
-    if (!useMockChatData) {
-      try {
-        final me = await _myId();
-        final file = await _svc.storage.createFile(
-          bucketId: AppEnv.chatMediaBucket,
-          fileId: ID.unique(),
-          file: InputFile.fromPath(path: filePath),
-          permissions: [
-            Permission.read(Role.users()),
-            Permission.update(Role.user(me)),
-            Permission.delete(Role.user(me)),
-          ],
-        );
-        uploadedFileId = file.$id;
-      } catch (_) {
-        uploadedFileId = filePath;
-      }
-    } else {
-      uploadedFileId = filePath;
-    }
-
+    final uploadedFileId = await _uploadChatMedia(filePath);
     return sendMessage(
       thread: thread,
       text: '[Photo] $filePath',
+      mediaFileId: uploadedFileId,
+    );
+  }
+
+  Future<ChatMessage> sendVoiceMessage({
+    required ChatThread thread,
+    required String filePath,
+    required int durationSec,
+  }) async {
+    final uploadedFileId = await _uploadChatMedia(filePath);
+    return sendMessage(
+      thread: thread,
+      text: '[Voice] $durationSec',
       mediaFileId: uploadedFileId,
     );
   }

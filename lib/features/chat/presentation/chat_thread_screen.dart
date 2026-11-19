@@ -33,6 +33,7 @@ import '../../support/presentation/user_report_modal.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../data/chat_repository.dart';
 import 'chat_avatar_navigation.dart';
+import 'chat_voice_controller.dart';
 import 'gif_picker_sheet.dart';
 import 'active_chat_registry.dart';
 import 'chat_providers.dart';
@@ -87,14 +88,21 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
   DateTime _pointerDownTime = DateTime.now();
   late final AnimationController _recordPulseController;
 
-  // Voice playback simulation state
-  String? _playingVoiceId;
-  int _playingProgressMs = 0;
-  Timer? _playbackTimer;
+  // Real voice recording & playback controller
+  late final ChatVoiceController _voiceController;
+
+  String? get _playingVoiceId => _voiceController.playingMessageId;
+  int get _playingProgressMs => _voiceController.playingPositionMs;
+  int get _playingDurationMs => _voiceController.playingDurationMs;
 
   @override
   void initState() {
     super.initState();
+    _voiceController = ChatVoiceController(
+      onPlaybackChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
     _burstAnim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
@@ -116,7 +124,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     _burstAnim.dispose();
     _recordPulseController.dispose();
     _recordTimer?.cancel();
-    _playbackTimer?.cancel();
+    unawaited(_voiceController.dispose());
     _input.removeListener(_onInputChange);
     _presenceRefresh?.cancel();
     _presenceSub?.close();
@@ -340,7 +348,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     await _sendMessageText(text);
   }
 
-  Future<void> _sendMessageText(String text) async {
+  Future<void> _sendMessageText(
+    String text, {
+    String? voiceFilePath,
+    int? voiceDurationSec,
+  }) async {
     if (text.isEmpty || _thread == null) return;
     final repo = ref.read(chatRepositoryProvider);
 
@@ -353,6 +365,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
         senderId: _myId ?? '',
         receiverId: _thread!.otherAuthId,
         text: text,
+        mediaFileId: voiceFilePath,
         createdAt: DateTime.now(),
         chargeStatus: 'pending',
       ));
@@ -360,7 +373,25 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     _scrollToBottom();
 
     try {
-      final sent = await repo.sendMessage(thread: _thread!, text: text);
+      ChatMessage sent;
+      if (voiceFilePath != null && voiceFilePath.isNotEmpty) {
+        try {
+          sent = await repo.sendVoiceMessage(
+            thread: _thread!,
+            filePath: voiceFilePath,
+            durationSec: voiceDurationSec ?? 1,
+          );
+        } on UnimplementedError {
+          sent = await repo.sendMessage(
+            thread: _thread!,
+            text: text,
+            mediaFileId: voiceFilePath,
+          );
+        }
+        _voiceController.cacheLocalPath(sent.id, voiceFilePath);
+      } else {
+        sent = await repo.sendMessage(thread: _thread!, text: text);
+      }
       if (!mounted) return;
       setState(() {
         final tempIdx = _messages.indexWhere((m) => m.id == tempId);
@@ -1639,12 +1670,18 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     if (duration <= 0) duration = 3;
 
     final isPlaying = _playingVoiceId == m.id;
-    final progressFraction = isPlaying && duration > 0
-        ? (_playingProgressMs / (duration * 1000)).clamp(0.0, 1.0)
+    final effectiveTotalMs = isPlaying && _playingDurationMs > 0
+        ? _playingDurationMs
+        : duration * 1000;
+    final effectiveDurationSec = (effectiveTotalMs / 1000).ceil().clamp(1, 3600);
+    final progressFraction = isPlaying && effectiveTotalMs > 0
+        ? (_playingProgressMs / effectiveTotalMs).clamp(0.0, 1.0)
         : 0.0;
 
     final remainingSec = isPlaying
-        ? ((duration * 1000 - _playingProgressMs) / 1000).ceil().clamp(0, duration)
+        ? ((effectiveTotalMs - _playingProgressMs) / 1000)
+            .ceil()
+            .clamp(0, effectiveDurationSec)
         : duration;
 
     final durationStr = '0:${remainingSec.toString().padLeft(2, '0')}';
@@ -1685,7 +1722,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               TapBounce(
-                onTap: () => _togglePlayVoice(m.id, duration),
+                onTap: () => _togglePlayVoice(m, duration),
                 child: Container(
                   width: 38,
                   height: 38,
@@ -1779,36 +1816,41 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     );
   }
 
-  void _togglePlayVoice(String id, int durationSec) {
-    if (_playingVoiceId == id) {
-      _playbackTimer?.cancel();
-      setState(() {
-        _playingVoiceId = null;
-        _playingProgressMs = 0;
-      });
-      return;
+  Future<void> _togglePlayVoice(ChatMessage m, int durationSec) async {
+    final result = await _voiceController.togglePlay(
+      messageId: m.id,
+      mediaSource: m.mediaFileId,
+      fallbackDurationSec: durationSec,
+    );
+    if (!mounted) return;
+    if (result == VoicePlayResult.noAudioFile) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Audio unavailable for this voice note'),
+          duration: Duration(milliseconds: 1500),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (result == VoicePlayResult.unavailable) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Audio playback unavailable. Please rebuild and restart the app.'),
+          duration: Duration(milliseconds: 1800),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (result == VoicePlayResult.error) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not play voice note'),
+          duration: Duration(milliseconds: 1500),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
-    _playbackTimer?.cancel();
-    setState(() {
-      _playingVoiceId = id;
-      _playingProgressMs = 0;
-    });
-    const stepMs = 100;
-    final totalMs = durationSec * 1000;
-    _playbackTimer = Timer.periodic(const Duration(milliseconds: stepMs), (t) {
-      if (!mounted || _playingVoiceId != id) {
-        t.cancel();
-        return;
-      }
-      setState(() {
-        _playingProgressMs += stepMs;
-        if (_playingProgressMs >= totalMs) {
-          t.cancel();
-          _playingVoiceId = null;
-          _playingProgressMs = 0;
-        }
-      });
-    });
   }
 
   String _timeLabel(DateTime t) {
@@ -2526,6 +2568,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
       _isRecording = true;
     });
 
+    unawaited(_beginAudioCapture());
+
     _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || !_isRecording) {
         timer.cancel();
@@ -2535,6 +2579,73 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
         _recordDurationSeconds++;
       });
     });
+  }
+
+  Future<void> _beginAudioCapture() async {
+    final result = await _voiceController.startRecording();
+    if (!mounted || !_isRecording) return;
+    if (result == VoiceStartResult.permissionDenied) {
+      _cancelVoiceRecording(showFeedback: false);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Microphone permission is required to record voice notes'),
+          duration: Duration(milliseconds: 2000),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (result == VoiceStartResult.permissionRequestedInterrupted) {
+      _cancelVoiceRecording(showFeedback: false);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Microphone enabled — hold to record'),
+          duration: Duration(milliseconds: 1600),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (result == VoiceStartResult.unavailable) {
+      _cancelVoiceRecording(showFeedback: false);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Voice recording unavailable. Please rebuild and restart the app.'),
+          duration: Duration(milliseconds: 2200),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _finishAndSendVoiceRecording(int duration) async {
+    final recordedPath = await _voiceController.stopRecording();
+    if (!mounted) return;
+    if (recordedPath != null && recordedPath.isNotEmpty) {
+      await _sendMessageText(
+        '[Voice] $duration',
+        voiceFilePath: recordedPath,
+        voiceDurationSec: duration,
+      );
+    } else if (_voiceController.lastStartResult == VoiceStartResult.unavailable) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Voice recording unavailable. Please rebuild and restart the app.'),
+          duration: Duration(milliseconds: 2200),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (_voiceController.lastStartResult != VoiceStartResult.permissionDenied &&
+        _voiceController.lastStartResult != VoiceStartResult.permissionRequestedInterrupted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not record voice note. Please hold longer and try again.'),
+          duration: Duration(milliseconds: 1800),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -2572,6 +2683,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     });
 
     if (wasCancelled) {
+      unawaited(_voiceController.cancelRecording());
       HapticFeedback.mediumImpact();
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -2593,6 +2705,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
     }
 
     if (isShortTap) {
+      unawaited(_voiceController.cancelRecording());
       // Short tap - show hint
       HapticFeedback.selectionClick();
       if (mounted) {
@@ -2616,10 +2729,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
 
     // Finished recording! Send voice note
     HapticFeedback.mediumImpact();
-    await _sendMessageText('[Voice] $duration');
+    await _finishAndSendVoiceRecording(duration);
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    if (!_isRecording) return;
     if (_willCancelOnRelease) {
       _cancelVoiceRecording(showFeedback: true);
     } else {
@@ -2637,7 +2751,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
           _recordDurationSeconds = 0;
           _dragOffset = 0.0;
         });
-        _sendMessageText('[Voice] $duration');
+        unawaited(_finishAndSendVoiceRecording(duration));
       } else {
         _cancelVoiceRecording();
       }
@@ -2647,6 +2761,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen>
   void _cancelVoiceRecording({bool showFeedback = false}) {
     _recordTimer?.cancel();
     _recordPulseController.stop();
+    unawaited(_voiceController.cancelRecording());
     setState(() {
       _isRecording = false;
       _willCancelOnRelease = false;
