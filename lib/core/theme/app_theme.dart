@@ -195,6 +195,12 @@ ThemeData buildDarkTheme() {
 ThemeData _finishTheme(ThemeData base, {required Color ink, required Color border}) {
   final vox = base.extension<AmoraLivColors>() ?? AmoraLivColors.light;
   return base.copyWith(
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(
+        Icons.arrow_back_ios_new_rounded,
+        size: 20,
+      ),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: base.scaffoldBackgroundColor,
       foregroundColor: ink,

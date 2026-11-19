@@ -29,7 +29,7 @@ class _GiftsCollectionScreenState extends State<GiftsCollectionScreen> {
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: vox.ink),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: vox.ink, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,

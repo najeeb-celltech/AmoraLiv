@@ -24,7 +24,7 @@ class _ContentPreferencesScreenState extends State<ContentPreferencesScreen> {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,

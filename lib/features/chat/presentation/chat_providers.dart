@@ -310,7 +310,11 @@ Future<List<ChatCreatorItem>> loadFolderSelectableUsers(
     try {
       final threads = await repo.listMyThreads(limit: 50);
       for (final t in threads) {
-        if (t.otherAuthId.isEmpty || !seen.add(t.otherAuthId)) continue;
+        if (t.otherAuthId.isEmpty ||
+            t.otherAuthId == 'mock_amora' ||
+            !seen.add(t.otherAuthId)) {
+          continue;
+        }
         String resolvedName = ChatRepository.nameFor(t.otherAuthId);
         try {
           resolvedName = await repo.displayNameFor(t.otherAuthId);

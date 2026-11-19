@@ -47,7 +47,11 @@ class _ConnectPhoneScreenState extends State<ConnectPhoneScreen> {
           statusBarIconBrightness: context.isDark ? Brightness.light : Brightness.dark,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.amoraliv.ink),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: context.amoraliv.ink,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),

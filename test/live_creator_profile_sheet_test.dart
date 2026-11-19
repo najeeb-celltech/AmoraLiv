@@ -271,12 +271,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify top header elements are visible and properly laid out
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsWidgets);
       expect(find.byIcon(Icons.reply_rounded), findsOneWidget);
       expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 
       // Verify back button taps correctly
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
       await tester.pump();
       expect(closed, isTrue);
     }

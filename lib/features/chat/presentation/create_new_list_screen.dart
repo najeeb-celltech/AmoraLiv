@@ -12,7 +12,8 @@ import 'chat_providers.dart';
 /// Opens a bottom sheet to select existing chats or creators to include in a folder.
 Future<void> showAddFolderMembersSheet(
   BuildContext context, {
-  required Set<String> initialSelectedIds,
+  Set<String> initialSelectedIds = const {},
+  Set<String> excludedIds = const {},
   required ValueChanged<List<ChatCreatorItem>> onSelected,
   String title = 'Select Chats',
   String confirmLabel = 'Done',
@@ -23,6 +24,7 @@ Future<void> showAddFolderMembersSheet(
     backgroundColor: Colors.transparent,
     builder: (_) => _AddChatsPickerSheet(
       initialSelectedIds: initialSelectedIds,
+      excludedIds: excludedIds,
       onSelected: onSelected,
       title: title,
       confirmLabel: confirmLabel,
@@ -148,11 +150,14 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
   void _openAddChatsPicker() {
     showAddFolderMembersSheet(
       context,
-      initialSelectedIds: _selectedChats.map((c) => c.id).toSet(),
+      excludedIds: _selectedChats.map((c) => c.id).toSet(),
       onSelected: (List<ChatCreatorItem> picked) {
         setState(() {
-          _selectedChats.clear();
-          _selectedChats.addAll(picked);
+          for (final item in picked) {
+            if (!_selectedChats.any((c) => c.id == item.id)) {
+              _selectedChats.add(item);
+            }
+          }
         });
       },
     );
@@ -448,12 +453,14 @@ class _CreateNewListScreenState extends ConsumerState<CreateNewListScreen> {
 
 class _AddChatsPickerSheet extends ConsumerStatefulWidget {
   final Set<String> initialSelectedIds;
+  final Set<String> excludedIds;
   final ValueChanged<List<ChatCreatorItem>> onSelected;
   final String title;
   final String confirmLabel;
 
   const _AddChatsPickerSheet({
     required this.initialSelectedIds,
+    required this.excludedIds,
     required this.onSelected,
     required this.title,
     required this.confirmLabel,
@@ -469,12 +476,21 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
   String _search = '';
   List<ChatCreatorItem> _allUsers = const [];
 
+  Set<String> get _hiddenIds => {...widget.excludedIds, 'mock_amora'};
+
   @override
   void initState() {
     super.initState();
-    _selectedIds = Set.from(widget.initialSelectedIds);
+    final hidden = _hiddenIds;
+    _selectedIds = {
+      for (final id in widget.initialSelectedIds)
+        if (!hidden.contains(id)) id,
+    };
     // Start with immediate defaults so first frame is never empty, then merge recent threads.
-    _allUsers = [...defaultChatCreators, ...suggestedFolderCreators];
+    _allUsers = [
+      for (final u in [...defaultChatCreators, ...suggestedFolderCreators])
+        if (!hidden.contains(u.id)) u,
+    ];
     _loadUsers();
   }
 
@@ -491,12 +507,16 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
     } catch (_) {
       repo = sl.isRegistered<ChatRepository>() ? sl<ChatRepository>() : null;
     }
-    final loaded = await loadFolderSelectableUsers(repo);
+    final hidden = _hiddenIds;
+    final loaded = (await loadFolderSelectableUsers(repo))
+        .where((u) => !hidden.contains(u.id))
+        .toList();
     final seenIds = loaded.map((u) => u.id).toSet();
     final merged = [
       ...loaded,
       for (final selectedId in _selectedIds)
-        if (!seenIds.contains(selectedId)) resolveChatUserItem(selectedId),
+        if (!seenIds.contains(selectedId) && !hidden.contains(selectedId))
+          resolveChatUserItem(selectedId),
     ];
     if (!mounted) return;
     setState(() => _allUsers = merged);
@@ -505,7 +525,8 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final vox = context.amoraliv;
-    final all = _allUsers;
+    final hidden = _hiddenIds;
+    final all = _allUsers.where((u) => !hidden.contains(u.id)).toList();
     final filtered = _search.trim().isEmpty
         ? all
         : all
@@ -658,7 +679,9 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Text(
-                        'No chats or creators found for "${_search.trim()}"',
+                        all.isEmpty
+                            ? 'Everyone available is already in this folder'
+                            : 'No chats or creators found for "${_search.trim()}"',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: vox.muted, fontSize: 14),
                       ),

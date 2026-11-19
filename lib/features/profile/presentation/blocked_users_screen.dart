@@ -27,7 +27,7 @@ class BlockedUsersScreen extends ConsumerWidget {
           statusBarIconBrightness: Brightness.light,
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,

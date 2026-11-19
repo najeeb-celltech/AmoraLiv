@@ -444,9 +444,9 @@ class _LiveCreatorProfileSheetState
                                 height: 44,
                                 alignment: Alignment.center,
                                 child: const Icon(
-                                  Icons.arrow_back_rounded,
+                                  Icons.arrow_back_ios_new_rounded,
                                   color: Colors.white,
-                                  size: 26,
+                                  size: 20,
                                   shadows: [
                                     Shadow(
                                       color: Colors.black,

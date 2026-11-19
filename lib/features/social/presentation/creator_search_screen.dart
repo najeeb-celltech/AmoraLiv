@@ -512,9 +512,9 @@ class _CreatorSearchScreenState extends ConsumerState<CreatorSearchScreen> {
                       alignment: Alignment.centerLeft,
                       child: IconButton(
                         icon: Icon(
-                          Icons.arrow_back,
+                          Icons.arrow_back_ios_new_rounded,
                           color: vox.ink,
-                          size: 24,
+                          size: 20,
                         ),
                         onPressed: () => Navigator.of(context).pop(),
                       ),

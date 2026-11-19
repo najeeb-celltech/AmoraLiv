@@ -19,16 +19,14 @@ class LeaderboardButton extends StatelessWidget {
     final vox = context.amoraliv;
     return TapBounce(
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
       },
       child: SizedBox(
         width: 42,
         height: 42,
-        child: Center(
-          child: AmoraLeaderboardIcon(color: vox.ink, size: 24),
-        ),
+        child: Center(child: AmoraLeaderboardIcon(color: vox.ink, size: 24)),
       ),
     );
   }
@@ -176,10 +174,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   }
 
   LeaderboardWindow get _currentWindow => switch (_selectedTimeframe) {
-        0 => LeaderboardWindow.daily,
-        1 => LeaderboardWindow.weekly,
-        _ => LeaderboardWindow.lifetime,
-      };
+    0 => LeaderboardWindow.daily,
+    1 => LeaderboardWindow.weekly,
+    _ => LeaderboardWindow.lifetime,
+  };
 
   Future<void> _load({bool force = false}) async {
     try {
@@ -258,9 +256,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   children: [
                     IconButton(
                       icon: Icon(
-                        Icons.arrow_back,
+                        Icons.arrow_back_ios_new_rounded,
                         color: vox.ink,
-                        size: 24,
+                        size: 20,
                       ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -271,13 +269,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 6),
+                          horizontal: 6,
+                          vertical: 6,
+                        ),
                         child: Text(
                           'Creators',
                           style: TextStyle(
-                            color: _selectedCategory == 0
-                                ? vox.ink
-                                : vox.muted,
+                            color: _selectedCategory == 0 ? vox.ink : vox.muted,
                             fontSize: 18,
                             fontWeight: FontWeight.w500,
                             letterSpacing: -0.2,
@@ -293,13 +291,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 6),
+                          horizontal: 6,
+                          vertical: 6,
+                        ),
                         child: Text(
                           'Family',
                           style: TextStyle(
-                            color: _selectedCategory == 1
-                                ? vox.ink
-                                : vox.muted,
+                            color: _selectedCategory == 1 ? vox.ink : vox.muted,
                             fontSize: 18,
                             fontWeight: FontWeight.w500,
                             letterSpacing: -0.2,
@@ -315,11 +313,16 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
             // 2. Timeframe Filter Toggle matching "My Account > Top Gifters" page: Daily | Weekly | All Time
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 10.0,
+              ),
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF3F4F6),
+                  color: isDark
+                      ? const Color(0xFF2C2C2E)
+                      : const Color(0xFFF3F4F6),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Row(
@@ -355,9 +358,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       const SizedBox(height: 18),
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    return _LeaderboardRowTile(
-                      item: item,
-                    );
+                    return _LeaderboardRowTile(item: item);
                   },
                 ),
               ),
@@ -404,9 +405,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 class _LeaderboardRowTile extends StatelessWidget {
   final _LeaderboardDisplayItem item;
 
-  const _LeaderboardRowTile({
-    required this.item,
-  });
+  const _LeaderboardRowTile({required this.item});
 
   @override
   Widget build(BuildContext context) {
@@ -416,71 +415,66 @@ class _LeaderboardRowTile extends StatelessWidget {
     return SizedBox(
       height: 54,
       child: Row(
-          children: [
-            // 1. Rank Number (1, 2, 3...)
-            SizedBox(
-              width: 26,
-              child: Text(
-                '${item.rank}',
-                style: TextStyle(
-                  color: vox.ink,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Roboto',
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-
-            // 2. Circular Creator Avatar
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isDark
-                    ? const Color(0xFF1E1A24)
-                    : const Color(0xFFE5E7EB),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: _buildAvatar(item, vox),
-            ),
-            const SizedBox(width: 16),
-
-            // 3. Creator / Family Display Name
-            Expanded(
-              child: Text(
-                item.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: vox.ink,
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w400,
-                  fontFamily: 'Roboto',
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // 4. Gem Icon + Coin Count
-            const Text(
-              '💎',
-              style: TextStyle(fontSize: 18),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '${item.coins}',
+        children: [
+          // 1. Rank Number (1, 2, 3...)
+          SizedBox(
+            width: 26,
+            child: Text(
+              '${item.rank}',
               style: TextStyle(
                 color: vox.ink,
-                fontSize: 15.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
                 fontFamily: 'Roboto',
               ),
             ),
-          ],
-        ),
-      );
+          ),
+          const SizedBox(width: 14),
+
+          // 2. Circular Creator Avatar
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isDark ? const Color(0xFF1E1A24) : const Color(0xFFE5E7EB),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _buildAvatar(item, vox),
+          ),
+          const SizedBox(width: 16),
+
+          // 3. Creator / Family Display Name
+          Expanded(
+            child: Text(
+              item.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: vox.ink,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Roboto',
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // 4. Gem Icon + Coin Count
+          const Text('💎', style: TextStyle(fontSize: 18)),
+          const SizedBox(width: 6),
+          Text(
+            '${item.coins}',
+            style: TextStyle(
+              color: vox.ink,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Roboto',
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildAvatar(_LeaderboardDisplayItem item, AmoraLivColors vox) {
@@ -504,10 +498,6 @@ class _LeaderboardRowTile extends StatelessWidget {
   }
 
   Widget _fallbackIcon(AmoraLivColors vox) {
-    return Icon(
-      Iconsax.user,
-      color: vox.muted,
-      size: 24,
-    );
+    return Icon(Iconsax.user, color: vox.muted, size: 24);
   }
 }

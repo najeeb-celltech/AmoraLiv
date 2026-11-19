@@ -73,9 +73,9 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
         ),
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back,
+            Icons.arrow_back_ios_new_rounded,
             color: Colors.white,
-            size: 24,
+            size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),

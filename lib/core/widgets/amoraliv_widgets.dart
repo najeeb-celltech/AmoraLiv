@@ -57,7 +57,11 @@ class AmoraLivBackButton extends StatelessWidget {
         tooltip: label,
         visualDensity: VisualDensity.compact,
         onPressed: enabled ? pop : null,
-        icon: Icon(Icons.arrow_back, color: ink, size: iconSize ?? 24),
+        icon: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: ink,
+          size: iconSize ?? 20,
+        ),
       );
     }
 

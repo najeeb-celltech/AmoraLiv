@@ -60,7 +60,7 @@ void main() {
 
     // Verify Header
     expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
     // Verify Hero Action buttons (Upload & Generate) are removed

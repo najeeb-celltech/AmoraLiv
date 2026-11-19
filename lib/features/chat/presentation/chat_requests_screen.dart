@@ -98,9 +98,9 @@ class _ChatRequestsScreenState extends ConsumerState<ChatRequestsScreen> {
         centerTitle: true,
         leading: IconButton(
           icon: Icon(
-            Icons.arrow_back,
+            Icons.arrow_back_ios_new_rounded,
             color: inkColor,
-            size: 24,
+            size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),

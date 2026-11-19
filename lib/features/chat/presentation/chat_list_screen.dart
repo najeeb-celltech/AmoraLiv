@@ -287,11 +287,11 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                                 context,
                                 title: 'Add to "${selected.name}"',
                                 confirmLabel: 'Save',
-                                initialSelectedIds: selected.chatUserIds.toSet(),
+                                excludedIds: selected.chatUserIds.toSet(),
                                 onSelected: (picked) {
                                   ref
                                       .read(chatFoldersProvider.notifier)
-                                      .updateFolderMembers(
+                                      .addMembersToFolder(
                                         selected.id,
                                         picked.map((c) => c.id).toList(),
                                       );
@@ -435,10 +435,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               ? AppColors.brandPink
               : vox.inputFill,
           borderRadius: BorderRadius.circular(17),
-          border: Border.all(
-            color: isSelected ? AppColors.brandPink : vox.border,
-            width: 1.0,
-          ),
         ),
         alignment: Alignment.center,
         child: Text(

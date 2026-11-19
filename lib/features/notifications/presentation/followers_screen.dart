@@ -293,7 +293,7 @@ class _FollowersScreenState extends ConsumerState<FollowersScreen> {
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: vox.ink),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: vox.ink, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,

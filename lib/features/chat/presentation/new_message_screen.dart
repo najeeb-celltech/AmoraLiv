@@ -189,11 +189,11 @@ class _NewMessageScreenState extends ConsumerState<NewMessageScreen> {
       context,
       title: 'Add to "${folder.name}"',
       confirmLabel: 'Save',
-      initialSelectedIds: folder.chatUserIds.toSet(),
+      excludedIds: folder.chatUserIds.toSet(),
       onSelected: (picked) {
         ref
             .read(chatFoldersProvider.notifier)
-            .updateFolderMembers(folder.id, picked.map((c) => c.id).toList());
+            .addMembersToFolder(folder.id, picked.map((c) => c.id).toList());
       },
     );
   }

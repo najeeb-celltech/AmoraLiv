@@ -253,9 +253,9 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
               child: const Padding(
                 padding: EdgeInsets.all(4),
                 child: Icon(
-                  Icons.arrow_back_rounded,
+                  Icons.arrow_back_ios_new_rounded,
                   color: Colors.white,
-                  size: 22,
+                  size: 20,
                 ),
               ),
             ),
@@ -320,9 +320,9 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
                 child: const Padding(
                   padding: EdgeInsets.all(4),
                   child: Icon(
-                    Icons.arrow_back_rounded,
+                    Icons.arrow_back_ios_new_rounded,
                     color: Colors.white,
-                    size: 22,
+                    size: 20,
                   ),
                 ),
               ),
