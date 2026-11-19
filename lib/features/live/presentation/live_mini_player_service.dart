@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:appwrite/models.dart' as models;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -230,10 +231,23 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
   @override
   void initState() {
     super.initState();
+    if (widget.isHost && sl.isRegistered<ProfileRepository>()) {
+      sl<ProfileRepository>().addListener(_onMyProfileUpdated);
+    }
     _fetchHostAvatarIfNeeded();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _initMedia();
+      }
+    });
+  }
+
+  void _onMyProfileUpdated(models.Document? doc) {
+    if (!mounted) return;
+    final fileId = (doc?.data['avatarFileId'] as String?)?.trim() ?? '';
+    setState(() {
+      if (fileId.isNotEmpty) {
+        _fetchedAvatar = fileId;
       }
     });
   }
@@ -336,6 +350,9 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
 
   @override
   void dispose() {
+    if (widget.isHost && sl.isRegistered<ProfileRepository>()) {
+      sl<ProfileRepository>().removeListener(_onMyProfileUpdated);
+    }
     _hideControlsTimer?.cancel();
     _controller?.dispose();
     if (_zegoViewId != null) {
@@ -678,11 +695,10 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
   String? _fetchedAvatar;
 
   Future<void> _fetchHostAvatarIfNeeded() async {
-    final hostKey = widget.room.hostId.trim();
-    if (hostKey.isEmpty || hostKey == 'host') return;
     try {
-      if (sl.isRegistered<ProfileRepository>()) {
-        final doc = await sl<ProfileRepository>().profileFor(hostKey);
+      if (!sl.isRegistered<ProfileRepository>()) return;
+      if (widget.isHost) {
+        final doc = await sl<ProfileRepository>().loadMyProfile();
         if (doc != null && mounted) {
           final fileId = (doc.data['avatarFileId'] as String?)?.trim() ?? '';
           if (fileId.isNotEmpty && fileId != _fetchedAvatar) {
@@ -691,15 +707,45 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
             });
           }
         }
+        return;
+      }
+      final hostKey = widget.room.hostId.trim();
+      if (hostKey.isEmpty || hostKey == 'host') return;
+      final doc = await sl<ProfileRepository>().profileFor(hostKey);
+      if (doc != null && mounted) {
+        final fileId = (doc.data['avatarFileId'] as String?)?.trim() ?? '';
+        if (fileId.isNotEmpty && fileId != _fetchedAvatar) {
+          setState(() {
+            _fetchedAvatar = fileId;
+          });
+        }
       }
     } catch (_) {}
   }
 
   String _resolveAvatar() {
-    if (widget.isHost && sl.isRegistered<ProfileRepository>()) {
-      final me = sl<ProfileRepository>().peekMine();
-      final myFile = (me?.data['avatarFileId'] as String?)?.trim();
-      if (myFile != null && myFile.isNotEmpty) return myFile;
+    if (widget.isHost) {
+      if (sl.isRegistered<ProfileRepository>()) {
+        final me = sl<ProfileRepository>().peekMine();
+        final myFile = (me?.data['avatarFileId'] as String?)?.trim() ?? '';
+        if (myFile.isNotEmpty) {
+          return myFile == 'koala'
+              ? 'assets/images/koala_profile_cover.jpg'
+              : myFile;
+        }
+      }
+      if (_fetchedAvatar != null && _fetchedAvatar!.isNotEmpty) {
+        return _fetchedAvatar == 'koala'
+            ? 'assets/images/koala_profile_cover.jpg'
+            : _fetchedAvatar!;
+      }
+      final hostAvatar = widget.room.hostAvatarFileId.trim();
+      if (hostAvatar.isNotEmpty && !_realProfileImages.contains(hostAvatar)) {
+        return hostAvatar == 'koala'
+            ? 'assets/images/koala_profile_cover.jpg'
+            : hostAvatar;
+      }
+      return 'assets/images/koala_profile_cover.jpg';
     }
 
     if (_fetchedAvatar != null && _fetchedAvatar!.isNotEmpty) {
@@ -733,9 +779,11 @@ class _LiveFloatingMiniPlayerState extends State<LiveFloatingMiniPlayer> {
 
   Widget _buildAvatarImage() {
     final avatar = _resolveAvatar().trim();
-    final fallbackAsset = _realProfileImageFor(
-      widget.room.hostName.isNotEmpty ? widget.room.hostName : 'creator',
-    );
+    final fallbackAsset = widget.isHost
+        ? 'assets/images/koala_profile_cover.jpg'
+        : _realProfileImageFor(
+            widget.room.hostName.isNotEmpty ? widget.room.hostName : 'creator',
+          );
 
     if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
       return CachedNetworkImage(

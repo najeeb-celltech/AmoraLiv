@@ -11,6 +11,7 @@ import 'core/di/injector.dart';
 import 'core/push/firebase_background.dart';
 import 'core/push/push_service.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'features/auth/data/auth_repository.dart';
 import 'features/calls/data/callkit_service.dart';
 import 'features/live/presentation/pip_permission_service.dart';
 
@@ -75,6 +76,12 @@ Future<void> main() async {
     initialTheme = themeModeFromPrefs(prefs.getString(kThemeModePrefsKey));
     hydrateOnboardingCompleted(
       prefs.getBool(kOnboardingCompletedKey) ?? false,
+    );
+    AuthRepository.hydrateDevSession(
+      prefs.getBool(kDevSessionKey) ?? false,
+    );
+    hydrateGuestSession(
+      prefs.getBool(kGuestSessionKey) ?? false,
     );
   } catch (_) {}
 

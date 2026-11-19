@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart' as models;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/appwrite/appwrite_service.dart';
 import '../../../core/env/app_env.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/utils/auth_errors.dart';
+
+const kDevSessionKey = 'amoraliv_dev_session';
 
 class AuthResult {
   final String userId;
@@ -25,8 +29,27 @@ class AuthRepository {
   final AppwriteService _svc;
 
   static bool _isDevSession = false;
+  static bool _persistToPrefs = false;
   static bool get isDevSession => _isDevSession;
   static void setDevSession(bool value) => _isDevSession = value;
+  static void hydrateDevSession(bool value) {
+    _isDevSession = value;
+    _persistToPrefs = true;
+  }
+
+  static void _persistDevSession(bool value) {
+    _isDevSession = value;
+    if (_persistToPrefs) {
+      unawaited(_saveDevSessionPref(value));
+    }
+  }
+
+  static Future<void> _saveDevSessionPref(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(kDevSessionKey, value);
+    } catch (_) {}
+  }
 
   Map<String, dynamic> _decodeExecution(String raw, int statusCode) {
     if (raw.trim().isEmpty) {
@@ -317,7 +340,7 @@ class AuthRepository {
 
     // Dev bypass
     if (normalized == 'dev@amoraliv.com' || normalized == 'dev') {
-      _isDevSession = true;
+      _persistDevSession(true);
       return AuthResult(
         userId: 'dev_user_001',
         email: normalized,
@@ -412,7 +435,7 @@ class AuthRepository {
             password == 'dev123' ||
             password == 'password' ||
             password == '123456')) {
-      _isDevSession = true;
+      _persistDevSession(true);
       return;
     }
 
@@ -530,7 +553,7 @@ class AuthRepository {
 
   Future<void> signOut({bool clearPush = true}) async {
     final wasDev = _isDevSession;
-    _isDevSession = false;
+    _persistDevSession(false);
     if (wasDev) return;
     if (clearPush) {
       try {

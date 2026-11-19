@@ -33,12 +33,26 @@ import 'features/profile/data/profile_repository.dart';
 part 'app.g.dart';
 
 const kOnboardingCompletedKey = 'amoraliv_onboarding_completed';
+const kGuestSessionKey = 'amoraliv_guest_session';
 
 /// Seeded from SharedPreferences in [main] before the first frame.
 bool _onboardingHydratedValue = false;
+bool _guestHydratedValue = false;
 
 void hydrateOnboardingCompleted(bool value) {
   _onboardingHydratedValue = value;
+}
+
+void hydrateGuestSession(bool value) {
+  _guestHydratedValue = value;
+}
+
+Future<void> _persistGuestSession(bool value) async {
+  _guestHydratedValue = value;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kGuestSessionKey, value);
+  } catch (_) {}
 }
 
 // A simple Riverpod notifier to verify state management is working.
@@ -89,6 +103,7 @@ class IsAuthenticated extends _$IsAuthenticated {
 
   void clear() {
     state = false;
+    unawaited(_persistGuestSession(false));
     sl<ProfileRepository>().forgetMine();
   }
 }
@@ -124,6 +139,9 @@ class RegistrationStepFlow extends _$RegistrationStepFlow {
 enum _SessionBoot { guest, home, resumeProfile, resumePhoneVerify }
 
 final _sessionBootstrapProvider = FutureProvider<_SessionBoot>((ref) async {
+  if (_guestHydratedValue && !AuthRepository.isDevSession) {
+    return _SessionBoot.home;
+  }
   try {
     final me = await sl<AuthRepository>().currentUser();
     if (me == null) return _SessionBoot.guest;
@@ -236,6 +254,7 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
               ref.read(registrationStepFlowProvider.notifier).setStep(RegistrationStep.register);
             },
             onGuest: () {
+              unawaited(_persistGuestSession(true));
               ref.read(isAuthenticatedProvider.notifier).authenticate();
               ref.read(registrationStepFlowProvider.notifier).setStep(RegistrationStep.completed);
             },

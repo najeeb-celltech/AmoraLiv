@@ -556,11 +556,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         : null;
     final initialAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim();
     if (initialAvatar != null && initialAvatar.isNotEmpty) {
-      _myAvatar = initialAvatar;
+      _myAvatar = initialAvatar == 'koala'
+          ? 'assets/images/koala_profile_cover.jpg'
+          : initialAvatar;
     } else {
-      _myAvatar = _realProfileImageFor(
-        initialMe?.data['displayName'] as String? ?? 'me',
-      );
+      _myAvatar = 'assets/images/koala_profile_cover.jpg';
     }
     final myAuth = (initialMe?.data['authId'] as String?)?.trim();
     if (myAuth != null && myAuth.isNotEmpty) {
@@ -6242,13 +6242,32 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
   }
 
   String _resolveCreatorAvatar() {
-    if (widget.isHost || (_authId.isNotEmpty && _room.hostId == _authId)) {
+    final isMyHostRoom =
+        widget.isHost || (_authId.isNotEmpty && _room.hostId == _authId);
+    if (isMyHostRoom) {
       final initialMe = sl.isRegistered<ProfileRepository>()
           ? sl<ProfileRepository>().peekMine()
           : null;
       final myFile = (initialMe?.data['avatarFileId'] as String?)?.trim();
-      if (myFile != null && myFile.isNotEmpty) return myFile;
-      if (_myAvatar != null && _myAvatar!.isNotEmpty) return _myAvatar!;
+      if (myFile != null && myFile.isNotEmpty) {
+        return myFile == 'koala'
+            ? 'assets/images/koala_profile_cover.jpg'
+            : myFile;
+      }
+      if (_myAvatar != null &&
+          _myAvatar!.isNotEmpty &&
+          !_realProfileImages.contains(_myAvatar)) {
+        return _myAvatar == 'koala'
+            ? 'assets/images/koala_profile_cover.jpg'
+            : _myAvatar!;
+      }
+      final hostAvatar = _room.hostAvatarFileId.trim();
+      if (hostAvatar.isNotEmpty && !_realProfileImages.contains(hostAvatar)) {
+        return hostAvatar == 'koala'
+            ? 'assets/images/koala_profile_cover.jpg'
+            : hostAvatar;
+      }
+      return 'assets/images/koala_profile_cover.jpg';
     }
 
     if (_creatorAvatar != null && _creatorAvatar!.isNotEmpty) {
@@ -6282,9 +6301,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
 
   Widget _buildCreatorBadgeAvatar({double size = 40}) {
     final avatar = _resolveCreatorAvatar().trim();
-    final fallbackAsset = _realProfileImageFor(
-      _room.hostName.isNotEmpty ? _room.hostName : 'creator',
-    );
+    final isMyHostRoom =
+        widget.isHost || (_authId.isNotEmpty && _room.hostId == _authId);
+    final fallbackAsset = isMyHostRoom
+        ? 'assets/images/koala_profile_cover.jpg'
+        : _realProfileImageFor(
+            _room.hostName.isNotEmpty ? _room.hostName : 'creator',
+          );
 
     Widget imageWidget;
     if (avatar.startsWith('http://') || avatar.startsWith('https://')) {

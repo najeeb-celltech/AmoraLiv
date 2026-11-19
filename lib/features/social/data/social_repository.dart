@@ -380,14 +380,7 @@ class SocialRepository {
     try {
       return await fetchHome(scope: scope, limit: 8);
     } catch (_) {
-      return peekFeed(scope) ??
-          FeedSnapshot(
-            scope: scope,
-            posts: const [],
-            stories: const [],
-            nextCursor: null,
-            fetchedAt: DateTime.now(),
-          );
+      return peekFeed(scope) ?? MockSocialFeed.getHomeSnapshot(scope);
     }
   }
 
@@ -404,43 +397,57 @@ class SocialRepository {
 
     if (!force) {
       final hit = peekFeed(scope);
-      if (hit != null) return hit;
+      if (hit != null && hit.posts.isNotEmpty) return hit;
     }
     if (_homeInflight != null && _homeInflightScope == scope) {
-      final pending = await _homeInflight!;
-      if (!force) return pending;
+      try {
+        final pending = await _homeInflight!;
+        if (!force && pending.posts.isNotEmpty) return pending;
+      } catch (_) {
+        final mock = MockSocialFeed.getHomeSnapshot(scope);
+        _feedCache[scope] = mock;
+        return mock;
+      }
     }
 
     final future = () async {
-      final data = await _execFeed({
-        'scope': scope,
-        'limit': limit,
-        'includeStories': true,
-      });
-      final next = data['nextCursor'] as String?;
-      var stories = _storiesOf(data);
-      if (data['storiesIncluded'] != true) {
-        stories = await fetchStories();
+      try {
+        final data = await _execFeed({
+          'scope': scope,
+          'limit': limit,
+          'includeStories': true,
+        });
+        final next = data['nextCursor'] as String?;
+        var stories = _storiesOf(data);
+        if (data['storiesIncluded'] != true) {
+          stories = await fetchStories();
+        }
+        final posts = _postsOf(data);
+        if (posts.isEmpty) {
+          final mock = MockSocialFeed.getHomeSnapshot(scope);
+          _feedCache[scope] = mock;
+          return mock;
+        }
+        final snap = FeedSnapshot(
+          scope: scope,
+          posts: posts,
+          stories: stories,
+          nextCursor: (next != null && next.isNotEmpty) ? next : null,
+          fetchedAt: DateTime.now(),
+        );
+        _feedCache[scope] = snap;
+        return snap;
+      } catch (_) {
+        final mock = MockSocialFeed.getHomeSnapshot(scope);
+        _feedCache[scope] = mock;
+        return mock;
       }
-      final snap = FeedSnapshot(
-        scope: scope,
-        posts: _postsOf(data),
-        stories: stories,
-        nextCursor: (next != null && next.isNotEmpty) ? next : null,
-        fetchedAt: DateTime.now(),
-      );
-      _feedCache[scope] = snap;
-      return snap;
     }();
 
     _homeInflight = future;
     _homeInflightScope = scope;
     try {
       return await future;
-    } catch (_) {
-      final mock = MockSocialFeed.getHomeSnapshot(scope);
-      _feedCache[scope] = mock;
-      return mock;
     } finally {
       if (identical(_homeInflight, future)) {
         _homeInflight = null;

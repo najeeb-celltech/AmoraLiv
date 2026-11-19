@@ -626,7 +626,10 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       final initialMe = sl.isRegistered<ProfileRepository>()
           ? sl<ProfileRepository>().peekMine()
           : null;
-      final myAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final rawMyAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final myAvatar = (rawMyAvatar.isEmpty || rawMyAvatar == 'koala')
+          ? 'assets/images/koala_profile_cover.jpg'
+          : rawMyAvatar;
       final myName = (initialMe?.data['displayName'] as String?)?.trim() ?? '';
 
       if (room.hostAvatarFileId.isEmpty && myAvatar.isNotEmpty) {
@@ -647,7 +650,10 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       final initialMe = sl.isRegistered<ProfileRepository>()
           ? sl<ProfileRepository>().peekMine()
           : null;
-      final myAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final rawMyAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final myAvatar = (rawMyAvatar.isEmpty || rawMyAvatar == 'koala')
+          ? 'assets/images/koala_profile_cover.jpg'
+          : rawMyAvatar;
       final myName = (initialMe?.data['displayName'] as String?)?.trim() ?? 'Me';
 
       // Fallback to local room if backend fails
@@ -685,12 +691,16 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
       final initialMe = sl.isRegistered<ProfileRepository>()
           ? sl<ProfileRepository>().peekMine()
           : null;
+      final rawMyAvatar = (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '';
+      final myAvatar = (rawMyAvatar.isEmpty || rawMyAvatar == 'koala')
+          ? 'assets/images/koala_profile_cover.jpg'
+          : rawMyAvatar;
       final now = DateTime.now().millisecondsSinceEpoch;
       room = LiveRoom(
         id: 'local_live_$now',
         hostId: initialMe?.$id ?? 'my_id',
         hostName: (initialMe?.data['displayName'] as String?)?.trim() ?? 'Me',
-        hostAvatarFileId: (initialMe?.data['avatarFileId'] as String?)?.trim() ?? '',
+        hostAvatarFileId: myAvatar,
         title: _effectiveDescription,
         mode: _selectedMode == 'Premium' ? 'premium' : 'solo',
         status: 'live',

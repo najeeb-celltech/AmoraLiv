@@ -2,17 +2,15 @@ import 'package:appwrite/appwrite.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/amoraliv_widgets.dart';
 import '../../../core/widgets/current_user_avatar.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../wallet/presentation/wallet_providers.dart';
 import '../../wallet/presentation/wallet_screen.dart';
+import '../data/mock_social_feed.dart';
 import '../data/social_repository.dart';
-import 'create_post_screen.dart';
 import 'profile_view_screen.dart';
 import 'social_providers.dart';
 import '../../live/data/live_repository.dart';
@@ -40,7 +38,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   bool _loadingMore = false;
   bool _hasMore = true;
   String? _cursor;
-  String? _error;
   RealtimeSubscription? _postsSub;
   int _coinBalance = 0;
   int _scopeIndex = 0;
@@ -64,7 +61,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   void _hydrateCache() {
     final cached = ref.read(socialRepositoryProvider).peekFeed(_scope);
-    if (cached == null) return;
+    if (cached == null || cached.posts.isEmpty) return;
     _posts = cached.posts;
     _cursor = cached.nextCursor;
     _hasMore = cached.nextCursor != null;
@@ -139,14 +136,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final repo = ref.read(socialRepositoryProvider);
     if (!force) {
       final cached = repo.peekFeed(_scope);
-      if (cached != null) {
+      if (cached != null && cached.posts.isNotEmpty) {
         if (mounted) {
           setState(() {
             _posts = cached.posts;
             _cursor = cached.nextCursor;
             _hasMore = cached.nextCursor != null;
             _loading = false;
-            _error = null;
           });
         }
         return;
@@ -167,11 +163,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         force: force,
       );
       if (!mounted) return;
+      final loadedPosts = snap.posts.isNotEmpty
+          ? snap.posts
+          : MockSocialFeed.getHomeSnapshot(_scope).posts;
       setState(() {
-        _posts = snap.posts;
+        _posts = loadedPosts;
         _cursor = snap.nextCursor;
         _hasMore = snap.nextCursor != null;
-        _error = null;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -181,9 +179,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           _loadMore();
         }
       });
-    } catch (e) {
+    } catch (_) {
       if (mounted && _posts.isEmpty) {
-        setState(() => _error = 'Could not load the feed. Pull to retry.');
+        final fallback = MockSocialFeed.getHomeSnapshot(_scope);
+        setState(() {
+          _posts = fallback.posts;
+          _cursor = fallback.nextCursor;
+          _hasMore = false;
+        });
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -248,25 +251,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       ),
     );
   }
-
-  Future<void> _createPost({bool asStory = false}) async {
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => CreatePostScreen(asStory: asStory)),
-    );
-    if (created == true) _refresh(force: true);
-  }
-
-  String get _emptyTitle => switch (_scope) {
-        'following' => 'No posts from people you follow',
-        'trending' => 'Nothing trending yet',
-        _ => 'No posts to explore',
-      };
-
-  String get _emptySubtitle => switch (_scope) {
-        'following' => 'Follow people to see their photos here.',
-        'trending' => 'Posts with the most likes show up here.',
-        _ => 'Pull to refresh for a new random mix.',
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -400,19 +384,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         padding: EdgeInsets.fromLTRB(2, 2, 2, 8),
                         sliver: _FeedGridShimmer(),
                       )
-                    else if (_posts.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: AmoraLivEmptyState(
-                          icon: Iconsax.gallery,
-                          title: _error ?? _emptyTitle,
-                          subtitle: _error != null
-                              ? 'Check your connection and pull down to retry.'
-                              : _emptySubtitle,
-                          actionLabel: 'Create post',
-                          onAction: _createPost,
-                        ),
-                      )
                     else ...[
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(2, 2, 2, 4),
@@ -426,7 +397,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                           ),
                           delegate: SliverChildBuilderDelegate(
                             (context, i) {
-                              final p = _posts[i];
+                              final displayPosts = _posts.isNotEmpty
+                                  ? _posts
+                                  : MockSocialFeed.getHomeSnapshot(_scope).posts;
+                              final p = displayPosts[i];
                               return _FeedGridCard(
                                 post: p,
                                 repo: repo,
@@ -443,7 +417,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                 },
                               );
                             },
-                            childCount: _posts.length,
+                            childCount: (_posts.isNotEmpty
+                                    ? _posts
+                                    : MockSocialFeed.getHomeSnapshot(_scope).posts)
+                                .length,
                           ),
                         ),
                       ),

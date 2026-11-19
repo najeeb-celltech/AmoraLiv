@@ -260,4 +260,50 @@ void main() {
     final disableCalls = channelCalls.where((c) => c.method == 'openPipSettings').toList();
     expect(disableCalls.isNotEmpty, isTrue);
   });
+
+  testWidgets('Host live mini player displays host profile image instead of another creator avatar', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(PipPermissionService.pipPrefKey, true);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                LiveMiniPlayerService.instance.showMiniPlayer(
+                  context: context,
+                  room: testRoom,
+                  isHost: true,
+                  popCurrentRoute: false,
+                  force: true,
+                );
+              },
+              child: const Text('HostMinimize'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('HostMinimize'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(LiveFloatingMiniPlayer), findsOneWidget);
+
+    final koalaImageFinder = find.descendant(
+      of: find.byType(ClipOval),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == 'assets/images/koala_profile_cover.jpg',
+      ),
+    );
+    expect(koalaImageFinder, findsOneWidget);
+
+    LiveMiniPlayerService.instance.close();
+    await tester.pump();
+  });
 }
