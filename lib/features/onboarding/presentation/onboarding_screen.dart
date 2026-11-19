@@ -88,6 +88,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return LiveStageShell(
       child: Column(
         children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: SizedBox(
+                height: 36,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: last
+                      ? const SizedBox.shrink()
+                      : _OnboardingSkipPill(onPressed: widget.onFinished),
+                ),
+              ),
+            ),
+          ),
           Expanded(
             child: PageView.builder(
               controller: _pageController,
@@ -102,7 +117,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(24, 8, 24, 16),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
               child: Column(
                 children: [
                   Row(
@@ -110,53 +125,165 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: List.generate(_pages.length, (index) {
                       final isActive = _currentPage == index;
                       return AnimatedContainer(
-                        duration: Duration(milliseconds: 220),
-                        margin: EdgeInsets.symmetric(horizontal: 4),
+                        duration: const Duration(milliseconds: 220),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
                         height: 7,
                         width: isActive ? 22 : 7,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          gradient: isActive
-                              ? const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFA22CC),
-                                    Color(0xFF936CE0),
-                                    Color(0xFF34ACEA),
-                                  ],
-                                )
-                              : null,
+                          gradient: isActive ? _onboardingBrandGradient : null,
                           color: isActive ? null : Colors.white.withValues(alpha: 0.22),
                         ),
                       );
                     }),
                   ),
-                  SizedBox(height: 22),
-                  LiveGradientButton(
-                    label: last ? 'Get Started' : 'Next',
-                    onPressed: _nextPage,
-                  ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 22),
                   SizedBox(
-                    height: 44,
-                    child: last
-                        ? SizedBox.shrink()
-                        : TextButton(
-                            onPressed: widget.onFinished,
-                            child: Text(
-                              'SKIP',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.55),
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                          ),
+                    height: 50,
+                    child: Center(
+                      child: last
+                          ? _OnboardingCompactStartButton(onPressed: _nextPage)
+                          : _OnboardingNextCircleButton(onPressed: _nextPage),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+const LinearGradient _onboardingBrandGradient = LinearGradient(
+  colors: [
+    Color(0xFFFA22CC),
+    Color(0xFF936CE0),
+    Color(0xFF34ACEA),
+  ],
+  begin: Alignment.centerLeft,
+  end: Alignment.centerRight,
+);
+
+List<BoxShadow> _onboardingGlowShadow() => [
+      BoxShadow(
+        color: const Color(0xFFFA22CC).withValues(alpha: 0.36),
+        blurRadius: 18,
+        offset: const Offset(0, 6),
+      ),
+    ];
+
+/// Subtle translucent pill button placed in the top-right safe area to skip onboarding.
+class _OnboardingSkipPill extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _OnboardingSkipPill({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey('onboarding_skip_button'),
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          ),
+          child: Text(
+            'Skip',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact circular arrow button for advancing through onboarding slides.
+class _OnboardingNextCircleButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _OnboardingNextCircleButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Next',
+      child: Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: _onboardingBrandGradient,
+          boxShadow: _onboardingGlowShadow(),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const ValueKey('onboarding_next_button'),
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: const Center(
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact gradient pill button for finishing onboarding on the final slide.
+class _OnboardingCompactStartButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _OnboardingCompactStartButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 42,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(21),
+        gradient: _onboardingBrandGradient,
+        boxShadow: _onboardingGlowShadow(),
+      ),
+      child: ElevatedButton(
+        key: const ValueKey('onboarding_get_started_button'),
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          minimumSize: const Size(0, 42),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(21),
+          ),
+        ),
+        child: const Text(
+          'Get Started',
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
+          ),
+        ),
       ),
     );
   }
@@ -169,7 +296,7 @@ class _OnboardSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 56, 20, 8),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Column(
         children: [
           Expanded(

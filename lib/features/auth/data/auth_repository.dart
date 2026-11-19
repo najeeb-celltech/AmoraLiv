@@ -24,7 +24,7 @@ class AuthRepository {
   AuthRepository(this._svc);
   final AppwriteService _svc;
 
-  static bool _isDevSession = true;
+  static bool _isDevSession = false;
   static bool get isDevSession => _isDevSession;
   static void setDevSession(bool value) => _isDevSession = value;
 

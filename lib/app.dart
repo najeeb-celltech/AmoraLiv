@@ -151,6 +151,7 @@ class AmoraLivApp extends ConsumerStatefulWidget {
 class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
   bool _hydrated = false;
   bool _minSplashElapsed = false;
+  bool _fromOnboarding = false;
 
   @override
   void initState() {
@@ -167,22 +168,26 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
     ref.listen<AsyncValue<_SessionBoot>>(_sessionBootstrapProvider, (_, next) {
       next.when(
         data: (boot) {
-          switch (boot) {
-            case _SessionBoot.home:
-              ref.read(isAuthenticatedProvider.notifier).authenticate();
-              ref
-                  .read(registrationStepFlowProvider.notifier)
-                  .setStep(RegistrationStep.completed);
-            case _SessionBoot.resumeProfile:
-              ref
-                  .read(registrationStepFlowProvider.notifier)
-                  .setStep(RegistrationStep.profileStep1);
-            case _SessionBoot.resumePhoneVerify:
-              ref
-                  .read(registrationStepFlowProvider.notifier)
-                  .setStep(RegistrationStep.phoneVerify);
-            case _SessionBoot.guest:
-              break;
+          // Only auto-restore a background session for returning users;
+          // finishing the onboarding carousel must land on WelcomeAuthScreen.
+          if (ref.read(onboardingCompletedProvider) && !_fromOnboarding) {
+            switch (boot) {
+              case _SessionBoot.home:
+                ref.read(isAuthenticatedProvider.notifier).authenticate();
+                ref
+                    .read(registrationStepFlowProvider.notifier)
+                    .setStep(RegistrationStep.completed);
+              case _SessionBoot.resumeProfile:
+                ref
+                    .read(registrationStepFlowProvider.notifier)
+                    .setStep(RegistrationStep.profileStep1);
+              case _SessionBoot.resumePhoneVerify:
+                ref
+                    .read(registrationStepFlowProvider.notifier)
+                    .setStep(RegistrationStep.phoneVerify);
+              case _SessionBoot.guest:
+                break;
+            }
           }
           if (mounted && !_hydrated) setState(() => _hydrated = true);
         },
@@ -202,13 +207,17 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
       if (!isOnboardingCompleted) {
         return OnboardingScreen(
           onFinished: () {
+            if (!_fromOnboarding && mounted) {
+              setState(() => _fromOnboarding = true);
+            }
             ref.read(onboardingCompletedProvider.notifier).complete();
           },
         ); // Persisted — will not show again after skip/finish.
       }
 
       // Don't flash Welcome / Sign in while we restore an existing session.
-      if (!_hydrated || sessionBoot.isLoading || !_minSplashElapsed) {
+      if (!_fromOnboarding &&
+          (!_hydrated || sessionBoot.isLoading || !_minSplashElapsed)) {
         return const BootSplashScreen();
       }
 
