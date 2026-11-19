@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +30,7 @@ import 'features/auth/presentation/profile_step3_screen.dart';
 import 'features/auth/presentation/profile_complete_screen.dart';
 import 'features/home/presentation/home_shell.dart';
 import 'features/profile/data/profile_repository.dart';
+import 'features/profile/presentation/qr_code_screen.dart' show qrCodeRouteObserver;
 
 part 'app.g.dart';
 
@@ -174,6 +176,13 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
   @override
   void initState() {
     super.initState();
+    // Ensure normal system brightness on cold launch or Hot Restart
+    // (in case a previous session restarted while My Amora Code was open).
+    unawaited(
+      const MethodChannel('com.amoraliv.app/pip')
+          .invokeMethod('restoreBrightness')
+          .catchError((_) {}),
+    );
     Future<void>.delayed(const Duration(milliseconds: 5200), () {
       if (mounted) setState(() => _minSplashElapsed = true);
     });
@@ -434,6 +443,7 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
     return MaterialApp(
       title: 'AmoraLiv',
       navigatorKey: navigatorKey,
+      navigatorObservers: [qrCodeRouteObserver],
       debugShowCheckedModeBanner: false,
       scrollBehavior: const SmoothScrollBehavior(),
       themeMode: themeMode,

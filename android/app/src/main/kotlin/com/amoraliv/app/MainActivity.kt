@@ -27,9 +27,12 @@ class MainActivity : FlutterFragmentActivity() {
     private val pipChannel = "com.amoraliv.app/pip"
     private var pipMethodChannel: MethodChannel? = null
     private var isPipEligible = false
+    private var isMaxBrightnessActive = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Always reset window brightness to normal system default on engine startup / restart.
+        resetWindowBrightness()
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pipChannel)
         pipMethodChannel = channel
@@ -63,22 +66,19 @@ class MainActivity : FlutterFragmentActivity() {
                 "setMaxBrightness" -> {
                     runOnUiThread {
                         try {
+                            isMaxBrightnessActive = true
                             val params = window.attributes
                             params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
                             window.attributes = params
                         } catch (_: Exception) {}
+                        result.success(true)
                     }
-                    result.success(true)
                 }
                 "restoreBrightness" -> {
                     runOnUiThread {
-                        try {
-                            val params = window.attributes
-                            params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                            window.attributes = params
-                        } catch (_: Exception) {}
+                        resetWindowBrightness()
+                        result.success(true)
                     }
-                    result.success(true)
                 }
                 else -> {
                     result.notImplemented()
@@ -273,6 +273,28 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         configureWindowBars()
         enableHighRefreshRate()
+    }
+
+    private fun resetWindowBrightness() {
+        try {
+            val params = window.attributes
+            if (isMaxBrightnessActive ||
+                params.screenBrightness != WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            ) {
+                isMaxBrightnessActive = false
+                params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                window.attributes = params
+            } else {
+                isMaxBrightnessActive = false
+            }
+        } catch (_: Exception) {}
+    }
+
+    override fun onPause() {
+        if (isMaxBrightnessActive) {
+            resetWindowBrightness()
+        }
+        super.onPause()
     }
 
     override fun onPostResume() {

@@ -6,13 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/current_user_avatar.dart';
 import '../data/profile_providers.dart';
 import '../data/profile_repository.dart';
+
+/// Shared route observer so [QrCodeScreen] immediately restores normal screen
+/// brightness whenever another route is pushed on top of it or it is popped.
+final RouteObserver<ModalRoute<void>> qrCodeRouteObserver =
+    RouteObserver<ModalRoute<void>>();
 
 class QrCodeScreen extends ConsumerStatefulWidget {
   final models.Document? profile;
@@ -29,38 +33,98 @@ class QrCodeScreen extends ConsumerStatefulWidget {
 }
 
 class _QrCodeScreenState extends ConsumerState<QrCodeScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   static const MethodChannel _channel = MethodChannel('com.amoraliv.app/pip');
+
+  ModalRoute<void>? _subscribedRoute;
+  bool _isActiveRoute = false;
+  bool _brightnessBoosted = false;
+  bool _appliedInitial = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _enableBrightMode();
-    // Re-apply once the first frame / route transition has settled.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _enableBrightMode();
-    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        qrCodeRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      qrCodeRouteObserver.subscribe(this, route);
+    }
+    if (!_appliedInitial) {
+      _appliedInitial = true;
+      _isActiveRoute = route?.isCurrent ?? true;
+      if (_isActiveRoute) {
+        _applyMaxBrightness();
+      }
+    }
+  }
+
+  @override
+  void didPush() {
+    _isActiveRoute = true;
+    _applyMaxBrightness();
+  }
+
+  @override
+  void didPushNext() {
+    // Another page/dialog was pushed over My Amora Code — restore immediately
+    // so brightness never leaks onto any other page.
+    _isActiveRoute = false;
+    _restoreNormalBrightness();
+  }
+
+  @override
+  void didPopNext() {
+    // Returned back directly onto My Amora Code.
+    _isActiveRoute = true;
+    _applyMaxBrightness();
+  }
+
+  @override
+  void didPop() {
+    _isActiveRoute = false;
+    _restoreNormalBrightness();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _enableBrightMode();
+      if (_isActiveRoute &&
+          mounted &&
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
+        _applyMaxBrightness();
+      }
     } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
       _restoreNormalBrightness();
     }
   }
 
-  void _enableBrightMode() {
+  void _applyMaxBrightness() {
+    if (!_isActiveRoute || _brightnessBoosted || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      _isActiveRoute = false;
+      return;
+    }
+    _brightnessBoosted = true;
     unawaited(_setMaxBrightness());
-    unawaited(_setWakelock(true));
   }
 
   void _restoreNormalBrightness() {
+    if (!_brightnessBoosted) return;
+    _brightnessBoosted = false;
     unawaited(_restoreBrightness());
-    unawaited(_setWakelock(false));
   }
 
   Future<void> _setMaxBrightness() async {
@@ -75,18 +139,20 @@ class _QrCodeScreenState extends ConsumerState<QrCodeScreen>
     } catch (_) {}
   }
 
-  Future<void> _setWakelock(bool enable) async {
-    try {
-      if (enable) {
-        await WakelockPlus.enable();
-      } else {
-        await WakelockPlus.disable();
-      }
-    } catch (_) {}
+  @override
+  void deactivate() {
+    _isActiveRoute = false;
+    _restoreNormalBrightness();
+    super.deactivate();
   }
 
   @override
   void dispose() {
+    _isActiveRoute = false;
+    if (_subscribedRoute != null) {
+      qrCodeRouteObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     _restoreNormalBrightness();
     super.dispose();
@@ -129,6 +195,7 @@ class _QrCodeScreenState extends ConsumerState<QrCodeScreen>
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
+          _isActiveRoute = false;
           _restoreNormalBrightness();
         }
       },
@@ -150,6 +217,7 @@ class _QrCodeScreenState extends ConsumerState<QrCodeScreen>
               size: 20,
             ),
             onPressed: () {
+              _isActiveRoute = false;
               _restoreNormalBrightness();
               Navigator.of(context).pop();
             },

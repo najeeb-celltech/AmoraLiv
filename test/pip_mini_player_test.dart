@@ -1,13 +1,79 @@
+import 'package:appwrite/models.dart' as models;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:amoraliv/core/di/injector.dart';
 import 'package:amoraliv/features/live/data/live_repository.dart';
+import 'package:amoraliv/features/live/presentation/live_discover_screen.dart';
+import 'package:amoraliv/features/live/presentation/live_swipe_screen.dart';
 import 'package:amoraliv/features/live/presentation/pip_permission_service.dart';
 import 'package:amoraliv/features/live/presentation/live_mini_player_service.dart';
+import 'package:amoraliv/features/profile/data/profile_repository.dart';
 import 'package:amoraliv/features/profile/presentation/qr_code_screen.dart';
 import 'package:amoraliv/features/profile/presentation/settings_screen.dart';
+import 'package:amoraliv/features/social/data/social_repository.dart';
+import 'package:amoraliv/features/wallet/data/wallet_repository.dart';
+import 'package:amoraliv/features/wallet/presentation/wallet_providers.dart';
+
+class _FakeExploreLiveRepo extends Fake implements LiveRepository {
+  @override
+  String avatarUrl(String? fileId) => '';
+
+  @override
+  Future<({List<LiveRoom> rooms, String? nextCursor})> listRooms({
+    String scope = 'explore',
+    double? lat,
+    double? lng,
+    int limit = 8,
+    String? cursor,
+  }) async =>
+      (rooms: <LiveRoom>[], nextCursor: null);
+
+  @override
+  Future<List<LiveGift>> catalog() async => <LiveGift>[];
+
+  @override
+  Future<bool> heartbeat(
+    String roomId, {
+    List<String>? coHostIds,
+    int? viewerCount,
+  }) async =>
+      true;
+}
+
+class _FakeExploreProfileRepo extends Fake implements ProfileRepository {
+  @override
+  models.Document? peekMine() => null;
+
+  @override
+  Future<models.Document?> loadMyProfile({bool force = false}) async => null;
+
+  @override
+  Future<models.Document?> profileFor(String authId) async => null;
+
+  @override
+  void addListener(void Function(models.Document?) listener) {}
+
+  @override
+  void removeListener(void Function(models.Document?) listener) {}
+}
+
+class _FakeExploreWalletRepo extends Fake implements WalletRepository {
+  @override
+  Future<WalletState> loadWallet() async => WalletState(
+        coinBalance: 0,
+        earningsCoins: 0,
+        lifetimeSpent: 0,
+        lifetimeEarned: 0,
+      );
+}
+
+class _FakeExploreSocialRepo extends Fake implements SocialRepository {
+  @override
+  Future<bool> isFollowing(String userId) async => false;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -359,4 +425,188 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets(
+    'Playing live from Explore skips Connecting to live loading and minimizes into mini player on back',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PipPermissionService.pipPrefKey, true);
+
+      await sl.reset();
+      sl.registerSingleton<LiveRepository>(_FakeExploreLiveRepo());
+      sl.registerSingleton<ProfileRepository>(_FakeExploreProfileRepo());
+      sl.registerSingleton<WalletRepository>(_FakeExploreWalletRepo());
+      sl.registerSingleton<SocialRepository>(_FakeExploreSocialRepo());
+      addTearDown(() async {
+        LiveMiniPlayerService.instance.close();
+        await sl.reset();
+      });
+
+      tester.view.physicalSize = const Size(412 * 2, 915 * 2);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            walletRepositoryProvider.overrideWithValue(_FakeExploreWalletRepo()),
+          ],
+          child: const MaterialApp(
+            home: LiveDiscoverScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Tap Paul's Explore card (tapping the card body/viewer badge opens the live stream; tapping name opens profile).
+      await tester.tap(find.text('350').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(LiveSwipeScreen), findsOneWidget);
+      expect(LiveMiniPlayerService.instance.activeRoom?.hostName, equals('Paul'));
+      expect(LiveMiniPlayerService.instance.activeRoom?.zegoRoomId, isEmpty);
+
+      // Verify the "Connecting to live..." overlay is already hidden (opacity 0.0).
+      final connectingOpacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(
+          of: find.text('Connecting to live...'),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(connectingOpacity.opacity, equals(0.0));
+
+      // Press system back -> minimizes into LiveFloatingMiniPlayer with empty zegoRoomId (same as For You / Following).
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(LiveSwipeScreen), findsNothing);
+      expect(LiveMiniPlayerService.instance.isShowing, isTrue);
+      expect(LiveMiniPlayerService.instance.currentRoom?.hostName, equals('Paul'));
+      expect(LiveMiniPlayerService.instance.currentRoom?.zegoRoomId, isEmpty);
+      expect(find.byType(LiveFloatingMiniPlayer), findsOneWidget);
+
+      LiveMiniPlayerService.instance.close();
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'My Amora Code brightness only applies while My Amora Code is the active top route and never affects other routes',
+    (tester) async {
+      channelCalls.clear();
+      final navKey = GlobalKey<NavigatorState>();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            navigatorKey: navKey,
+            navigatorObservers: [qrCodeRouteObserver],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const QrCodeScreen(
+                          profile: null,
+                          referralCode: 'AMORA123',
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('OpenCode'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // 1. Open My Amora Code -> setMaxBrightness called once.
+      await tester.tap(find.text('OpenCode'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(
+        channelCalls.where((c) => c.method == 'setMaxBrightness').length,
+        equals(1),
+      );
+      expect(
+        channelCalls.where((c) => c.method == 'restoreBrightness').length,
+        equals(0),
+      );
+
+      // 2. Push another page on top of My Amora Code -> brightness immediately restored!
+      channelCalls.clear();
+      navKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => const Scaffold(body: Text('Other Page')),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Other Page'), findsOneWidget);
+      expect(
+        channelCalls.where((c) => c.method == 'restoreBrightness').length,
+        equals(1),
+      );
+      expect(
+        channelCalls.where((c) => c.method == 'setMaxBrightness').length,
+        equals(0),
+      );
+
+      // 3. App lifecycle pause/resume while on Other Page must NOT alter brightness.
+      channelCalls.clear();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(
+        channelCalls.where((c) => c.method == 'setMaxBrightness'),
+        isEmpty,
+      );
+      expect(
+        channelCalls.where((c) => c.method == 'restoreBrightness'),
+        isEmpty,
+      );
+
+      // 4. Pop Other Page returning to My Amora Code -> brightness boosted again.
+      navKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(
+        channelCalls.where((c) => c.method == 'setMaxBrightness').length,
+        equals(1),
+      );
+
+      // 5. Pop My Amora Code -> brightness restored and stays normal on resume.
+      channelCalls.clear();
+      navKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(
+        channelCalls.where((c) => c.method == 'restoreBrightness').length,
+        equals(1),
+      );
+
+      channelCalls.clear();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(
+        channelCalls.where((c) => c.method == 'setMaxBrightness'),
+        isEmpty,
+      );
+    },
+  );
 }

@@ -537,6 +537,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
       if (!widget.isHost) {
         _battleLeftScore = 100;
         _battleRightScore = 200;
+        if (_room.zegoRoomId.isEmpty) {
+          _ready = true;
+        }
       }
     }
     _burstAnim = AnimationController(
@@ -549,7 +552,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
         _demoVideo!.setVolume(0);
         _demoVideo!.play();
         if (mounted) setState(() {});
-      });
+      }).catchError((_) {});
     unawaited(_keepScreenAwake(true));
     final initialMe = sl.isRegistered<ProfileRepository>()
         ? sl<ProfileRepository>().peekMine()

@@ -276,8 +276,9 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
 
   Future<void> _openRoom(LiveRoom room) async {
     LiveMiniPlayerService.instance.close();
+    final playbackRoom = room.copyWith(zegoRoomId: '');
     final dummyRooms = [
-      room,
+      playbackRoom,
       LiveRoom(id: 'dummy1', hostId: 'h1', hostName: 'Emma', hostAvatarFileId: '', title: 'Emma Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 1205, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_diana.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 12500),
       LiveRoom(id: 'dummy2', hostId: 'h2', hostName: 'Liam', hostAvatarFileId: '', title: 'Liam Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 890, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/avatar_paul.jpg', assetFallback: 'assets/images/live/live_onboard_bg.jpg', diamondCount: 8900),
       LiveRoom(id: 'dummy3', hostId: 'h3', hostName: 'Olivia', hostAvatarFileId: '', title: 'Olivia Live', mode: 'solo', status: 'live', zegoRoomId: '', viewerCount: 3400, coHostIds: const [], startedAt: DateTime.now().toIso8601String(), avatarAsset: 'assets/images/live/live_host_03.jpg', assetFallback: 'assets/images/live/explore_lake.jpg', diamondCount: 34000),
@@ -550,7 +551,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
       title: 'Sunset reflections at the lake',
       mode: 'solo',
       status: 'live',
-      zegoRoomId: 'room_paul',
+      zegoRoomId: '',
       viewerCount: 350,
       coHostIds: [],
       startedAt: DateTime.now().toIso8601String(),
@@ -566,7 +567,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
       title: 'Railroad bridge through the valley',
       mode: 'solo',
       status: 'live',
-      zegoRoomId: 'room_diana',
+      zegoRoomId: '',
       viewerCount: 210,
       coHostIds: [],
       startedAt: DateTime.now().toIso8601String(),
@@ -582,7 +583,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
       title: 'Mountain views & chill music',
       mode: 'solo',
       status: 'live',
-      zegoRoomId: 'room_alex',
+      zegoRoomId: '',
       viewerCount: 150,
       coHostIds: [],
       startedAt: DateTime.now().toIso8601String(),
@@ -598,7 +599,7 @@ class _LiveDiscoverScreenState extends ConsumerState<LiveDiscoverScreen>
       title: 'Hiking trail morning stream',
       mode: 'solo',
       status: 'live',
-      zegoRoomId: 'room_sarah',
+      zegoRoomId: '',
       viewerCount: 250,
       coHostIds: [],
       startedAt: DateTime.now().toIso8601String(),
