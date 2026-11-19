@@ -464,6 +464,7 @@ class _AddChatsPickerSheet extends ConsumerStatefulWidget {
 }
 
 class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
+  final TextEditingController _searchCtrl = TextEditingController();
   late Set<String> _selectedIds;
   String _search = '';
   List<ChatCreatorItem> _allUsers = const [];
@@ -475,6 +476,12 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
     // Start with immediate defaults so first frame is never empty, then merge recent threads.
     _allUsers = [...defaultChatCreators, ...suggestedFolderCreators];
     _loadUsers();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadUsers() async {
@@ -579,40 +586,86 @@ class _AddChatsPickerSheetState extends ConsumerState<_AddChatsPickerSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Container(
-              height: 42,
+              height: 46,
               decoration: BoxDecoration(
-                color: vox.inputFill,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: vox.border),
+                color: context.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+                borderRadius: BorderRadius.circular(23),
+                border: Border.all(
+                  color: context.isDark
+                      ? const Color(0xFF3A3A3C)
+                      : const Color(0xFFE5E7EB),
+                ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.search, size: 16, color: vox.muted),
+                  const Icon(
+                    Icons.search,
+                    size: 20,
+                    color: Color(0xFF9CA3AF),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
+                      controller: _searchCtrl,
                       onChanged: (v) => setState(() => _search = v),
-                      style: TextStyle(fontSize: 14, color: vox.ink),
-                      decoration: InputDecoration(
+                      textAlignVertical: TextAlignVertical.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontFamily: 'Roboto',
+                        color: vox.ink,
+                      ),
+                      decoration: const InputDecoration(
                         hintText: 'Search chats or creators...',
-                        hintStyle: TextStyle(fontSize: 14, color: vox.muted),
+                        hintStyle: TextStyle(
+                          fontSize: 15,
+                          fontFamily: 'Roboto',
+                          color: Color(0xFF9CA3AF),
+                        ),
                         border: InputBorder.none,
-                        isDense: true,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        filled: false,
+                        isCollapsed: true,
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
                   ),
+                  if (_search.isNotEmpty)
+                    GestureDetector(
+                      onTap: () {
+                        _searchCtrl.clear();
+                        setState(() => _search = '');
+                      },
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 19,
+                        color: Color(0xFF9E9E9E),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Expanded(
-            child: ListView.builder(
-              itemCount: filtered.length,
+            child: filtered.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(
+                        'No chats or creators found for "${_search.trim()}"',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: vox.muted, fontSize: 14),
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: filtered.length,
               itemBuilder: (context, i) {
                 final item = filtered[i];
                 final isSelected = _selectedIds.contains(item.id);

@@ -177,20 +177,6 @@ class _ChatFolderDetailScreenState
     setState(() => _knownUsers = loaded);
   }
 
-  void _openAddOthers(ChatFolder folder) {
-    showAddFolderMembersSheet(
-      context,
-      title: 'Add to "${folder.name}"',
-      confirmLabel: 'Save',
-      initialSelectedIds: folder.chatUserIds.toSet(),
-      onSelected: (picked) {
-        ref
-            .read(chatFoldersProvider.notifier)
-            .updateFolderMembers(folder.id, picked.map((c) => c.id).toList());
-      },
-    );
-  }
-
   void _openChatWith(ChatCreatorItem item) {
     ChatRepository.registerChatPeer(
       authId: item.id,
@@ -254,90 +240,10 @@ class _ChatFolderDetailScreenState
           ),
         ),
         centerTitle: false,
-        actions: [
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_horiz, color: vox.ink),
-            color: vox.card,
-            onSelected: (action) async {
-              if (action == 'rename') {
-                await showRenameFolderDialog(context, ref, folder);
-              } else if (action == 'delete') {
-                final deleted =
-                    await confirmDeleteFolderDialog(context, ref, folder);
-                if (deleted && context.mounted) {
-                  Navigator.of(context).pop();
-                }
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'rename',
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.pencil, size: 17, color: vox.ink),
-                    const SizedBox(width: 10),
-                    Text('Rename list', style: TextStyle(color: vox.ink)),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.trash2, size: 17, color: Color(0xFFEF4444)),
-                    SizedBox(width: 10),
-                    Text(
-                      'Delete folder',
-                      style: TextStyle(color: Color(0xFFEF4444)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: InkWell(
-                onTap: () => _openAddOthers(folder),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        LucideIcons.userPlus,
-                        color: AppColors.brandPink,
-                        size: 21,
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Text(
-                          'Add others to folder',
-                          style: TextStyle(
-                            color: AppColors.brandPink,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${members.length} ${members.length == 1 ? 'person' : 'people'}',
-                        style: TextStyle(
-                          color: vox.muted,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
             Expanded(
               child: members.isEmpty
                   ? LayoutBuilder(

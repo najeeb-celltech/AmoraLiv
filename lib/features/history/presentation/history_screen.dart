@@ -390,11 +390,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(LucideIcons.userPlus, color: AppColors.brandPink),
-                title: Text('Add others to folder', style: TextStyle(color: vox.ink)),
-                onTap: () => Navigator.pop(ctx, 'add'),
-              ),
-              ListTile(
                 leading: Icon(LucideIcons.folderOpen, color: vox.ink),
                 title: Text('Manage members', style: TextStyle(color: vox.ink)),
                 onTap: () => Navigator.pop(ctx, 'manage'),
@@ -419,8 +414,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     );
     if (!mounted || action == null) return;
     switch (action) {
-      case 'add':
-        _openFolderPicker(folder);
       case 'manage':
         await Navigator.of(context).push(
           MaterialPageRoute(

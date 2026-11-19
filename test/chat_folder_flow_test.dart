@@ -238,11 +238,8 @@ void main() {
       expect(find.text('Select Chats'), findsOneWidget);
 
       await tester.tap(
-      find.descendant(
-        of: find.byType(ListTile),
-        matching: find.text('Maya'),
-      ),
-    );
+        find.descendant(of: find.byType(ListTile), matching: find.text('Maya')),
+      );
       await tester.pump();
       final aliceInSheet = find.text('Alice');
       await tester.scrollUntilVisible(
@@ -308,38 +305,33 @@ void main() {
       expect(find.text('Friends'), findsOneWidget);
       expect(find.text('No people added yet'), findsOneWidget);
 
-      // Open folder detail page and verify empty state has no bottom Add People button
-      await tester.tap(find.text('Friends'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ChatFolderDetailScreen), findsOneWidget);
-      expect(find.text('No one in "Friends" yet'), findsOneWidget);
-      expect(find.text('Add People'), findsNothing);
-
-      await tester.tap(find.text('Add others to folder'));
+      // Add Maya via the Add button on the folder row in NewMessageScreen
+      await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
       await tester.tap(
-      find.descendant(
-        of: find.byType(ListTile),
-        matching: find.text('Maya'),
-      ),
-    );
+        find.descendant(
+          of: find.byType(ListTile),
+          matching: find.text('Maya'),
+        ),
+      );
       await tester.pump();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-
       expect(find.text('1 person'), findsOneWidget);
+
+      // Open folder detail page and verify top 3-dot and "Add others to folder" are absent
+      await tester.tap(find.text('Friends'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatFolderDetailScreen), findsOneWidget);
+      expect(find.byIcon(Icons.more_horiz), findsNothing);
+      expect(find.text('Add others to folder'), findsNothing);
       expect(find.text('Maya'), findsOneWidget);
 
-      // Delete the folder from its menu and verify return to NewMessageScreen
-      await tester.tap(find.byIcon(Icons.more_horiz));
+      // Remove Maya from detail page -> shows centered empty state with no extra buttons
+      await tester.tap(find.byTooltip('Remove from folder'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete folder'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(NewMessageScreen), findsOneWidget);
-      expect(find.text('Friends'), findsNothing);
+      expect(find.text('No one in "Friends" yet'), findsOneWidget);
+      expect(find.text('Add People'), findsNothing);
     },
   );
 
@@ -418,11 +410,8 @@ void main() {
       await tester.tap(find.text('Add Chats'));
       await tester.pumpAndSettle();
       await tester.tap(
-      find.descendant(
-        of: find.byType(ListTile),
-        matching: find.text('Maya'),
-      ),
-    );
+        find.descendant(of: find.byType(ListTile), matching: find.text('Maya')),
+      );
       await tester.pump();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
@@ -436,26 +425,28 @@ void main() {
   );
 
   testWidgets(
-      'Folder manage menu handles rename, search-picker add, manage detail, and delete cleanly without InheritedElement lifecycle assertions',
-      (tester) async {
-    await tester.pumpWidget(wrap(const HistoryScreen()));
-    await tester.pumpAndSettle();
+    'Folder manage menu handles rename, search-picker add, manage detail, and delete cleanly without InheritedElement lifecycle assertions',
+    (tester) async {
+      await tester.pumpWidget(wrap(const HistoryScreen()));
+      await tester.pumpAndSettle();
 
-    // Create empty folder "test"
-    await tester.tap(find.byIcon(LucideIcons.squarePen));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New Folder'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'test');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Create New List'));
-    await tester.pumpAndSettle();
+      // Create empty folder "test"
+      await tester.tap(find.byIcon(LucideIcons.squarePen));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Folder'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'test');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Create New List'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('No one in "test" yet'), findsOneWidget);
+      expect(find.text('No one in "test" yet'), findsOneWidget);
 
-    // 1. Open manage menu -> Rename list
+    // 1. Open 3-dot manage menu -> verify "Add others to folder" is absent, then Rename list
     await tester.tap(find.byTooltip('Manage folder'));
     await tester.pumpAndSettle();
+    expect(find.text('Add others to folder'), findsNothing);
+    expect(find.text('Manage members'), findsOneWidget);
     await tester.tap(find.text('Rename list'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Renamed');
@@ -465,11 +456,25 @@ void main() {
     expect(find.text('Renamed'), findsOneWidget);
     expect(find.text('No one in "Renamed" yet'), findsOneWidget);
 
-    // 2. Open manage menu -> Add others to folder with search focus + Save
-    await tester.tap(find.byTooltip('Manage folder'));
+    // 2. Open top Add button -> verify search input alignment/decoration + search + clear + Save
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add others to folder'));
+    expect(find.text('Add to "Renamed"'), findsOneWidget);
+
+    final searchField = tester.widget<TextField>(find.byType(TextField).last);
+    expect(searchField.decoration?.filled, isFalse);
+    expect(searchField.decoration?.border, InputBorder.none);
+    expect(searchField.decoration?.enabledBorder, InputBorder.none);
+    expect(searchField.decoration?.focusedBorder, InputBorder.none);
+    expect(searchField.decoration?.isCollapsed, isTrue);
+
+    await tester.enterText(find.byType(TextField).last, 'zzzz');
     await tester.pumpAndSettle();
+    expect(find.text('No chats or creators found for "zzzz"'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
     await tester.enterText(find.byType(TextField).last, 'Maya');
     await tester.pumpAndSettle();
     await tester.tap(
@@ -483,7 +488,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Renamed · 1 person'), findsOneWidget);
 
-    // 3. Open manage menu -> Delete folder -> Confirm
+    // 3. Open Manage members from 3-dot menu -> verify detail screen has no 3-dot or Add others row
+    await tester.tap(find.byTooltip('Manage folder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage members'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatFolderDetailScreen), findsOneWidget);
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    expect(find.text('Add others to folder'), findsNothing);
+    expect(find.text('Maya'), findsOneWidget);
+
+    // Back to Chat, then delete folder via 3-dot menu
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Manage folder'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete folder'));
