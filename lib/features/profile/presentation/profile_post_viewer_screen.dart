@@ -10,11 +10,14 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:video_player/video_player.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/amoraliv_icons.dart';
 import '../../../core/widgets/tap_bounce.dart';
 import '../../social/presentation/profile_view_screen.dart';
 import '../../social/data/mock_social_feed.dart';
 import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
+import '../../support/presentation/user_report_modal.dart';
+import '../data/blocked_users_provider.dart';
 
 /// Representation of gifts available to send on a post.
 class PostGiftItem {
@@ -497,12 +500,8 @@ class _ProfilePostViewerScreenState
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (gift.coins > 0) ...[
-                                  const Icon(
-                                    Icons.monetization_on_rounded,
-                                    color: Colors.amber,
-                                    size: 11,
-                                  ),
-                                  const SizedBox(width: 2),
+                                  const AmoraCoinIcon(size: 11),
+                                  const SizedBox(width: 3),
                                 ],
                                 Text(
                                   gift.coins == 0 ? 'Free' : '${gift.coins}',
@@ -553,6 +552,332 @@ class _ProfilePostViewerScreenState
         setState(() => _burstData = null);
       }
     });
+  }
+
+  // ─── 5. MORE OPTIONS (3-DOT) — BLOCK USER & REPORT THIS CONTENT ───────────
+  void _showMoreOptionsSheet() {
+    const dangerColor = Color(0xFFFF4D4F);
+    final displayName = widget.authorName.isNotEmpty
+        ? widget.authorName
+        : (_currentPost.authorName.isNotEmpty
+            ? _currentPost.authorName
+            : 'Creator');
+    final targetUserId = _currentPost.authorId.isNotEmpty
+        ? _currentPost.authorId
+        : 'user_${displayName.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}';
+    final handle =
+        '@${displayName.toLowerCase().replaceAll(RegExp(r'\s+'), '')}';
+    final rawAvatar = widget.authorAvatar.isNotEmpty
+        ? widget.authorAvatar
+        : _currentPost.authorAvatarFileId;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: true,
+      backgroundColor: const Color(0xFF000000),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: Text(
+                displayName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Divider(
+              color: Colors.white.withValues(alpha: 0.12),
+              height: 1,
+              thickness: 1,
+            ),
+            const SizedBox(height: 8),
+            _buildMoreMenuItem(
+              icon: const Icon(
+                Icons.block_rounded,
+                color: dangerColor,
+                size: 26,
+              ),
+              title: 'Block user',
+              textColor: dangerColor,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _showBlockConfirmationSheet(
+                  context,
+                  targetUserId: targetUserId,
+                  displayName: displayName,
+                  handle: handle,
+                  rawAvatar: rawAvatar,
+                );
+              },
+            ),
+            _buildMoreMenuItem(
+              icon: const Icon(
+                Icons.flag_outlined,
+                color: dangerColor,
+                size: 26,
+              ),
+              title: 'Report this content',
+              textColor: dangerColor,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                UserReportModal.show(
+                  context,
+                  targetUserId: targetUserId,
+                  displayName: displayName,
+                  handle: handle,
+                  avatarUrl: rawAvatar.isNotEmpty ? rawAvatar : null,
+                  initialTarget:
+                      _currentPost.kind == 'video' ? 'Video' : 'Post',
+                  onBlocked: () {
+                    if (mounted && Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop(_currentPost);
+                    }
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoreMenuItem({
+    required Widget icon,
+    required String title,
+    required VoidCallback onTap,
+    Color textColor = Colors.white,
+  }) {
+    return TapBounce(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.centerLeft,
+              child: icon,
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Roboto',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showBlockConfirmationSheet(
+    BuildContext context, {
+    required String targetUserId,
+    required String displayName,
+    required String handle,
+    required String rawAvatar,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF000000),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Block $displayName',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                "Blocked user won't be able to message you, find your profile or see your content.",
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 13.5,
+                  height: 1.4,
+                  fontFamily: 'Roboto',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 26),
+              _buildBlockBullet(
+                icon: Icons.block_rounded,
+                text: "You can no longer access blocked user's content.",
+              ),
+              const SizedBox(height: 16),
+              _buildBlockBullet(
+                icon: Icons.settings_outlined,
+                text: 'You can unblock user at any time.',
+              ),
+              const SizedBox(height: 16),
+              _buildBlockBullet(
+                icon: Icons.person_add_disabled_outlined,
+                text: 'All new or future accounts by user will be blocked.',
+              ),
+              const SizedBox(height: 32),
+              TapBounce(
+                onTap: () {
+                  ref.read(blockedUsersProvider.notifier).blockUser(
+                        BlockedUser(
+                          id: targetUserId,
+                          displayName: displayName,
+                          handle: handle,
+                          avatarAsset:
+                              rawAvatar.isNotEmpty ? rawAvatar : null,
+                          blockedAt: DateTime.now(),
+                        ),
+                      );
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$displayName has been blocked.'),
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: const Color(0xFF000000),
+                    ),
+                  );
+                  if (mounted && Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop(_currentPost);
+                  }
+                },
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFA22CC),
+                        Color(0xFF936CE0),
+                        Color(0xFF34ACEA),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            const Color(0xFFFA22CC).withValues(alpha: 0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Block',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TapBounce(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBlockBullet({required IconData icon, required String text}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 20),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 14,
+              fontFamily: 'Roboto',
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   String _formatCount(int count) {
@@ -962,7 +1287,7 @@ class _ProfilePostViewerScreenState
 
                         // Three dots (...)
                         GestureDetector(
-                          onTap: () {},
+                          onTap: _showMoreOptionsSheet,
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: const Icon(

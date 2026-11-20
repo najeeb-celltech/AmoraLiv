@@ -7,11 +7,7 @@ import '../../../core/widgets/tap_bounce.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../data/report_repository.dart';
 
-enum _ReportStep {
-  target,
-  reason,
-  confirmation,
-}
+enum _ReportStep { target, reason, confirmation }
 
 /// A comprehensive, multi-step report user modal:
 /// 1. "What would you like to report?" (Avatar, Username)
@@ -22,6 +18,7 @@ class UserReportModal extends ConsumerStatefulWidget {
   final String displayName;
   final String handle;
   final String? avatarUrl;
+  final String? initialTarget;
   final VoidCallback? onBlocked;
 
   const UserReportModal({
@@ -30,6 +27,7 @@ class UserReportModal extends ConsumerStatefulWidget {
     required this.displayName,
     required this.handle,
     this.avatarUrl,
+    this.initialTarget,
     this.onBlocked,
   });
 
@@ -39,6 +37,7 @@ class UserReportModal extends ConsumerStatefulWidget {
     required String displayName,
     required String handle,
     String? avatarUrl,
+    String? initialTarget,
     VoidCallback? onBlocked,
   }) {
     return showModalBottomSheet(
@@ -54,6 +53,7 @@ class UserReportModal extends ConsumerStatefulWidget {
         displayName: displayName,
         handle: handle,
         avatarUrl: avatarUrl,
+        initialTarget: initialTarget,
         onBlocked: onBlocked,
       ),
     );
@@ -64,9 +64,20 @@ class UserReportModal extends ConsumerStatefulWidget {
 }
 
 class _UserReportModalState extends ConsumerState<UserReportModal> {
-  _ReportStep _step = _ReportStep.target;
+  late _ReportStep _step;
   String? _selectedTarget;
   String? _selectedReason;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialTarget != null && widget.initialTarget!.trim().isNotEmpty) {
+      _selectedTarget = widget.initialTarget!.trim();
+      _step = _ReportStep.reason;
+    } else {
+      _step = _ReportStep.target;
+    }
+  }
 
   static const List<String> _reportReasons = [
     "I just don't like it",
@@ -83,16 +94,20 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
   void _sendReportToBackend() {
     try {
       final cleanTargetId = widget.targetUserId.trim();
-      final title = 'Report ${_selectedTarget ?? 'User'}: ${_selectedReason ?? ''}';
+      final title =
+          'Report ${_selectedTarget ?? 'User'}: ${_selectedReason ?? ''}';
       final details =
           'User reported ${_selectedTarget ?? 'User'} for reason: ${_selectedReason ?? ''}. Target: ${widget.displayName} (${widget.handle}).';
       if (cleanTargetId.isNotEmpty && sl.isRegistered<ReportRepository>()) {
         sl<ReportRepository>()
             .submitUserReportWithFiles(
               targetAuthId: cleanTargetId,
-              title: title.length >= 3 ? title : 'User Report: ${_selectedTarget ?? ''}',
-              details:
-                  details.length >= 10 ? details : 'User report submitted via app report flow.',
+              title: title.length >= 3
+                  ? title
+                  : 'User Report: ${_selectedTarget ?? ''}',
+              details: details.length >= 10
+                  ? details
+                  : 'User report submitted via app report flow.',
             )
             .catchError((_) => '');
       }
@@ -116,7 +131,9 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
   void _blockAndSubmit() {
     _sendReportToBackend();
     if (widget.targetUserId.isNotEmpty) {
-      ref.read(blockedUsersProvider.notifier).blockUser(
+      ref
+          .read(blockedUsersProvider.notifier)
+          .blockUser(
             BlockedUser(
               id: widget.targetUserId,
               displayName: widget.displayName,
@@ -167,10 +184,8 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
               Flexible(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 200),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: child,
-                  ),
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
                   child: _buildCurrentStep(),
                 ),
               ),
@@ -246,9 +261,14 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
           children: [
             TapBounce(
               onTap: () {
-                setState(() {
-                  _step = _ReportStep.target;
-                });
+                if (widget.initialTarget != null &&
+                    widget.initialTarget!.trim().isNotEmpty) {
+                  Navigator.of(context).pop();
+                } else {
+                  setState(() {
+                    _step = _ReportStep.target;
+                  });
+                }
               },
               child: const Padding(
                 padding: EdgeInsets.all(4),
@@ -477,11 +497,7 @@ class _UserReportModalState extends ConsumerState<UserReportModal> {
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.block_rounded,
-                    color: Color(0xFFFF4B6E),
-                    size: 18,
-                  ),
+                  Icon(Icons.block_rounded, color: Color(0xFFFF4B6E), size: 18),
                   SizedBox(width: 8),
                   Text(
                     'Block user',
