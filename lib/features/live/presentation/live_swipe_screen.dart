@@ -18,9 +18,40 @@ class LiveSwipeScreen extends StatefulWidget {
   State<LiveSwipeScreen> createState() => _LiveSwipeScreenState();
 }
 
-class _LiveSwipeScreenState extends State<LiveSwipeScreen> {
+class _LiveSwipeScreenState extends State<LiveSwipeScreen> with RouteAware {
+  PageRoute<dynamic>? _pipSubscribedRoute;
   late PageController _pageController;
   late int _currentIndex;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute && route != _pipSubscribedRoute) {
+      if (_pipSubscribedRoute != null) {
+        livePipRouteObserver.unsubscribe(this);
+      }
+      _pipSubscribedRoute = route;
+      livePipRouteObserver.subscribe(this, route);
+      LiveMiniPlayerService.instance.setLiveRouteState(
+        this,
+        mounted: true,
+        isForeground: route.isCurrent,
+      );
+    }
+  }
+
+  @override
+  void didPush() => LiveMiniPlayerService.instance
+      .setLiveRouteState(this, mounted: true, isForeground: true);
+
+  @override
+  void didPopNext() => LiveMiniPlayerService.instance
+      .setLiveRouteState(this, mounted: true, isForeground: true);
+
+  @override
+  void didPushNext() => LiveMiniPlayerService.instance
+      .setLiveRouteState(this, mounted: true, isForeground: false);
 
   @override
   void initState() {
@@ -40,6 +71,9 @@ class _LiveSwipeScreenState extends State<LiveSwipeScreen> {
 
   @override
   void dispose() {
+    livePipRouteObserver.unsubscribe(this);
+    LiveMiniPlayerService.instance
+        .setLiveRouteState(this, mounted: false, isForeground: false);
     LiveMiniPlayerService.instance.unregisterActiveLiveStream();
     _pageController.dispose();
     super.dispose();

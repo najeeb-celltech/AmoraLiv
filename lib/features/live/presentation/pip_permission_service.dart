@@ -44,15 +44,31 @@ class PipPermissionService {
   static bool get _isAndroidOrTest =>
       Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST');
 
+  static int _pipSyncEpoch = 0;
+
   /// Informs Android native layer whether a live stream is currently active and PiP is enabled,
   /// enabling seamless transition to floating background mini player on app exit/home gesture.
   static Future<void> updateNativePipState() async {
     if (!_isAndroidOrTest) return;
+    final int syncEpoch = ++_pipSyncEpoch;
     try {
-      final bool isLiveActive = LiveMiniPlayerService.instance.hasActiveLiveStream;
-      final bool isEnabled = isLiveActive && await isPipModeEnabled();
+      final bool isLiveEligible = LiveMiniPlayerService.instance.isNativePipEligible;
+      if (!isLiveEligible) {
+        if (syncEpoch != _pipSyncEpoch) return;
+        await _channel.invokeMethod('updatePipState', {'enabled': false});
+        return;
+      }
+      final bool isEnabled = await isPipModeEnabled();
+      if (syncEpoch != _pipSyncEpoch) return;
       final bool hasPermission = !Platform.isAndroid || await isPipPermissionGranted();
-      await _channel.invokeMethod('updatePipState', {'enabled': isEnabled && hasPermission});
+      if (syncEpoch != _pipSyncEpoch) return;
+      final bool stillEligible = LiveMiniPlayerService.instance.isNativePipEligible;
+      await _channel.invokeMethod(
+        'updatePipState',
+        {'enabled': stillEligible && isEnabled && hasPermission},
+      );
+    } on MissingPluginException {
+      // Ignore in widget tests that do not register the native PiP channel mock.
     } catch (e) {
       debugPrint('PipPermissionService updateNativePipState error: $e');
     }
@@ -61,6 +77,7 @@ class PipPermissionService {
   /// Manually requests Android to enter native Picture-in-Picture mode.
   static Future<bool> enterNativePip() async {
     if (!_isAndroidOrTest) return false;
+    if (!LiveMiniPlayerService.instance.isNativePipEligible) return false;
     try {
       final res = await _channel.invokeMethod<bool>('enterPip');
       return res ?? false;

@@ -29,6 +29,8 @@ import 'features/auth/presentation/profile_step2_screen.dart';
 import 'features/auth/presentation/profile_step3_screen.dart';
 import 'features/auth/presentation/profile_complete_screen.dart';
 import 'features/home/presentation/home_shell.dart';
+import 'features/live/presentation/live_mini_player_service.dart'
+    show livePipRouteObserver;
 import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/qr_code_screen.dart' show qrCodeRouteObserver;
 
@@ -443,7 +445,7 @@ class _AmoraLivAppState extends ConsumerState<AmoraLivApp> {
     return MaterialApp(
       title: 'AmoraLiv',
       navigatorKey: navigatorKey,
-      navigatorObservers: [qrCodeRouteObserver],
+      navigatorObservers: [qrCodeRouteObserver, livePipRouteObserver],
       debugShowCheckedModeBanner: false,
       scrollBehavior: const SmoothScrollBehavior(),
       themeMode: themeMode,

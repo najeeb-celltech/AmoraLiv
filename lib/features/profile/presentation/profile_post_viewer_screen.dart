@@ -12,6 +12,7 @@ import 'package:video_player/video_player.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amoraliv_icons.dart';
 import '../../../core/widgets/tap_bounce.dart';
+import '../../live/presentation/live_mini_player_service.dart';
 import '../../social/presentation/profile_view_screen.dart';
 import '../../social/data/mock_social_feed.dart';
 import '../../social/data/social_repository.dart';
@@ -201,6 +202,12 @@ class _ProfilePostViewerScreenState
   @override
   void initState() {
     super.initState();
+    // Close any lingering floating mini player so it doesn't float over posts/videos
+    if (LiveMiniPlayerService.instance.isShowing) {
+      LiveMiniPlayerService.instance.close();
+    }
+    // Posts/videos are not live streams: never allow PiP / mini player here.
+    LiveMiniPlayerService.instance.pushPipSuppression();
     _currentPost = widget.post;
     _isLiked = widget.post.liked;
     _likeCount = widget.post.likeCount;
@@ -237,6 +244,7 @@ class _ProfilePostViewerScreenState
 
   @override
   void dispose() {
+    LiveMiniPlayerService.instance.popPipSuppression();
     _burstAnimController.dispose();
     _doubleTapHeartAnimController.dispose();
     _videoController?.dispose();

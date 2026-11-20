@@ -16,6 +16,13 @@ import 'live_room_screen.dart';
 import 'live_swipe_screen.dart';
 import 'pip_permission_service.dart';
 
+/// Shared route observer so active full-screen live screens disable native
+/// Picture-in-Picture whenever a non-live screen (such as a creator profile
+/// or post/video viewer) is pushed on top of them, and restore PiP eligibility
+/// when returning directly to the live stream.
+final RouteObserver<PageRoute<dynamic>> livePipRouteObserver =
+    RouteObserver<PageRoute<dynamic>>();
+
 /// Global manager for Tango-style floating Picture-in-Picture live mini player.
 class LiveMiniPlayerService {
   LiveMiniPlayerService._();
@@ -32,6 +39,10 @@ class LiveMiniPlayerService {
   bool _isHost = false;
   LiveHostSessionCache? savedHostSession;
 
+  int _pipSuppressionCount = 0;
+  final Set<Object> _registeredLiveRouteTokens = <Object>{};
+  final Set<Object> _foregroundLiveRouteTokens = <Object>{};
+
   bool get isShowing => _overlayEntry != null;
   LiveRoom? get currentRoom => _currentRoom;
   LiveRoom? get activeRoom => _activeRoom ?? _currentRoom;
@@ -39,6 +50,52 @@ class LiveMiniPlayerService {
   int get activeCurrentIndex => _activeCurrentIndex;
   bool get hasActiveLiveStream => activeRoom != null;
   bool get isHost => _isHost;
+  bool get isPipSuppressed => _pipSuppressionCount > 0;
+
+  /// Native Android PiP is eligible ONLY when the user is actively watching or
+  /// hosting a live stream (either foreground full-screen live route or active
+  /// floating live mini player) and NOT exploring non-live content such as a
+  /// creator's posts/videos.
+  bool get isNativePipEligible {
+    if (isPipSuppressed) return false;
+    if (isShowing && _currentRoom != null) return true;
+    if (_activeRoom == null) return false;
+    if (_registeredLiveRouteTokens.isNotEmpty) {
+      return _foregroundLiveRouteTokens.isNotEmpty;
+    }
+    return true;
+  }
+
+  void pushPipSuppression() {
+    _pipSuppressionCount++;
+    PipPermissionService.updateNativePipState();
+  }
+
+  void popPipSuppression() {
+    if (_pipSuppressionCount > 0) {
+      _pipSuppressionCount--;
+    }
+    PipPermissionService.updateNativePipState();
+  }
+
+  void setLiveRouteState(
+    Object token, {
+    required bool mounted,
+    required bool isForeground,
+  }) {
+    if (mounted) {
+      _registeredLiveRouteTokens.add(token);
+      if (isForeground) {
+        _foregroundLiveRouteTokens.add(token);
+      } else {
+        _foregroundLiveRouteTokens.remove(token);
+      }
+    } else {
+      _registeredLiveRouteTokens.remove(token);
+      _foregroundLiveRouteTokens.remove(token);
+    }
+    PipPermissionService.updateNativePipState();
+  }
 
   void registerActiveLiveStream({
     required LiveRoom room,
@@ -79,6 +136,12 @@ class LiveMiniPlayerService {
     bool popCurrentRoute = true,
     bool force = false,
   }) async {
+    if (isPipSuppressed) {
+      if (popCurrentRoute && context.mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
     if (!force) {
       final isPipOn = await PipPermissionService.isPipModeEnabled();
       if (!isPipOn) {
@@ -117,9 +180,10 @@ class LiveMiniPlayerService {
         (context != null ? Overlay.maybeOf(context) : null);
     if (overlayState == null || _currentRoom == null) return;
 
+    final initialRoom = _currentRoom!;
     _overlayEntry = OverlayEntry(
       builder: (ctx) => LiveFloatingMiniPlayer(
-        room: _currentRoom!,
+        room: _currentRoom ?? initialRoom,
         isHost: _isHost,
         onMaximize: maximize,
         onClose: close,

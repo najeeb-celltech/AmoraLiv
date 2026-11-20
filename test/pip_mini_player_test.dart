@@ -14,6 +14,7 @@ import 'package:amoraliv/features/profile/data/profile_repository.dart';
 import 'package:amoraliv/features/profile/presentation/qr_code_screen.dart';
 import 'package:amoraliv/features/profile/presentation/settings_screen.dart';
 import 'package:amoraliv/features/social/data/social_repository.dart';
+import 'package:amoraliv/features/profile/presentation/profile_post_viewer_screen.dart';
 import 'package:amoraliv/features/wallet/data/wallet_repository.dart';
 import 'package:amoraliv/features/wallet/presentation/wallet_providers.dart';
 
@@ -607,6 +608,180 @@ void main() {
         channelCalls.where((c) => c.method == 'setMaxBrightness'),
         isEmpty,
       );
+    },
+  );
+
+  testWidgets(
+    'Opening creator video/post in ProfilePostViewerScreen suppresses PiP and pressing back does NOT open mini player',
+    (tester) async {
+      channelCalls.clear();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PipPermissionService.pipPrefKey, true);
+
+      // Register an active live stream as if watching a live
+      LiveMiniPlayerService.instance.registerActiveLiveStream(
+        room: testRoom,
+        rooms: [testRoom],
+        currentIndex: 0,
+      );
+      expect(LiveMiniPlayerService.instance.hasActiveLiveStream, isTrue);
+
+      final navKey = GlobalKey<NavigatorState>();
+      final dummyPost = FeedPost(
+        id: 'post_1',
+        authorId: 'auth_1',
+        authorName: 'CreatorJenni',
+        authorAvatarFileId: 'assets/images/admin_1.png',
+        imageFileId: 'assets/images/live/creator_media_01.jpg',
+        caption: 'Beach day',
+        likeCount: 120,
+        commentCount: 10,
+        liked: false,
+        createdAt: DateTime.now().toIso8601String(),
+        kind: 'video',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            navigatorKey: navKey,
+            navigatorObservers: [livePipRouteObserver],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ProfilePostViewerScreen(
+                          post: dummyPost,
+                          authorName: 'CreatorJenni',
+                          authorAvatar: 'assets/images/admin_1.png',
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('OpenPost'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // 1. Before opening post viewer, live stream PiP was eligible
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isFalse);
+
+      // 2. Open creator\'s video post
+      channelCalls.clear();
+      await tester.tap(find.text('OpenPost'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(ProfilePostViewerScreen), findsOneWidget);
+      // PiP must be suppressed while viewing post / video!
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isTrue);
+      expect(LiveMiniPlayerService.instance.isNativePipEligible, isFalse);
+
+      // updatePipState must have sent enabled: false
+      final updateCalls = channelCalls.where((c) => c.method == 'updatePipState').toList();
+      expect(updateCalls.isNotEmpty, isTrue);
+      expect(updateCalls.last.arguments['enabled'], isFalse);
+
+      // 3. User presses Back on post viewer screen
+      channelCalls.clear();
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Post viewer popped cleanly
+      expect(find.byType(ProfilePostViewerScreen), findsNothing);
+      // Mini player must NOT have been shown!
+      expect(LiveMiniPlayerService.instance.isShowing, isFalse);
+      expect(find.byType(LiveFloatingMiniPlayer), findsNothing);
+
+      // PiP suppression ended
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Opening ProfilePostViewerScreen closes any active floating live mini player so it never lingers',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PipPermissionService.pipPrefKey, true);
+
+      final navKey = GlobalKey<NavigatorState>();
+      final dummyPost = FeedPost(
+        id: 'post_video_2',
+        authorId: 'auth_2',
+        authorName: 'CreatorMark',
+        authorAvatarFileId: 'assets/images/admin_1.png',
+        imageFileId: 'assets/images/live/creator_media_02.jpg',
+        caption: 'City walk',
+        likeCount: 50,
+        commentCount: 5,
+        liked: false,
+        createdAt: DateTime.now().toIso8601String(),
+        kind: 'video',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            navigatorKey: navKey,
+            navigatorObservers: [livePipRouteObserver],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    LiveMiniPlayerService.instance.showMiniPlayer(
+                      context: context,
+                      room: testRoom,
+                      popCurrentRoute: false,
+                      force: true,
+                    );
+                  },
+                  child: const Text('StartMiniPlayer'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Start floating mini player
+      await tester.tap(find.text('StartMiniPlayer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(LiveMiniPlayerService.instance.isShowing, isTrue);
+      expect(find.byType(LiveFloatingMiniPlayer), findsOneWidget);
+
+      // Push ProfilePostViewerScreen
+      navKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => ProfilePostViewerScreen(
+            post: dummyPost,
+            authorName: 'CreatorMark',
+            authorAvatar: 'assets/images/admin_1.png',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Floating mini player was automatically closed!
+      expect(LiveMiniPlayerService.instance.isShowing, isFalse);
+      expect(find.byType(LiveFloatingMiniPlayer), findsNothing);
+
+      // Pop back
+      navKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Mini player remains closed!
+      expect(LiveMiniPlayerService.instance.isShowing, isFalse);
+      expect(find.byType(LiveFloatingMiniPlayer), findsNothing);
     },
   );
 }

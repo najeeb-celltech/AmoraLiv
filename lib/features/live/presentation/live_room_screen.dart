@@ -169,8 +169,42 @@ class _StreamGifterItem {
 }
 
 class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver, RouteAware {
+  PageRoute<dynamic>? _pipSubscribedRoute;
   late LiveRoom _room;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute && route != _pipSubscribedRoute) {
+      if (_pipSubscribedRoute != null) {
+        livePipRouteObserver.unsubscribe(this);
+      }
+      _pipSubscribedRoute = route;
+      livePipRouteObserver.subscribe(this, route);
+      LiveMiniPlayerService.instance.setLiveRouteState(
+        this,
+        mounted: true,
+        isForeground: route.isCurrent,
+      );
+    }
+  }
+
+  @override
+  void didPush() => LiveMiniPlayerService.instance
+      .setLiveRouteState(this, mounted: true, isForeground: true);
+
+  @override
+  void didPopNext() => LiveMiniPlayerService.instance
+      .setLiveRouteState(this, mounted: true, isForeground: true);
+
+  // A full page (creator profile, post/video viewer, chat...) covers the live:
+  // native PiP must not arm while the user is exploring non-live content.
+  @override
+  void didPushNext() => LiveMiniPlayerService.instance
+      .setLiveRouteState(this, mounted: true, isForeground: false);
+
   late int _diamondCount;
   bool _streamEnded = false;
   DateTime? _streamStartTime;
@@ -3082,6 +3116,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
 
   @override
   void dispose() {
+    livePipRouteObserver.unsubscribe(this);
+    LiveMiniPlayerService.instance
+        .setLiveRouteState(this, mounted: false, isForeground: false);
     if (!_isTransitioningToPip) {
       LiveMiniPlayerService.instance.unregisterActiveLiveStream();
     }
