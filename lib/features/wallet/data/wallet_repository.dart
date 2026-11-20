@@ -25,11 +25,13 @@ class WalletState {
   final int earningsCoins;
   final int lifetimeSpent;
   final int lifetimeEarned;
+  final String? vipTier;
   WalletState({
     required this.coinBalance,
     required this.earningsCoins,
     required this.lifetimeSpent,
     required this.lifetimeEarned,
+    this.vipTier,
   });
 }
 
@@ -199,11 +201,20 @@ class WalletRepository {
       );
     }
     final d = res.documents.first.data;
+    final rawVipTier = (d['vipTier'] ??
+            d['vip_tier'] ??
+            d['vipStatus'] ??
+            d['vip_status'] ??
+            d['vipLevel'] ??
+            d['vip_level'])
+        ?.toString()
+        .trim();
     return WalletState(
       coinBalance: (d['coinBalance'] as int?) ?? 0,
       earningsCoins: (d['earningsCoins'] as int?) ?? 0,
       lifetimeSpent: (d['lifetimeSpent'] as int?) ?? 0,
       lifetimeEarned: (d['lifetimeEarned'] as int?) ?? 0,
+      vipTier: (rawVipTier != null && rawVipTier.isNotEmpty) ? rawVipTier : null,
     );
   }
 

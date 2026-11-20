@@ -1,71 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-enum VipTierType {
-  rookie(
-    displayName: 'Rookie',
-    assetPath: 'assets/images/vip_badge_rookie.png',
-    glowColor: Color(0xFFC47B54),
-  ),
-  bronze(
-    displayName: 'Bronze',
-    assetPath: 'assets/images/vip_badge_bronze.png',
-    glowColor: Color(0xFFCD7F32),
-  ),
-  silver(
-    displayName: 'Silver',
-    assetPath: 'assets/images/vip_badge_silver.png',
-    glowColor: Color(0xFF94A3B8),
-  ),
-  royalGold(
-    displayName: 'Royal Gold',
-    assetPath: 'assets/images/vip_badge_royal_gold.png',
-    glowColor: Color(0xFFF59E0B),
-  ),
-  imperialPlatinum(
-    displayName: 'Imperial Platinum',
-    assetPath: 'assets/images/vip_badge_imperial_platinum.png',
-    glowColor: Color(0xFF38BDF8),
-  ),
-  diamond(
-    displayName: 'Diamond',
-    assetPath: 'assets/images/vip_badge_diamond.png',
-    glowColor: Color(0xFFE11D48),
-  ),
-  amoraBlack(
-    displayName: 'Amora Black',
-    assetPath: 'assets/images/vip_badge_amora_black.png',
-    glowColor: Color(0xFFA855F7),
-  );
+import '../data/vip_tier_service.dart';
 
-  final String displayName;
-  final String assetPath;
-  final Color glowColor;
-
-  const VipTierType({
-    required this.displayName,
-    required this.assetPath,
-    required this.glowColor,
-  });
-
-  static VipTierType fromName(String name) {
-    final lower = name.toLowerCase().trim();
-    if (lower.contains('rookie')) return VipTierType.rookie;
-    if (lower.contains('bronze')) return VipTierType.bronze;
-    if (lower.contains('silver')) return VipTierType.silver;
-    if (lower.contains('royal') || lower.contains('gold')) {
-      return VipTierType.royalGold;
-    }
-    if (lower.contains('imperial') || lower.contains('platinum')) {
-      return VipTierType.imperialPlatinum;
-    }
-    if (lower.contains('diamond')) return VipTierType.diamond;
-    if (lower.contains('black') || lower.contains('amora')) {
-      return VipTierType.amoraBlack;
-    }
-    return VipTierType.rookie;
-  }
-}
+export '../data/vip_tier_service.dart' show VipTierType;
 
 class Vip3DBadge extends StatefulWidget {
   final String tierName;
