@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/app_theme.dart';
+import '../data/app_cache_service.dart';
 import 'dark_mode_screen.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../live/presentation/pip_permission_service.dart';
@@ -26,12 +27,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _effectRecommendations = false;
   bool _isClearingSpace = false;
   bool _isSpaceCleared = false;
+  int? _cacheSizeBytes;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initPipState();
+    _loadCacheSize();
+  }
+
+  Future<void> _loadCacheSize() async {
+    try {
+      final bytes = await AppCacheService.getCacheSizeBytes();
+      if (mounted) {
+        setState(() {
+          _cacheSizeBytes = bytes;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _cacheSizeBytes = 0;
+        });
+      }
+    }
   }
 
   Future<void> _initPipState() async {
@@ -93,15 +113,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       _isClearingSpace = true;
     });
 
-    try {
-      PaintingBinding.instance.imageCache.clear();
-      PaintingBinding.instance.imageCache.clearLiveImages();
-    } catch (_) {}
-
-    await Future.delayed(const Duration(milliseconds: 1200));
+    final result = await AppCacheService.clearAppCache();
 
     if (!mounted) return;
     setState(() {
+      _cacheSizeBytes = result.remainingBytes;
       _isClearingSpace = false;
       _isSpaceCleared = true;
     });
@@ -225,7 +241,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             title: 'Free Up Space',
             subtitle: _isClearingSpace
                 ? 'Clearing...'
-                : (_isSpaceCleared ? 'Cleared' : 'Clearable space: 40.91 mb'),
+                : (_isSpaceCleared
+                    ? 'Cleared'
+                    : (_cacheSizeBytes == null
+                        ? 'Calculating...'
+                        : 'Clearable space: ${AppCacheService.formatBytes(_cacheSizeBytes!)}')),
             showChevron: false,
             onTap: _freeUpSpace,
           ),
