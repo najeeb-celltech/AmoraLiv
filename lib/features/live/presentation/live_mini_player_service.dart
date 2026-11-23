@@ -20,8 +20,8 @@ import 'pip_permission_service.dart';
 /// Picture-in-Picture whenever a non-live screen (such as a creator profile
 /// or post/video viewer) is pushed on top of them, and restore PiP eligibility
 /// when returning directly to the live stream.
-final RouteObserver<PageRoute<dynamic>> livePipRouteObserver =
-    RouteObserver<PageRoute<dynamic>>();
+final RouteObserver<ModalRoute<dynamic>> livePipRouteObserver =
+    RouteObserver<ModalRoute<dynamic>>();
 
 /// Global manager for Tango-style floating Picture-in-Picture live mini player.
 class LiveMiniPlayerService {

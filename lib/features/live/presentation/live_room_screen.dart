@@ -170,14 +170,14 @@ class _StreamGifterItem {
 
 class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver, RouteAware {
-  PageRoute<dynamic>? _pipSubscribedRoute;
+  ModalRoute<dynamic>? _pipSubscribedRoute;
   late LiveRoom _room;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
-    if (route is PageRoute && route != _pipSubscribedRoute) {
+    if (route != null && route != _pipSubscribedRoute) {
       if (_pipSubscribedRoute != null) {
         livePipRouteObserver.unsubscribe(this);
       }

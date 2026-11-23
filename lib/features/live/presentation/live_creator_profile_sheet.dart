@@ -14,6 +14,7 @@ import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
 import '../../support/presentation/user_report_modal.dart';
 import '../data/live_repository.dart';
+import 'live_mini_player_service.dart';
 
 enum CreatorMediaType { photo, video }
 
@@ -219,11 +220,13 @@ class _LiveCreatorProfileSheetState
   @override
   void initState() {
     super.initState();
+    LiveMiniPlayerService.instance.pushPipSuppression();
     _sheetController = DraggableScrollableController();
   }
 
   @override
   void dispose() {
+    LiveMiniPlayerService.instance.popPipSuppression();
     _sheetController.dispose();
     super.dispose();
   }

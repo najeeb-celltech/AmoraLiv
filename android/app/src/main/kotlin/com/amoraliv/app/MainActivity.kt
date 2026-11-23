@@ -33,6 +33,8 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         // Always reset window brightness to normal system default on engine startup / restart.
         resetWindowBrightness()
+        isPipEligible = false
+        updateAutoPipParams(false)
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pipChannel)
         pipMethodChannel = channel
@@ -132,6 +134,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun enterPip(): Boolean {
+        if (!isPipEligible) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && checkPipSupported() && checkPipPermission()) {
             return try {
                 val paramsBuilder = PictureInPictureParams.Builder()

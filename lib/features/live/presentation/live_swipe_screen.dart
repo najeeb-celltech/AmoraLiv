@@ -19,7 +19,7 @@ class LiveSwipeScreen extends StatefulWidget {
 }
 
 class _LiveSwipeScreenState extends State<LiveSwipeScreen> with RouteAware {
-  PageRoute<dynamic>? _pipSubscribedRoute;
+  ModalRoute<dynamic>? _pipSubscribedRoute;
   late PageController _pageController;
   late int _currentIndex;
 
@@ -27,7 +27,7 @@ class _LiveSwipeScreenState extends State<LiveSwipeScreen> with RouteAware {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
-    if (route is PageRoute && route != _pipSubscribedRoute) {
+    if (route != null && route != _pipSubscribedRoute) {
       if (_pipSubscribedRoute != null) {
         livePipRouteObserver.unsubscribe(this);
       }

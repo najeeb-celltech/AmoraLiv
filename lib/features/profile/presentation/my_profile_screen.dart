@@ -367,11 +367,21 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
     final social = ref.read(socialRepositoryProvider);
     final avatarUrl = (doc == null || rawAvatar.isEmpty)
         ? ''
-        : (rawAvatar.startsWith('assets/') ||
-                rawAvatar.startsWith('/') ||
-                rawAvatar.contains(r':\'))
+        : (rawAvatar == 'koala' ||
+                rawAvatar == 'assets/images/koala_profile_cover.jpg')
+            ? 'assets/images/koala_profile_cover.jpg'
+            : (rawAvatar.startsWith('assets/') ||
+                    rawAvatar.startsWith('http://') ||
+                    rawAvatar.startsWith('https://') ||
+                    rawAvatar.startsWith('/') ||
+                    rawAvatar.contains(r':\'))
+                ? rawAvatar
+                : social.avatarUrl(rawAvatar);
+    final postAuthorAvatar = avatarUrl.isNotEmpty
+        ? avatarUrl
+        : (rawAvatar.isNotEmpty && rawAvatar != 'koala'
             ? rawAvatar
-            : social.avatarUrl(rawAvatar);
+            : 'assets/images/koala_profile_cover.jpg');
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -454,7 +464,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
                       vox,
                       isDark,
                       nameToDisplay,
-                      avatarUrl.isNotEmpty ? avatarUrl : rawAvatar,
+                      postAuthorAvatar,
                     );
                   },
                   childCount: _posts.length,
@@ -983,12 +993,17 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen>
           )
         : post;
 
+    final resolvedAuthorAvatar = (avatarToDisplay.trim().isEmpty ||
+            avatarToDisplay.trim() == 'koala')
+        ? 'assets/images/koala_profile_cover.jpg'
+        : avatarToDisplay.trim();
+
     final updated = await Navigator.of(context).push<FeedPost>(
       MaterialPageRoute(
         builder: (_) => ProfilePostViewerScreen(
           post: postForViewer,
           authorName: nameToDisplay,
-          authorAvatar: avatarToDisplay,
+          authorAvatar: resolvedAuthorAvatar,
           onToggleLike: (before) async {
             final reconciled = before.copyWith(
               liked: !before.liked,

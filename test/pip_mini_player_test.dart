@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:amoraliv/core/di/injector.dart';
 import 'package:amoraliv/features/live/data/live_repository.dart';
+import 'package:amoraliv/features/live/presentation/live_creator_profile_sheet.dart';
 import 'package:amoraliv/features/live/presentation/live_discover_screen.dart';
 import 'package:amoraliv/features/live/presentation/live_swipe_screen.dart';
 import 'package:amoraliv/features/live/presentation/pip_permission_service.dart';
@@ -782,6 +783,130 @@ void main() {
       // Mini player remains closed!
       expect(LiveMiniPlayerService.instance.isShowing, isFalse);
       expect(find.byType(LiveFloatingMiniPlayer), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Exploring creator profile All/Videos tabs -> opening post -> pressing Back keeps PiP disabled until returning to Live stream',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PipPermissionService.pipPrefKey, true);
+
+      await sl.reset();
+      sl.registerSingleton<SocialRepository>(_FakeExploreSocialRepo());
+      addTearDown(() async {
+        LiveMiniPlayerService.instance.close();
+        await sl.reset();
+      });
+
+      LiveMiniPlayerService.instance.registerActiveLiveStream(
+        room: testRoom,
+        rooms: [testRoom],
+        currentIndex: 0,
+      );
+      await PipPermissionService.updateNativePipState();
+
+      final navKey = GlobalKey<NavigatorState>();
+      final dummyPost = FeedPost(
+        id: 'post_video_3',
+        authorId: 'host_1',
+        authorName: 'TestHost',
+        authorAvatarFileId: 'assets/images/admin_1.png',
+        imageFileId: 'assets/images/live/creator_media_02.jpg',
+        caption: 'City skyline sunset',
+        likeCount: 248,
+        commentCount: 18,
+        liked: false,
+        createdAt: DateTime.now().toIso8601String(),
+        kind: 'video',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            navigatorKey: navKey,
+            navigatorObservers: [livePipRouteObserver],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => LiveCreatorProfileSheet(
+                        room: testRoom,
+                        isFollowing: false,
+                        onToggleFollow: () {},
+                        onOpenMessage: () {},
+                        onSendRose: () {},
+                      ),
+                    );
+                  },
+                  child: const Text('OpenCreatorSheet'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // 1. Open creator profile sheet (All / Videos tabs)
+      channelCalls.clear();
+      await tester.tap(find.text('OpenCreatorSheet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(LiveCreatorProfileSheet), findsOneWidget);
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isTrue);
+      expect(LiveMiniPlayerService.instance.isNativePipEligible, isFalse);
+      expect(
+        channelCalls.where((c) => c.method == 'updatePipState').last.arguments['enabled'],
+        isFalse,
+      );
+
+      // 2. Open post/video from All/Videos
+      channelCalls.clear();
+      navKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => ProfilePostViewerScreen(
+            post: dummyPost,
+            authorName: 'TestHost',
+            authorAvatar: 'assets/images/admin_1.png',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(ProfilePostViewerScreen), findsOneWidget);
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isTrue);
+      expect(LiveMiniPlayerService.instance.isNativePipEligible, isFalse);
+
+      // 3. Press system Back from post/video -> lands back on Creator Profile Sheet (All/Videos)
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+
+      expect(find.byType(ProfilePostViewerScreen), findsNothing);
+      expect(find.byType(LiveCreatorProfileSheet), findsOneWidget);
+      // Mini player must NOT activate, and native PiP must remain disabled while on creator profile!
+      expect(LiveMiniPlayerService.instance.isShowing, isFalse);
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isTrue);
+      expect(LiveMiniPlayerService.instance.isNativePipEligible, isFalse);
+
+      // 4. Close Creator Profile Sheet returning to Live stream -> PiP eligibility restored
+      channelCalls.clear();
+      navKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+
+      expect(find.byType(LiveCreatorProfileSheet), findsNothing);
+      expect(LiveMiniPlayerService.instance.isPipSuppressed, isFalse);
+      expect(LiveMiniPlayerService.instance.isNativePipEligible, isTrue);
+      expect(
+        channelCalls.where((c) => c.method == 'updatePipState').last.arguments['enabled'],
+        isTrue,
+      );
     },
   );
 }

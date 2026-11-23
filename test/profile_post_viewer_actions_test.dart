@@ -260,4 +260,90 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'ProfilePostViewerScreen displays user profile image at the bottom for own posts from All (default, koala, and custom avatar)',
+    (tester) async {
+      final ownPost = FeedPost(
+        id: 'demo_post_1',
+        authorId: 'me',
+        authorName: 'AmoraLiv User',
+        authorAvatarFileId: '',
+        imageFileId: 'assets/images/couples/couple_01.jpg',
+        caption: 'My profile video',
+        likeCount: 100,
+        commentCount: 5,
+        liked: false,
+        createdAt: DateTime.now().toIso8601String(),
+        kind: 'video',
+      );
+
+      // Case 1: empty authorAvatar -> resolves to default user profile image (koala_profile_cover.jpg)
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: ProfilePostViewerScreen(
+              post: ownPost,
+              authorName: 'AmoraLiv User',
+              authorAvatar: '',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final koalaAvatarFinder = find.descendant(
+        of: find.byType(ClipOval),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  'assets/images/koala_profile_cover.jpg',
+        ),
+      );
+      expect(koalaAvatarFinder, findsOneWidget);
+
+      // Case 2: authorAvatar == 'koala' -> also displays koala_profile_cover.jpg
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: ProfilePostViewerScreen(
+              post: ownPost,
+              authorName: 'AmoraLiv User',
+              authorAvatar: 'koala',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(koalaAvatarFinder, findsOneWidget);
+
+      // Case 3: custom asset avatar -> displays that exact asset image
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: ProfilePostViewerScreen(
+              post: ownPost,
+              authorName: 'AmoraLiv User',
+              authorAvatar: 'assets/images/admin_1.png',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final customAvatarFinder = find.descendant(
+        of: find.byType(ClipOval),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName == 'assets/images/admin_1.png',
+        ),
+      );
+      expect(customAvatarFinder, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

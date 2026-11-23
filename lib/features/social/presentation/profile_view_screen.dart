@@ -17,6 +17,7 @@ import '../../chat/presentation/chat_thread_screen.dart';
 import '../../live/data/live_repository.dart';
 import '../../live/presentation/become_a_fan_sheet.dart';
 import '../../live/presentation/live_creator_profile_sheet.dart';
+import '../../live/presentation/live_mini_player_service.dart';
 import '../../profile/data/blocked_users_provider.dart';
 import '../../profile/data/managed_admins_provider.dart';
 import '../../profile/presentation/edit_profile_screen.dart';
@@ -170,6 +171,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
   @override
   void initState() {
     super.initState();
+    LiveMiniPlayerService.instance.pushPipSuppression();
     _postsScrollController = ScrollController();
 
     final cached = ref.read(followingMapProvider)[widget.authId];
@@ -826,6 +828,7 @@ class _ProfileViewScreenState extends ConsumerState<ProfileViewScreen>
 
   @override
   void dispose() {
+    LiveMiniPlayerService.instance.popPipSuppression();
     _postsScrollController.dispose();
     super.dispose();
   }

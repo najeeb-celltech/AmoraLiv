@@ -19,6 +19,7 @@ import '../../social/data/social_repository.dart';
 import '../../social/presentation/social_providers.dart';
 import '../../support/presentation/user_report_modal.dart';
 import '../data/blocked_users_provider.dart';
+import '../data/profile_providers.dart';
 
 /// Representation of gifts available to send on a post.
 class PostGiftItem {
@@ -948,33 +949,102 @@ class _ProfilePostViewerScreenState
   }
 
   Widget _buildAuthorAvatar(String avatarPath) {
-    if (avatarPath.isNotEmpty) {
-      if (avatarPath.startsWith('assets/')) {
-        return CircleAvatar(
-          radius: 20,
-          backgroundImage: AssetImage(avatarPath),
-        );
-      }
-      if (avatarPath.startsWith('http://') ||
-          avatarPath.startsWith('https://')) {
-        return CircleAvatar(
-          radius: 20,
-          backgroundImage: CachedNetworkImageProvider(avatarPath),
-        );
-      }
-      try {
-        if (File(avatarPath).existsSync()) {
-          return CircleAvatar(
-            radius: 20,
-            backgroundImage: FileImage(File(avatarPath)),
-          );
-        }
-      } catch (_) {}
+    final myDoc = ref.watch(myProfileProvider);
+    final myAuthId = (myDoc?.data['authId'] as String?)?.trim() ?? '';
+    final isOwnPost = _currentPost.authorId == 'me' ||
+        (myAuthId.isNotEmpty && _currentPost.authorId == myAuthId);
+
+    String trimmed = avatarPath.trim();
+    if (trimmed.isEmpty && isOwnPost) {
+      final myRawAvatar = (myDoc?.data['avatarFileId'] as String?)?.trim() ?? '';
+      trimmed = myRawAvatar.isNotEmpty
+          ? myRawAvatar
+          : 'assets/images/koala_profile_cover.jpg';
     }
-    return CircleAvatar(
-      radius: 20,
-      backgroundColor: Colors.white.withValues(alpha: 0.15),
-      child: const Icon(LucideIcons.user, color: Colors.white70, size: 20),
+
+    Widget fallbackWidget() {
+      if (isOwnPost) {
+        return Image.asset(
+          'assets/images/koala_profile_cover.jpg',
+          width: 40,
+          height: 40,
+          fit: BoxFit.cover,
+        );
+      }
+      return Container(
+        width: 40,
+        height: 40,
+        color: Colors.white.withValues(alpha: 0.15),
+        alignment: Alignment.center,
+        child: const Icon(LucideIcons.user, color: Colors.white70, size: 20),
+      );
+    }
+
+    Widget avatarContent;
+    if (trimmed == 'koala' ||
+        trimmed == 'assets/images/koala_profile_cover.jpg') {
+      avatarContent = Image.asset(
+        'assets/images/koala_profile_cover.jpg',
+        width: 40,
+        height: 40,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallbackWidget(),
+      );
+    } else if (trimmed.startsWith('assets/')) {
+      avatarContent = Image.asset(
+        trimmed,
+        width: 40,
+        height: 40,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallbackWidget(),
+      );
+    } else if (trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://')) {
+      avatarContent = CachedNetworkImage(
+        imageUrl: trimmed,
+        width: 40,
+        height: 40,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => fallbackWidget(),
+        errorWidget: (_, _, _) => fallbackWidget(),
+      );
+    } else if (trimmed.startsWith('/') || trimmed.contains(r':\')) {
+      bool exists = false;
+      try {
+        exists = File(trimmed).existsSync();
+      } catch (_) {}
+      avatarContent = exists
+          ? Image.file(
+              File(trimmed),
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallbackWidget(),
+            )
+          : fallbackWidget();
+    } else if (trimmed.isNotEmpty) {
+      String resolvedUrl = '';
+      try {
+        resolvedUrl = ref.read(socialRepositoryProvider).avatarUrl(trimmed);
+      } catch (_) {}
+      avatarContent = resolvedUrl.isNotEmpty
+          ? CachedNetworkImage(
+              imageUrl: resolvedUrl,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => fallbackWidget(),
+              errorWidget: (_, _, _) => fallbackWidget(),
+            )
+          : fallbackWidget();
+    } else {
+      avatarContent = fallbackWidget();
+    }
+
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: ClipOval(child: avatarContent),
     );
   }
 
