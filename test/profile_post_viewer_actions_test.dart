@@ -346,4 +346,87 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Comments popup bottom bar blends seamlessly with sheet background and sending a gift shows gift icon only without box',
+    (tester) async {
+      final post = _samplePost(kind: 'video');
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: ProfilePostViewerScreen(
+              post: post,
+              authorName: 'Luna Star',
+              authorAvatar: 'assets/images/admin_1.png',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 1. Open Comments popup and verify bottom input bar matches popup color (0xFF141218)
+      await tester.tap(find.text('${post.commentCount}'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add a comment...'), findsOneWidget);
+      final bottomInputContainer = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.byType(TextField),
+              matching: find.byWidgetPredicate(
+                (w) => w is Container && w.color == const Color(0xFF141218),
+              ),
+            )
+            .first,
+      );
+      expect(bottomInputContainer.color, const Color(0xFF141218));
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).color == const Color(0xFF1B1922),
+        ),
+        findsNothing,
+      );
+
+      // Close comments sheet
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      // 2. Open Gift popup and tap first gift -> displays gift icon only (no box, no 'Sent ...!' text)
+      await tester.tap(find.text('Gift'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(kPostGifts.first.name));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.textContaining('Sent '), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(24) &&
+              (w.decoration as BoxDecoration).color ==
+                  Colors.black.withValues(alpha: 0.78),
+        ),
+        findsNothing,
+      );
+      // Gift icon Image is rendered inside the burst ScaleTransition
+      expect(
+        find.descendant(
+          of: find.byType(ScaleTransition),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+
+      // Let burst animation complete cleanly
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -141,13 +141,11 @@ const List<PostGiftItem> _kPostGifts = kPostGifts;
 
 class _GiftBurstData {
   final String emoji;
-  final String name;
-  final String to;
+  final Color color;
 
   _GiftBurstData({
     required this.emoji,
-    required this.name,
-    required this.to,
+    required this.color,
   });
 }
 
@@ -541,18 +539,11 @@ class _ProfilePostViewerScreenState
   }
 
   void _triggerGiftBurst(PostGiftItem gift) {
-    final authorDisplayName = widget.authorName.isNotEmpty
-        ? widget.authorName
-        : (_currentPost.authorName.isNotEmpty
-            ? _currentPost.authorName
-            : 'Creator');
-
     _burstAnimController.reset();
     setState(() {
       _burstData = _GiftBurstData(
         emoji: gift.emoji,
-        name: gift.name,
-        to: authorDisplayName,
+        color: gift.color,
       );
     });
 
@@ -1108,68 +1099,23 @@ class _ProfilePostViewerScreenState
                 curve: const Interval(0.0, 0.45, curve: Curves.elasticOut),
               ),
             ),
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.78),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.25),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFA22CC).withValues(alpha: 0.35),
-                    blurRadius: 28,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (burst.emoji.startsWith('http'))
-                    Image.network(
-                      burst.emoji,
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        CupertinoIcons.gift_fill,
-                        color: Colors.amber,
-                        size: 60,
-                      ),
-                    )
-                  else
-                    const Icon(
+            child: burst.emoji.startsWith('http')
+                ? Image.network(
+                    burst.emoji,
+                    width: 96,
+                    height: 96,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => Icon(
                       CupertinoIcons.gift_fill,
-                      color: Colors.amber,
-                      size: 60,
+                      color: burst.color,
+                      size: 72,
                     ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Sent ${burst.name}!',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                    ),
+                  )
+                : Icon(
+                    CupertinoIcons.gift_fill,
+                    color: burst.color,
+                    size: 72,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'To ${burst.to}',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
@@ -1694,12 +1640,7 @@ class _PostCommentsBottomSheetState
           // Input field row pinned to bottom with keyboard padding
           Container(
             padding: EdgeInsets.fromLTRB(12, 10, 12, 12 + bottomInset),
-            decoration: const BoxDecoration(
-              color: Color(0xFF1B1922),
-              border: Border(
-                top: BorderSide(color: Colors.white10, width: 1),
-              ),
-            ),
+            color: const Color(0xFF141218),
             child: SafeArea(
               top: false,
               child: Row(
