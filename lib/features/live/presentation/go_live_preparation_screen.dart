@@ -953,97 +953,104 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                           ),
                           onPressed: () => Navigator.pop(context),
                         ),
-                        Spacer(),
                         // Right side icons
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            GestureDetector(
-                              onTap: _showFiltersModal,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AnimatedOpacity(
-                                    opacity: _showMaskAlert ? 1.0 : 0.0,
-                                    duration: Duration(milliseconds: 500),
-                                    child: Container(
-                                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Text(
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              GestureDetector(
+                                onTap: _showFiltersModal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: AnimatedOpacity(
+                                        opacity: _showMaskAlert ? 1.0 : 0.0,
+                                        duration: Duration(milliseconds: 500),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
                                             'New masks available',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: Colors.black,
                                               fontWeight: FontWeight.w600,
                                               fontSize: 13,
                                             ),
                                           ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    _buildRightIcon(Icons.auto_awesome),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: 16),
+                              TapBounce(
+                                onTap: () async {
+                                  try {
+                                    await SharePlus.instance.share(
+                                      ShareParams(
+                                        text: 'Join my upcoming LIVE stream on Amora! https://amora.live',
+                                        subject: 'Join my LIVE on Amora',
+                                      ),
+                                    );
+                                  } catch (_) {}
+                                },
+                                child: Transform.flip(
+                                  flipX: true,
+                                  child: _buildRightIcon(Icons.reply_rounded),
+                                ),
+                              ),
+                              SizedBox(height: 16),
+                              GestureDetector(
+                                onTap: _showSettingsModal,
+                                child: _buildRightIcon(Icons.settings_outlined),
+                              ),
+                              SizedBox(height: 24),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: AnimatedOpacity(
+                                      opacity: _showMatchAlert ? 1.0 : 0.0,
+                                      duration: Duration(milliseconds: 500),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.monetization_on, color: Color(0xFFFFC700), size: 16),
+                                          SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              '3,000/min',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(width: 8),
                                         ],
                                       ),
                                     ),
                                   ),
-                                  SizedBox(width: 8),
-                                  _buildRightIcon(Icons.auto_awesome),
+                                  GestureDetector(
+                                    onTap: _showMatchPreferencesModal,
+                                    child: _buildRightIcon(Icons.videocam_outlined),
+                                  ),
                                 ],
                               ),
-                            ),
-                            SizedBox(height: 16),
-                            TapBounce(
-                              onTap: () async {
-                                try {
-                                  await SharePlus.instance.share(
-                                    ShareParams(
-                                      text: 'Join my upcoming LIVE stream on Amora! https://amora.live',
-                                      subject: 'Join my LIVE on Amora',
-                                    ),
-                                  );
-                                } catch (_) {}
-                              },
-                              child: Transform.flip(
-                                flipX: true,
-                                child: _buildRightIcon(Icons.reply_rounded),
-                              ),
-                            ),
-                            SizedBox(height: 16),
-                            GestureDetector(
-                              onTap: _showSettingsModal,
-                              child: _buildRightIcon(Icons.settings_outlined),
-                            ),
-                            SizedBox(height: 24),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AnimatedOpacity(
-                                  opacity: _showMatchAlert ? 1.0 : 0.0,
-                                  duration: Duration(milliseconds: 500),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.monetization_on, color: Color(0xFFFFC700), size: 16),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        '3,000/min',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                      SizedBox(width: 8),
-                                    ],
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: _showMatchPreferencesModal,
-                                  child: _buildRightIcon(Icons.videocam_outlined),
-                                ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -1147,14 +1154,28 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
                         const SizedBox(height: 24),
 
                         // Mode Selector
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildModeItem('Premium'),
-                            _buildModeItem('Go Live'),
-                            _buildModeItem('Party'),
-                            _buildModeItem('Audio'),
-                          ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            return FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minWidth: constraints.maxWidth,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    _buildModeItem('Premium'),
+                                    _buildModeItem('Go Live'),
+                                    _buildModeItem('Party'),
+                                    _buildModeItem('Audio'),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 24),
                       ],
@@ -1321,6 +1342,8 @@ class _GoLivePreparationScreenState extends ConsumerState<GoLivePreparationScree
             ],
             Text(
               title,
+              maxLines: 1,
+              softWrap: false,
               style: TextStyle(
                 color: isSelected ? Colors.white : Colors.white70,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
