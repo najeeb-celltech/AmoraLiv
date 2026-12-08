@@ -17,22 +17,50 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
   int _currentIndex = 0;
   int _userCoins = 0;
   late PageController _pageController;
+  bool _precachedBgs = false;
 
   final List<Map<String, dynamic>> _tiers = [
-    {'name': 'Rookie', 'color': Color(0xFFC47B54), 'requiredCoins': 0},
-    {'name': 'Bronze', 'color': Color(0xFFCD7F32), 'requiredCoins': 10000},
-    {'name': 'Silver', 'color': Color(0xFF94A3B8), 'requiredCoins': 50000},
-    {'name': 'Royal Gold', 'color': Color(0xFFF59E0B), 'requiredCoins': 150000},
+    {
+      'name': 'Rookie',
+      'color': Color(0xFFC47B54),
+      'requiredCoins': 0,
+      'bgAsset': 'assets/images/vip_bg_rookie.png',
+    },
+    {
+      'name': 'Bronze',
+      'color': Color(0xFFCD7F32),
+      'requiredCoins': 10000,
+      'bgAsset': 'assets/images/vip_bg_bronze.png',
+    },
+    {
+      'name': 'Silver',
+      'color': Color(0xFF94A3B8),
+      'requiredCoins': 50000,
+      'bgAsset': 'assets/images/vip_bg_silver.png',
+    },
+    {
+      'name': 'Royal Gold',
+      'color': Color(0xFFF59E0B),
+      'requiredCoins': 150000,
+      'bgAsset': 'assets/images/vip_bg_royal_gold.png',
+    },
     {
       'name': 'Imperial Platinum',
       'color': Color(0xFF38BDF8),
       'requiredCoins': 500000,
+      'bgAsset': 'assets/images/vip_bg_imperial_platinum.png',
     },
-    {'name': 'Diamond', 'color': Color(0xFFE11D48), 'requiredCoins': 1500000},
+    {
+      'name': 'Diamond',
+      'color': Color(0xFFE11D48),
+      'requiredCoins': 1500000,
+      'bgAsset': 'assets/images/vip_bg_diamond.png',
+    },
     {
       'name': 'Amora Black',
       'color': Color(0xFFA855F7),
       'requiredCoins': 5000000,
+      'bgAsset': 'assets/images/vip_bg_amora_black.png',
     },
   ];
 
@@ -60,6 +88,20 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
       viewportFraction: 0.42,
     );
     _loadUserCoins();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precachedBgs) {
+      _precachedBgs = true;
+      for (final tier in _tiers) {
+        final asset = tier['bgAsset'] as String?;
+        if (asset != null && asset.isNotEmpty) {
+          precacheImage(AssetImage(asset), context).catchError((_) {});
+        }
+      }
+    }
   }
 
   Future<void> _loadUserCoins() async {
@@ -117,7 +159,7 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
             SingleChildScrollView(
               child: Stack(
                 children: [
-                  // Rookie Background Effect (scrolls with the page)
+                  // Tier Top Background Effect (scrolls with the page)
                   Positioned(
                     top: 0,
                     left: 0,
@@ -126,27 +168,54 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
                       child: AnimatedBuilder(
                         animation: _pageController,
                         builder: (context, _) {
+                          final double maxPage = (_tiers.length - 1).toDouble();
                           final double page = (_pageController.hasClients &&
                                   _pageController.position.haveDimensions)
                               ? (_pageController.page ?? _currentIndex.toDouble())
-                              : _currentIndex.toDouble();
+                                  .clamp(0.0, maxPage)
+                              : _currentIndex.toDouble().clamp(0.0, maxPage);
 
-                          // Smooth fade: 1.0 on Rookie (page 0), smoothly fades to 0.0 at page 1 (Bronze)
-                          final double progress =
-                              (1.0 - page.abs()).clamp(0.0, 1.0);
-                          final double opacity =
-                              Curves.easeInOutCubic.transform(progress);
+                          final int i1 = page.floor().clamp(0, _tiers.length - 1);
+                          final int i2 = page.ceil().clamp(0, _tiers.length - 1);
+                          final double t = Curves.easeInOutCubic.transform(
+                            (page - i1).clamp(0.0, 1.0),
+                          );
 
-                          if (opacity <= 0.001) return const SizedBox.shrink();
+                          if (i1 == i2 || t <= 0.001) {
+                            return _buildTierTopBackground(
+                              _tiers[i1]['bgAsset'] as String,
+                              index: i1,
+                              isDark: isDark,
+                            );
+                          }
 
-                          return Opacity(
-                            opacity: opacity,
-                            child: Image.asset(
-                              'assets/images/vip_bg_rookie.png',
-                              fit: BoxFit.fitWidth,
-                              alignment: Alignment.topCenter,
-                              filterQuality: FilterQuality.high,
-                            ),
+                          if (t >= 0.999) {
+                            return _buildTierTopBackground(
+                              _tiers[i2]['bgAsset'] as String,
+                              index: i2,
+                              isDark: isDark,
+                            );
+                          }
+
+                          return Stack(
+                            children: [
+                              Opacity(
+                                opacity: i1 == 0 ? (1.0 - t) : 1.0,
+                                child: _buildTierTopBackground(
+                                  _tiers[i1]['bgAsset'] as String,
+                                  index: i1,
+                                  isDark: isDark,
+                                ),
+                              ),
+                              Opacity(
+                                opacity: t,
+                                child: _buildTierTopBackground(
+                                  _tiers[i2]['bgAsset'] as String,
+                                  index: i2,
+                                  isDark: isDark,
+                                ),
+                              ),
+                            ],
                           );
                         },
                       ),
@@ -323,6 +392,45 @@ class _VipRewardsScreenState extends State<VipRewardsScreen> {
     ),
   );
 }
+
+  Widget _buildTierTopBackground(
+    String assetPath, {
+    required int index,
+    required bool isDark,
+  }) {
+    final Widget image = AspectRatio(
+      aspectRatio: 1.5,
+      child: Image.asset(
+        assetPath,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
+    );
+
+    // Non-Rookie backgrounds use a white bottom fade designed for light theme;
+    // in dark mode, soften their lower fade so white tier labels remain crisp.
+    if (isDark && index > 0) {
+      return ShaderMask(
+        shaderCallback: (Rect bounds) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white,
+            Colors.white,
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.36, 0.78],
+        ).createShader(bounds),
+        blendMode: BlendMode.dstIn,
+        child: image,
+      );
+    }
+
+    return image;
+  }
 
   Widget _buildBenefitItem(
     String title,
